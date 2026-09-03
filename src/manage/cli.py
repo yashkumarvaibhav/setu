@@ -100,7 +100,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.write(manager.format_status())
             return 0
         if args.command == "seed":
-            manager.seed()
+            sys.stdout.write(manager.seed() + "\n")
             return 0
         if args.command == "provision":
             from sources.provision import (

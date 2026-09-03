@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -125,12 +124,15 @@ class Manager:
         lines.extend(self._engine_lines())
         return "\n".join(lines) + "\n"
 
-    def seed(self) -> int:
-        if importlib.util.find_spec("sources.generator") is None:
-            raise ManagerError(
-                "the generator lands in SETU-0005; nothing to rebuild yet"
-            )
-        raise ManagerError("sources.generator is present but seed is not wired")
+    def seed(self) -> str:
+        from sources.generator import emit_corpus, scale_line
+
+        out = self.app_root / "var" / "corpus"
+        fixtures = emit_corpus(out)
+        return (
+            f"wrote five datasets to {out} ({scale_line(fixtures)}; "
+            "loaders in SETU-0006..0010 populate the stores)"
+        )
 
     def _wait_ready(self, spec: ServiceSpec, pid: int, *, timeout_s: float = 8.0) -> None:
         url = f"http://{self.registry.bind}:{spec.port}{spec.health_path}"

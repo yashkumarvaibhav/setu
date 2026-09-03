@@ -128,7 +128,7 @@ def test_up_without_stubs_refuses_missing_commands() -> None:
         manager.up()
 
 
-def test_seed_is_wired_and_not_yet_implemented() -> None:
+def test_seed_emits_five_isolated_datasets() -> None:
     result = subprocess.run(
         [str(SETU), "seed"],
         cwd=APP_ROOT,
@@ -136,8 +136,14 @@ def test_seed_is_wired_and_not_yet_implemented() -> None:
         capture_output=True,
         text=True,
     )
-    assert result.returncode == 2
-    assert "SETU-0005" in result.stderr
+    assert result.returncode == 0, result.stderr
+    fixtures_path = APP_ROOT / "var" / "corpus" / "fixtures.json"
+    assert fixtures_path.is_file()
+    text = fixtures_path.read_text(encoding="utf-8")
+    assert "scrapped_still_sighted" in text
+    assert "SETU-0006" in result.stdout
+    for name in ("anpr", "insurance", "rto", "theft", "morth"):
+        assert (APP_ROOT / "var" / "corpus" / name).is_dir()
 
 
 def test_bin_setu_stubs_up_stop_start_down() -> None:
