@@ -104,13 +104,16 @@ uv run pytest && uv run ruff check . && uv run mypy src
 
 The repository is being built task by task and this section says plainly what exists.
 
-- **Now:** the scaffold, the source contract, `bin/setu`, and the five isolated
-  stores — PostgreSQL `setu_rto`, MariaDB `setu_insurance`, two SQLite files, and
-  a `morth/` document directory. No schema and no data yet. `bin/setu provision`
-  (or `uv run python -m src.sources.provision`) is idempotent; `teardown` is
-  `docker compose -p setu down -v` plus the files, and it does not touch other
+- **Now:** the scaffold, the source contract, `bin/setu`, the five isolated
+  stores, and a seeded synthetic corpus. `bin/setu seed` (or
+  `uv run python -m src.sources.generator --out var/corpus`) writes five
+  independent per-source datasets plus `fixtures.json` naming every `§6.2`
+  cohort and every `H1`–`H13` row. Loaders that put those files into the five
+  stores land in SETU-0006..0010. `bin/setu provision` is idempotent; `teardown`
+  is `docker compose -p setu down -v` plus the files, and it does not touch other
   projects on this box. `bin/setu --stubs up` still starts seven health stubs.
-- **Not yet:** the five source schemas, the wrappers, the mediator, the GUI.
+- **Not yet:** the five source schemas and loaders, the wrappers, the mediator,
+  the GUI.
 
 ---
 
