@@ -1,8 +1,8 @@
 """Create, destroy and reset the five isolated stores (`SETU-0004`, `§4`, `§6.3`).
 
-No schema and no data yet — this is the ground the P01 loaders stand on.
-Teardown is `docker compose -p setu down -v` plus the two SQLite files and the
-morth directory. It never issues an un-scoped docker command.
+Schema and rows are each source's loader (SETU-0006..0010). Teardown is
+`docker compose -p setu down -v` plus the two SQLite files and the morth
+directory. It never issues an un-scoped docker command.
 """
 
 from __future__ import annotations
