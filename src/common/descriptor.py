@@ -18,11 +18,11 @@ constraint evidence; :mod:`common.profile` carries the instance evidence.
 
 from __future__ import annotations
 
-from typing import Annotated, Self
+from typing import Self
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, model_validator
 
-from common.model import ContractModel
+from common.model import ContractModel, Identifier
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -30,13 +30,6 @@ from common.vocabulary import (
     StorageEngine,
     WireFormat,
 )
-
-type Identifier = Annotated[str, StringConstraints(min_length=1, max_length=128)]
-"""A schema-level name: a source id, a relation name, an attribute name.
-
-An Annotated alias rather than a shared ``Field(...)`` object — one ``FieldInfo``
-instance reused across fields is per-field state shared between them.
-"""
 
 
 class AttributeReference(ContractModel):

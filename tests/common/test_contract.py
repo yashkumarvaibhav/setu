@@ -19,6 +19,24 @@ from common.descriptor import (
     SharedKeyDescriptor,
     SourceDescriptor,
 )
+from common.health import HealthResponse, RelationRowCount, ServiceStatus
+from common.profile import (
+    MAX_SAMPLE_VALUES,
+    AlphabetComposition,
+    AttributeProfile,
+    SourceProfile,
+)
+from common.query import (
+    MAX_IN_VALUES,
+    CandidateRequest,
+    CandidateResponse,
+    EqualityPredicate,
+    MembershipPredicate,
+    PredicateOp,
+    QueryRequest,
+    QueryResponse,
+    RangePredicate,
+)
 from common.result import (
     Answered,
     AnsweredEmpty,
@@ -414,3 +432,276 @@ class TestVocabulariesAreComplete:
         for fmt, sample in samples.items():
             parsed = datetime.strptime(sample, DATE_FORMAT_PATTERN[fmt])
             assert (parsed.year, parsed.month, parsed.day) == (2026, 9, 3)
+
+
+# ── The profile ─────────────────────────────────────────────────────────────────────────
+# §4.7's instance evidence, bounded by construction: the matcher never pulls bulk data.
+
+
+def a_profile(**overrides: object) -> AttributeProfile:
+    fields: dict[str, object] = {
+        "relation": "registration",
+        "attribute": "registration_mark",
+        "row_count": 500,
+        "null_count": 0,
+        "distinct_count": 500,
+        "min_value": "AA-00-AA-0000",
+        "max_value": "ZZ-99-ZZ-9999",
+        "length_histogram": {13: 500},
+        "alphabet": AlphabetComposition(
+            digits=0.4, letters_upper=0.37, letters_lower=0.0, whitespace=0.0, other=0.23
+        ),
+        "sample_values": (),
+    }
+    fields.update(overrides)
+    return AttributeProfile.model_validate(fields)
+
+
+class TestProfile:
+    def test_the_value_sample_is_capped_by_the_contract(self) -> None:
+        """`§4.7`: the matcher never pulls bulk data. Enforced here so that no wrapper can
+        decide locally that a slightly larger sample would be more accurate."""
+        with pytest.raises(ValidationError):
+            a_profile(sample_values=tuple(str(i) for i in range(MAX_SAMPLE_VALUES + 1)))
+
+    def test_a_sample_at_the_cap_is_allowed(self) -> None:
+        profiled = a_profile(sample_values=tuple(str(i) for i in range(MAX_SAMPLE_VALUES)))
+        assert len(profiled.sample_values) == MAX_SAMPLE_VALUES
+
+    def test_null_rate_is_derived_from_exact_counts(self) -> None:
+        """`§4.7` asks for a rate; the wire carries counts because 1-in-3 and 100-in-300 are
+        different evidence to `Isim` and both round to 0.33."""
+        counted = a_profile(
+            row_count=300, null_count=100, distinct_count=200, length_histogram={13: 200}
+        )
+        assert counted.null_rate == 1 / 3
+
+    def test_an_empty_relation_reports_no_nulls_rather_than_dividing_by_zero(self) -> None:
+        empty = a_profile(row_count=0, null_count=0, distinct_count=0, length_histogram={})
+        assert empty.null_rate == 0.0
+
+    def test_more_nulls_than_rows_is_rejected(self) -> None:
+        with pytest.raises(ValidationError, match="nulls in"):
+            a_profile(row_count=10, null_count=11, distinct_count=0, length_histogram={})
+
+    def test_more_distinct_values_than_non_null_ones_is_rejected(self) -> None:
+        """A cardinality above the non-null count is the signal `C§4.4` reads as a candidate
+        key, so an impossible one would invent a key that is not there."""
+        with pytest.raises(ValidationError, match="distinct values"):
+            a_profile(row_count=10, null_count=5, distinct_count=6, length_histogram={5: 5})
+
+    def test_a_histogram_must_cover_every_non_null_value(self) -> None:
+        """A partial histogram is a distribution of something other than the column, and
+        `Isim` would compare it as though it were the whole (`C§4.5`)."""
+        with pytest.raises(ValidationError, match="length histogram covers"):
+            a_profile(row_count=500, null_count=0, distinct_count=500, length_histogram={13: 499})
+
+    def test_alphabet_fractions_must_be_a_distribution(self) -> None:
+        with pytest.raises(ValidationError, match=r"not 1\.0"):
+            AlphabetComposition(
+                digits=0.9, letters_upper=0.9, letters_lower=0.0, whitespace=0.0, other=0.0
+            )
+
+    def test_an_unprofilable_column_may_report_all_zeros(self) -> None:
+        nothing = AlphabetComposition(
+            digits=0.0, letters_upper=0.0, letters_lower=0.0, whitespace=0.0, other=0.0
+        )
+        assert nothing.digits == 0.0
+
+    def test_a_source_profile_round_trips(self) -> None:
+        profile = SourceProfile(
+            source_id="rto",
+            schema_version="1.0.0",
+            generated_at=NOW,
+            attributes=(a_profile(),),
+        )
+        assert SourceProfile.model_validate_json(profile.model_dump_json()) == profile
+
+    def test_an_attribute_cannot_be_profiled_twice(self) -> None:
+        with pytest.raises(ValidationError, match="profiled more than once"):
+            SourceProfile(
+                source_id="rto",
+                schema_version="1.0.0",
+                generated_at=NOW,
+                attributes=(a_profile(), a_profile()),
+            )
+
+
+# ── The bounded query surface ───────────────────────────────────────────────────────────
+# §10.4. Wrappers accept predicates, not SQL. The mediator holds no dialect knowledge, which
+# is what lets §4.7 claim engine independence and D-009 keep it credential-free.
+
+
+class TestQuerySurface:
+    def test_there_is_no_field_for_sql(self) -> None:
+        """The acceptance criterion, tested two ways: no field exists, and `extra="forbid"`
+        means one cannot be smuggled in as an unknown key either."""
+        assert "sql" not in QueryRequest.model_fields
+        assert not any("sql" in name.lower() for name in QueryRequest.model_fields)
+        with pytest.raises(ValidationError):
+            QueryRequest.model_validate(
+                {"relation": "policy", "sql": "SELECT * FROM policy; DROP TABLE policy"}
+            )
+
+    def test_the_vocabulary_is_exactly_equality_membership_and_range(self) -> None:
+        """`D-012` had to add a whole operation rather than a `LIKE`, because a prefix
+        predicate here would let any query scan any source."""
+        assert {op.value for op in PredicateOp} == {"EQ", "IN", "RANGE"}
+
+    def test_a_predicate_round_trips_as_its_own_kind(self) -> None:
+        request = QueryRequest(
+            relation="policy",
+            predicates=(
+                EqualityPredicate(attribute="vehicle_regn", value="AA00AA0000"),
+                RangePredicate(attribute="end_dt", lower="01-01-2026", upper="31-12-2026"),
+                MembershipPredicate(attribute="pol_status", values=("A", "X")),
+            ),
+        )
+        restored = QueryRequest.model_validate_json(request.model_dump_json())
+        assert restored == request
+        assert [type(p) for p in restored.predicates] == [
+            EqualityPredicate,
+            RangePredicate,
+            MembershipPredicate,
+        ]
+
+    def test_a_membership_predicate_is_bounded(self) -> None:
+        with pytest.raises(ValidationError):
+            MembershipPredicate(
+                attribute="vehicle_regn",
+                values=tuple(str(i) for i in range(MAX_IN_VALUES + 1)),
+            )
+
+    def test_a_range_with_no_bounds_is_not_a_restriction(self) -> None:
+        with pytest.raises(ValidationError, match="unbounded range"):
+            RangePredicate(attribute="end_dt")
+
+    def test_null_is_not_a_predicate_literal(self) -> None:
+        """`= NULL` is not a restriction. A wrapper translating one would return nothing,
+        and nothing looks exactly like a source that holds nothing (`§14.2`)."""
+        with pytest.raises(ValidationError):
+            EqualityPredicate(attribute="vehicle_regn", value=None)  # type: ignore[arg-type]
+
+    def test_two_restrictions_on_one_attribute_are_rejected(self) -> None:
+        with pytest.raises(ValidationError, match="same attribute"):
+            QueryRequest(
+                relation="policy",
+                predicates=(
+                    EqualityPredicate(attribute="vehicle_regn", value="AA00AA0000"),
+                    EqualityPredicate(attribute="vehicle_regn", value="BB11BB1111"),
+                ),
+            )
+
+    def test_a_query_with_no_predicates_is_allowed(self) -> None:
+        """`GET /profile` is not the only way to see a small relation; `insurer` and
+        `cameras` are lookup tables the planner legitimately reads whole."""
+        assert QueryRequest(relation="insurer").predicates == ()
+
+
+class TestQueryResponseReportsCompletenessHonestly:
+    def test_a_full_result_is_not_marked_truncated(self) -> None:
+        response = QueryResponse(
+            relation="policy", rows=({"policy_no": "P1"},), matched_row_count=1
+        )
+        assert response.truncated is False
+
+    def test_holding_back_rows_without_saying_so_is_rejected(self) -> None:
+        """`C§1.3`, `§16.2`: a partial answer that says it is partial is usable; one that
+        presents itself as complete is worse than no answer at all."""
+        with pytest.raises(ValidationError, match="without marking the result truncated"):
+            QueryResponse(relation="policy", rows=({"policy_no": "P1"},), matched_row_count=9)
+
+    def test_claiming_truncation_while_returning_everything_is_rejected(self) -> None:
+        with pytest.raises(ValidationError, match="returned every matched row"):
+            QueryResponse(
+                relation="policy",
+                rows=({"policy_no": "P1"},),
+                matched_row_count=1,
+                truncated=True,
+            )
+
+    def test_returning_more_rows_than_matched_is_rejected(self) -> None:
+        with pytest.raises(ValidationError, match="claims"):
+            QueryResponse(
+                relation="policy",
+                rows=({"policy_no": "P1"}, {"policy_no": "P2"}),
+                matched_row_count=1,
+            )
+
+    def test_an_empty_answer_is_a_response_not_an_absence(self) -> None:
+        """This is the payload of an ANSWERED_EMPTY's sibling: the source answered, and
+        holds nothing. A source that did not answer produces no QueryResponse at all."""
+        response = QueryResponse(relation="policy", rows=(), matched_row_count=0)
+        assert response.rows == ()
+
+
+class TestCandidatesAreBounded:
+    def test_the_caller_cannot_ask_for_a_size(self) -> None:
+        """`D-012`: `k` is capped by the wrapper, never by the caller. A caller-supplied
+        `k` would make the bound a request rather than a guarantee."""
+        assert set(CandidateRequest.model_fields) == {"plate_length", "state_code"}
+
+    def test_the_request_carries_only_what_a_damaged_read_can_show(self) -> None:
+        request = CandidateRequest(plate_length=10, state_code="DL")
+        assert CandidateRequest.model_validate_json(request.model_dump_json()) == request
+
+    def test_a_malformed_state_code_is_rejected(self) -> None:
+        with pytest.raises(ValidationError):
+            CandidateRequest(plate_length=10, state_code="dl")
+
+    def test_the_response_carries_identity_values_and_nothing_else(self) -> None:
+        """Not rows. A blocking operation returning records would be a way to read a source
+        around `/query`, and `§12.1` ranks on the identity string itself."""
+        response = CandidateResponse(candidates=("AA-00-AA-0000",), k_cap=25)
+        assert set(CandidateResponse.model_fields) == {"candidates", "k_cap", "truncated"}
+        assert response.candidates == ("AA-00-AA-0000",)
+
+    def test_exceeding_the_wrappers_own_cap_is_rejected(self) -> None:
+        with pytest.raises(ValidationError, match="against a cap"):
+            CandidateResponse(candidates=("A", "B", "C"), k_cap=2)
+
+    def test_duplicate_candidates_are_rejected(self) -> None:
+        with pytest.raises(ValidationError, match="duplicate candidate"):
+            CandidateResponse(candidates=("A", "A"), k_cap=5)
+
+    def test_a_truncated_candidate_set_says_so(self) -> None:
+        """`§12.1` reads truncation as `AMBIGUOUS` rather than choosing from a partial set:
+        the best match may be one of the candidates that did not fit."""
+        response = CandidateResponse(candidates=("A", "B"), k_cap=2, truncated=True)
+        assert response.truncated is True
+
+
+# ── Health ──────────────────────────────────────────────────────────────────────────────
+
+
+class TestHealth:
+    def test_health_names_the_store_the_wrapper_is_bound_to(self) -> None:
+        """A wrapper pointed at the wrong database answers, answers plausibly, and is
+        believed. `bin/check` compares this against what the source is supposed to own."""
+        health = HealthResponse(
+            source_id="rto",
+            status=ServiceStatus.HEALTHY,
+            engine=StorageEngine.POSTGRESQL,
+            database="setu_rto",
+            schema_version="1.0.0",
+            row_counts=(RelationRowCount(relation="registration", row_count=500),),
+            server_time=NOW,
+        )
+        assert HealthResponse.model_validate_json(health.model_dump_json()) == health
+        assert health.engine is StorageEngine.POSTGRESQL
+
+    def test_a_wrapper_can_be_up_without_being_well(self) -> None:
+        """"Up" and "answering correctly" are different. A wrapper that can serve its
+        descriptor but cannot reach its store should say which, not fail every query as
+        though the mediator had asked something wrong."""
+        degraded = HealthResponse(
+            source_id="theft",
+            status=ServiceStatus.DEGRADED,
+            engine=StorageEngine.SQLITE,
+            database="var/theft.sqlite3",
+            schema_version="1.0.0",
+            server_time=NOW,
+            detail="database file is locked",
+        )
+        assert degraded.status is ServiceStatus.DEGRADED
+        assert degraded.detail

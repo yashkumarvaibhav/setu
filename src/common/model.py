@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 
 class ContractModel(BaseModel):
@@ -26,3 +28,11 @@ class ContractModel(BaseModel):
         validate_assignment=True,
         validate_default=True,
     )
+
+
+type Identifier = Annotated[str, StringConstraints(min_length=1, max_length=128)]
+"""A schema-level name: a source id, a relation name, an attribute name.
+
+An ``Annotated`` alias rather than a shared ``Field(...)`` object, because one ``FieldInfo``
+instance reused across fields is per-field state shared between them.
+"""
