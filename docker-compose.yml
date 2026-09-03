@@ -1,0 +1,53 @@
+# Setu engine containers (D-017). Compose project name is load-bearing: every
+# invocation from bin/setu passes `-p setu`, so teardown cannot reach the other
+# projects on this box.
+#
+# Databases and roles (setu_rto, setu_insurance) are SETU-0004. This file only
+# has to become healthy so `bin/setu up` can wait on both healthchecks.
+#
+# `bin/setu down` runs `docker compose -p setu stop`, not `down`, so these
+# volumes survive a routine restart.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: setu
+      POSTGRES_PASSWORD: 
+      POSTGRES_DB: setu
+    ports:
+      - "127.0.0.1:7106:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U setu -d setu"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+  mariadb:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: 
+      MARIADB_USER: setu
+      MARIADB_PASSWORD: 
+      MARIADB_DATABASE: setu
+    ports:
+      - "127.0.0.1:7107:3306"
+    volumes:
+      - mariadata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  pgdata:
+    name: setu_pgdata
+  mariadata:
+    name: setu_mariadata
