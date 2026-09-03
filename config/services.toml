@@ -1,0 +1,61 @@
+# Service registry — seven long-running processes (`ARCHITECTURE.md` §1, `D-021`).
+#
+# P02 fills in `command` for each real service. Until then the manager will not
+# invent a command: `bin/setu --stubs` is what SETU-0003 verifies against, so a
+# missing command cannot silently start the wrong thing.
+#
+# Engines (PostgreSQL :7106, MariaDB :7107) are the compose file, not this list.
+
+bind = "127.0.0.1"
+compose_project = "setu"
+compose_file = "docker-compose.yml"
+
+[services.mediator]
+port = 7100
+kind = "mediator"
+health_path = "/health"
+
+[services.anpr]
+port = 7101
+kind = "wrapper"
+wire = "JSON"
+engine = "SQLITE"
+budget_ms = 2000
+health_path = "/health"
+
+[services.insurance]
+port = 7102
+kind = "wrapper"
+wire = "XML"
+engine = "MARIADB"
+budget_ms = 2000
+health_path = "/health"
+
+[services.rto]
+port = 7103
+kind = "wrapper"
+wire = "JSON"
+engine = "POSTGRESQL"
+budget_ms = 2000
+health_path = "/health"
+
+[services.theft]
+port = 7104
+kind = "wrapper"
+wire = "CSV"
+engine = "SQLITE"
+budget_ms = 2000
+health_path = "/health"
+
+[services.morth]
+port = 7105
+kind = "wrapper"
+wire = "JSON"
+engine = "FILESYSTEM_JSON"
+budget_ms = 2000
+health_path = "/health"
+
+[services.gui]
+port = 7200
+kind = "gui"
+health_path = "/health"
