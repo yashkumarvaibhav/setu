@@ -84,11 +84,12 @@ curl -LsSf https://astral.sh/uv/install.sh | sh    # if uv is not present
 
 ```sh
 uv sync                 # create the environment from uv.lock
+bin/setu provision      # create the five isolated stores (idempotent)
 bin/setu up             # start all seven services: 5 wrappers + mediator + GUI
 bin/setu status         # health of each, with the engine and database it owns
 bin/setu seed           # rebuild the five source stores from generated data
 bin/setu stop <name>    # kill one source, to watch the mediator degrade honestly
-bin/setu down
+bin/setu down           # stop services; engine volumes survive
 ```
 
 Then open <http://127.0.0.1:7200>.
@@ -103,10 +104,12 @@ uv run pytest && uv run ruff check . && uv run mypy src
 
 The repository is being built task by task and this section says plainly what exists.
 
-- **Now:** the scaffold, the source contract, and `bin/setu`. `bin/setu --stubs up`
-  starts the two engine containers and seven health stubs on the assigned ports;
-  `stop <name>` / `start <name>` / `down` work. Real wrappers, mediator and GUI
-  are not here yet — `--stubs` is the P00 stand-in.
+- **Now:** the scaffold, the source contract, `bin/setu`, and the five isolated
+  stores — PostgreSQL `setu_rto`, MariaDB `setu_insurance`, two SQLite files, and
+  a `morth/` document directory. No schema and no data yet. `bin/setu provision`
+  (or `uv run python -m src.sources.provision`) is idempotent; `teardown` is
+  `docker compose -p setu down -v` plus the files, and it does not touch other
+  projects on this box. `bin/setu --stubs up` still starts seven health stubs.
 - **Not yet:** the five source schemas, the wrappers, the mediator, the GUI.
 
 ---
