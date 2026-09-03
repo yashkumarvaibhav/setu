@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
+from importlib import import_module
 
 import pytest
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from common.descriptor import (
     AttributeDescriptor,
@@ -20,6 +21,7 @@ from common.descriptor import (
     SourceDescriptor,
 )
 from common.health import HealthResponse, RelationRowCount, ServiceStatus
+from common.model import ContractModel
 from common.profile import (
     MAX_SAMPLE_VALUES,
     AlphabetComposition,
@@ -705,3 +707,42 @@ class TestHealth:
         )
         assert degraded.status is ServiceStatus.DEGRADED
         assert degraded.detail
+
+
+# ── The contract as a whole ─────────────────────────────────────────────────────────────
+
+
+class TestEveryContractModelSharesTheSameGuarantees:
+    """Frozen and closed, package-wide.
+
+    A model added later that quietly subclassed `BaseModel` instead would accept unknown
+    fields and permit mutation, and both of those are guarantees other components rely on:
+    `§10.4` needs a request that cannot carry a smuggled `sql` key, and `§15` needs a
+    response no later stage rewrote.
+    """
+
+    @staticmethod
+    def _contract_models() -> list[type[BaseModel]]:
+        found: list[type[BaseModel]] = []
+        for module_name in ("descriptor", "health", "model", "profile", "query", "result"):
+            module = import_module(f"common.{module_name}")
+            for value in vars(module).values():
+                if (
+                    isinstance(value, type)
+                    and issubclass(value, BaseModel)
+                    and value.__module__ == module.__name__
+                    and value is not ContractModel
+                ):
+                    found.append(value)
+        return found
+
+    def test_the_sweep_finds_the_models(self) -> None:
+        """A test that silently found nothing would pass for the wrong reason."""
+        names = {m.__name__ for m in self._contract_models()}
+        assert {"SourceDescriptor", "QueryRequest", "AttributeProfile", "NoResponse"} <= names
+
+    def test_all_of_them_forbid_unknown_fields_and_refuse_mutation(self) -> None:
+        for model in self._contract_models():
+            assert issubclass(model, ContractModel), f"{model.__name__} is not a ContractModel"
+            assert model.model_config.get("extra") == "forbid", model.__name__
+            assert model.model_config.get("frozen") is True, model.__name__
