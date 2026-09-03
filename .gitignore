@@ -1,0 +1,23 @@
+# Runtime state — the five source stores, logs, PIDs, materialized view.
+# Rebuildable with `bin/setu seed`; never part of the submission.
+var/
+
+# Python environment and byte-code
+.venv/
+__pycache__/
+*.py[cod]
+
+# Credentials. Only src/sources/* ever reads this (ARCHITECTURE.md §6);
+# the mediator holds no database credential (D-009).
+.env
+
+# Agent scaffolding. These two may exist on disk as pointers into the
+# coordination root, but the submission is the system, not the scaffolding
+# that built it (AGENTS.md rule zero). Tracking either is a bin/check failure.
+AGENTS.md
+CLAUDE.md
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
