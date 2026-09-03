@@ -6,8 +6,11 @@ import time
 from typing import Any, Literal
 
 import pymysql  # type: ignore[import-untyped]
+from pymysql.cursors import DictCursor  # type: ignore[import-untyped]
 
 from sources.settings import Settings, sql_ident
+
+from .schema import apply_schema
 
 Outcome = Literal["created", "already_present"]
 
@@ -30,6 +33,29 @@ def _connect_root(settings: Settings, *, timeout_s: float = 45.0) -> Any:
             last = exc
             time.sleep(0.5)
     raise RuntimeError(f"insurance: could not reach MariaDB root: {last}") from last
+
+
+def connect(settings: Settings, *, timeout_s: float = 15.0) -> Any:
+    """Open this source as the insurance role. Never opens rto or the other stores."""
+    deadline = time.monotonic() + timeout_s
+    last: BaseException | None = None
+    while time.monotonic() < deadline:
+        try:
+            return pymysql.connect(
+                host=settings.mariadb_host,
+                port=settings.mariadb_port,
+                user=settings.insurance_user,
+                password=settings.insurance_password,
+                database=settings.insurance_database,
+                charset="utf8mb4",
+                autocommit=False,
+                cursorclass=DictCursor,
+                connect_timeout=5,
+            )
+        except pymysql.err.OperationalError as exc:
+            last = exc
+            time.sleep(0.3)
+    raise RuntimeError(f"insurance: application user cannot log in: {last}") from last
 
 
 def _database_exists(conn: Any, name: str) -> bool:
@@ -72,7 +98,12 @@ def ensure(settings: Settings) -> Outcome:
             cur.execute("FLUSH PRIVILEGES")
     finally:
         conn.close()
-    _verify_app_login(settings)
+    app = connect(settings)
+    try:
+        apply_schema(app)
+        app.commit()
+    finally:
+        app.close()
     if had_user and had_db:
         return "already_present"
     return "created"
@@ -115,28 +146,3 @@ def create_database(settings: Settings, name: str) -> None:
                 cur.execute(f"CREATE DATABASE `{ident}`")
     finally:
         conn.close()
-
-
-def _verify_app_login(settings: Settings) -> None:
-    deadline = time.monotonic() + 15.0
-    last: BaseException | None = None
-    while time.monotonic() < deadline:
-        try:
-            conn = pymysql.connect(
-                host=settings.mariadb_host,
-                port=settings.mariadb_port,
-                user=settings.insurance_user,
-                password=settings.insurance_password,
-                database=settings.insurance_database,
-                connect_timeout=5,
-            )
-            try:
-                with conn.cursor() as cur:
-                    cur.execute("SELECT 1")
-            finally:
-                conn.close()
-            return
-        except pymysql.err.OperationalError as exc:
-            last = exc
-            time.sleep(0.3)
-    raise RuntimeError(f"insurance: application user cannot log in: {last}") from last

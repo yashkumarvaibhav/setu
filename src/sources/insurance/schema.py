@@ -1,0 +1,66 @@
+"""§4.2 schema for `insurance`. Column names and types are the assignment — do not tidy them."""
+
+from __future__ import annotations
+
+from typing import Any
+
+INSURER_COLUMNS: tuple[str, ...] = (
+    "insurer_code",
+    "insurer_name",
+    "irdai_licence",
+)
+POLICY_COLUMNS: tuple[str, ...] = (
+    "policy_no",
+    "vehicle_regn",
+    "insurer_code",
+    "cover_type",
+    "start_dt",
+    "end_dt",
+    "premium_inr",
+    "pol_status",
+)
+CLAIM_COLUMNS: tuple[str, ...] = (
+    "claim_id",
+    "policy_no",
+    "claim_dt",
+    "claim_amount_inr",
+    "claim_status",
+)
+
+DDL: tuple[str, ...] = (
+    """
+    CREATE TABLE IF NOT EXISTS insurer (
+      insurer_code   VARCHAR(8) PRIMARY KEY,
+      insurer_name   VARCHAR(80),
+      irdai_licence  VARCHAR(20)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS policy (
+      policy_no      VARCHAR(24) PRIMARY KEY,
+      vehicle_regn   VARCHAR(16) NOT NULL,
+      insurer_code   VARCHAR(8)  NOT NULL REFERENCES insurer,
+      cover_type     ENUM('COMPREHENSIVE','THIRD_PARTY','OWN_DAMAGE'),
+      start_dt       VARCHAR(10) NOT NULL,
+      end_dt         VARCHAR(10) NOT NULL,
+      premium_inr    DECIMAL(10,2),
+      pol_status     VARCHAR(12)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS claim (
+      claim_id          VARCHAR(20) PRIMARY KEY,
+      policy_no         VARCHAR(24) REFERENCES policy,
+      claim_dt          VARCHAR(10),
+      claim_amount_inr  DECIMAL(12,2),
+      claim_status      VARCHAR(12)
+    )
+    """,
+)
+
+
+def apply_schema(conn: Any) -> None:
+    """Create the three §4.2 tables. Idempotent. Does not load rows."""
+    with conn.cursor() as cur:
+        for statement in DDL:
+            cur.execute(statement)
