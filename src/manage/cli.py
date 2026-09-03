@@ -1,0 +1,102 @@
+"""Command-line entry for `app/bin/setu`."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from manage.errors import ManagerError
+from manage.manager import Manager
+
+STUBS_FLAG = Path("var/run/stubs")
+
+
+def app_root_from_this_file() -> Path:
+    # src/manage/cli.py → src/manage → src → app
+    return Path(__file__).resolve().parents[2]
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="bin/setu",
+        description="Start, stop and report Setu's seven services.",
+    )
+    parser.add_argument(
+        "--stubs",
+        action="store_true",
+        help="run the P00 health stubs; P02 replaces this with real commands in config",
+    )
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=None,
+        help=argparse.SUPPRESS,
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("up", help="start engines, then all seven processes")
+    sub.add_parser("down", help="stop the seven processes, then stop the engines")
+    sub.add_parser("status", help="one line per service: name, port, pid, health, engine, rows")
+    stop = sub.add_parser("stop", help="stop one service by name (§21 step 9)")
+    stop.add_argument("name")
+    start = sub.add_parser("start", help="start one service by name")
+    start.add_argument("name")
+    sub.add_parser("seed", help="rebuild the five source stores (SETU-0005)")
+    return parser
+
+
+def _flag(root: Path) -> Path:
+    return root / STUBS_FLAG
+
+
+def _remember_stubs(root: Path, enabled: bool) -> None:
+    path = _flag(root)
+    if enabled:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("stubs\n", encoding="utf-8")
+        return
+    path.unlink(missing_ok=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    root = args.root.resolve() if args.root is not None else app_root_from_this_file()
+    # `bin/setu --stubs up` then `bin/setu start insurance` — the owner check
+    # does not repeat --stubs on every command, so the fleet remembers.
+    stubs = bool(args.stubs)
+    if not stubs and args.command in {"start", "stop", "status"}:
+        stubs = _flag(root).is_file()
+    manager = Manager(root, stubs=stubs, engines=True)
+    try:
+        if args.command == "up":
+            manager.up()
+            _remember_stubs(root, enabled=args.stubs)
+            sys.stdout.write(manager.format_status())
+            return 0
+        if args.command == "down":
+            manager.down()
+            _remember_stubs(root, enabled=False)
+            return 0
+        if args.command == "status":
+            sys.stdout.write(manager.format_status())
+            return 0
+        if args.command == "stop":
+            manager.stop(args.name)
+            sys.stdout.write(manager.format_status())
+            return 0
+        if args.command == "start":
+            manager.start(args.name)
+            sys.stdout.write(manager.format_status())
+            return 0
+        if args.command == "seed":
+            manager.seed()
+            return 0
+    except ManagerError as exc:
+        sys.stderr.write(f"bin/setu: {exc}\n")
+        return 2 if args.command == "seed" else 1
+    raise AssertionError(f"unhandled command {args.command!r}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

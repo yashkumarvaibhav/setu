@@ -1,0 +1,232 @@
+"""Process manager against the P00 health stub (`SETU-0003`)."""
+
+from __future__ import annotations
+
+import os
+import socket
+import subprocess
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from manage.errors import ForeignPortError, ManagerError
+from manage.manager import Manager, ports_held_by_us
+from manage.ports import holder_on
+from manage.probe import fetch_health
+
+APP_ROOT = Path(__file__).resolve().parents[2]
+SETU = APP_ROOT / "bin" / "setu"
+SERVICE_PORTS = (7100, 7101, 7102, 7103, 7104, 7105, 7200)
+
+
+@pytest.fixture
+def fleet() -> Iterator[Manager]:
+    manager = Manager(APP_ROOT, stubs=True, engines=False)
+    manager.down()
+    yield manager
+    manager.down()
+
+
+def test_holder_on_names_pid_and_process() -> None:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("127.0.0.1", 0))
+    sock.listen(1)
+    port = int(sock.getsockname()[1])
+    try:
+        holder = holder_on(port)
+        assert holder is not None
+        assert holder.pid == os.getpid()
+        assert holder.comm
+    finally:
+        sock.close()
+
+
+def test_up_starts_seven_and_is_idempotent(fleet: Manager) -> None:
+    fleet.up()
+    first = {item.spec.name: item.pid for item in fleet.runtime()}
+    assert set(first) == {
+        "mediator",
+        "anpr",
+        "insurance",
+        "rto",
+        "theft",
+        "morth",
+        "gui",
+    }
+    assert all(pid is not None for pid in first.values())
+    assert all(item.health == "HEALTHY" for item in fleet.runtime())
+
+    fleet.up()
+    second = {item.spec.name: item.pid for item in fleet.runtime()}
+    assert second == first
+
+
+def test_stop_one_leaves_the_others_running(fleet: Manager) -> None:
+    fleet.up()
+    before = {item.spec.name: item.pid for item in fleet.runtime()}
+    fleet.stop("insurance")
+    after = {item.spec.name: item for item in fleet.runtime()}
+    assert after["insurance"].health == "down"
+    assert after["insurance"].pid is None
+    assert holder_on(7102) is None
+    for name in ("mediator", "anpr", "rto", "theft", "morth", "gui"):
+        assert after[name].health == "HEALTHY"
+        assert after[name].pid == before[name]
+
+    fleet.start("insurance")
+    restored = next(item for item in fleet.runtime() if item.spec.name == "insurance")
+    assert restored.health == "HEALTHY"
+    assert restored.pid is not None
+
+
+def test_down_releases_every_service_port(fleet: Manager) -> None:
+    fleet.up()
+    fleet.down()
+    for item in fleet.runtime():
+        assert item.health == "down"
+        assert item.pid is None
+    assert ports_held_by_us(fleet) == ()
+
+
+def test_down_is_not_answered_empty(fleet: Manager) -> None:
+    """A source that did not answer must not look like one that answered nothing."""
+    fleet.up()
+    live = next(item for item in fleet.runtime() if item.spec.name == "anpr")
+    assert live.health == "HEALTHY"
+    assert live.row_counts == (("stub", 0),)
+
+    fleet.stop("anpr")
+    dead = next(item for item in fleet.runtime() if item.spec.name == "anpr")
+    assert dead.health == "down"
+    assert dead.row_counts == ()
+    assert dead.health != live.health
+
+
+def test_refuses_a_foreign_port_holder_and_names_it(fleet: Manager) -> None:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("127.0.0.1", 7102))
+    sock.listen(1)
+    try:
+        with pytest.raises(ForeignPortError) as caught:
+            fleet.start("insurance")
+        err = caught.value
+        assert err.port == 7102
+        assert err.pid == os.getpid()
+        message = str(err)
+        assert str(os.getpid()) in message
+        assert "7102" in message
+    finally:
+        sock.close()
+
+
+def test_up_without_stubs_refuses_missing_commands() -> None:
+    manager = Manager(APP_ROOT, stubs=False, engines=False)
+    with pytest.raises(ManagerError, match="no command configured"):
+        manager.up()
+
+
+def test_seed_is_wired_and_not_yet_implemented() -> None:
+    result = subprocess.run(
+        [str(SETU), "seed"],
+        cwd=APP_ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 2
+    assert "SETU-0005" in result.stderr
+
+
+def test_bin_setu_stubs_up_stop_start_down() -> None:
+    """The owner-check path, machine-checked: seven stubs plus two engine containers."""
+    up = subprocess.run(
+        [str(SETU), "--stubs", "up"],
+        cwd=APP_ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    try:
+        assert up.returncode == 0, up.stderr + up.stdout
+        status = subprocess.run(
+            [str(SETU), "status"],
+            cwd=APP_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        for name in (
+            "mediator",
+            "anpr",
+            "insurance",
+            "rto",
+            "theft",
+            "morth",
+            "gui",
+            "postgres",
+            "mariadb",
+        ):
+            assert name in status
+        named = {
+            "mediator",
+            "anpr",
+            "insurance",
+            "rto",
+            "theft",
+            "morth",
+            "gui",
+        }
+        healthy_services = [
+            line
+            for line in status.splitlines()
+            if line.split() and line.split()[0] in named
+        ]
+        assert len(healthy_services) == 7
+        assert all("HEALTHY" in line for line in healthy_services)
+
+        stopped = subprocess.run(
+            [str(SETU), "stop", "insurance"],
+            cwd=APP_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        insurance_line = next(
+            line for line in stopped.splitlines() if line.startswith("insurance")
+        )
+        assert "down" in insurance_line
+        assert "HEALTHY" in next(
+            line for line in stopped.splitlines() if line.startswith("anpr")
+        )
+
+        started = subprocess.run(
+            [str(SETU), "start", "insurance"],
+            cwd=APP_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        assert "HEALTHY" in next(
+            line for line in started.splitlines() if line.startswith("insurance")
+        )
+    finally:
+        subprocess.run(
+            [str(SETU), "down"],
+            cwd=APP_ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    for port in SERVICE_PORTS:
+        assert holder_on(port) is None
+
+
+def test_answered_empty_health_is_not_no_response() -> None:
+    """HTTP 200 with zero rows is reachable. A timeout is not."""
+    unreachable = fetch_health("http://127.0.0.1:1/health", timeout_s=0.2)
+    assert unreachable.reachable is False
+    assert unreachable.status == "no-response"
+    assert unreachable.row_counts == ()

@@ -103,10 +103,11 @@ uv run pytest && uv run ruff check . && uv run mypy src
 
 The repository is being built task by task and this section says plainly what exists.
 
-- **Now:** the scaffold — the project layout, the toolchain, the vendored design tokens, and a
-  test suite that pins the five-source invariant. `uv sync` and the verify command work.
-- **Not yet:** `bin/setu`, the source stores, the wrappers, the mediator and the GUI. The
-  commands above are the interface they are being built to, not a promise about today's tree.
+- **Now:** the scaffold, the source contract, and `bin/setu`. `bin/setu --stubs up`
+  starts the two engine containers and seven health stubs on the assigned ports;
+  `stop <name>` / `start <name>` / `down` work. Real wrappers, mediator and GUI
+  are not here yet — `--stubs` is the P00 stand-in.
+- **Not yet:** the five source schemas, the wrappers, the mediator, the GUI.
 
 ---
 

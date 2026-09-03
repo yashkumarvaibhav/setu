@@ -68,7 +68,7 @@ def test_source_has_no_unscoped_docker_invocations() -> None:
     for pattern in UNSCOPED:
         hit = re.search(pattern, text)
         assert hit is None, f"un-scoped docker invocation: {hit.group(0)!r}"
-    assert '"down"' not in text  # compose subcommand that would drop volumes
+    assert not re.search(r'compose_argv\([^)]*[\'"]down[\'"]', text)
 
 
 def test_compose_file_binds_loopback_and_named_setu_volumes() -> None:

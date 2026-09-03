@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The service manager lives in the submitted repository so a TA who clones
+# app/ can run the system. This file is the public command; the implementation
+# is src/manage/.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+export PYTHONPATH="${ROOT}/src${PYTHONPATH:+:$PYTHONPATH}"
+exec uv run python -m manage.cli "$@"

@@ -1,0 +1,220 @@
+"""Orchestration for the seven processes and the two engine containers."""
+
+from __future__ import annotations
+
+import importlib.util
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from manage.config import ServiceRegistry, ServiceSpec, default_registry
+from manage.engines import engines_status, engines_stop, engines_up
+from manage.errors import EngineError, ManagerError
+from manage.ports import holder_on
+from manage.probe import HealthSnapshot, fetch_health
+from manage.procs import (
+    pid_alive,
+    pid_path,
+    read_pid,
+    run_dir,
+    start_process,
+    stop_process,
+    stub_command,
+)
+
+
+@dataclass(frozen=True)
+class ServiceRuntime:
+    spec: ServiceSpec
+    pid: int | None
+    health: str
+    engine: str | None
+    row_counts: tuple[tuple[str, int], ...]
+    detail: str
+
+
+class Manager:
+    def __init__(
+        self,
+        app_root: Path,
+        *,
+        stubs: bool = False,
+        engines: bool = True,
+    ) -> None:
+        self.app_root = app_root
+        self.stubs = stubs
+        self.engines_enabled = engines
+        self.registry: ServiceRegistry = default_registry(app_root)
+
+    def command_for(self, spec: ServiceSpec) -> list[str]:
+        if spec.command is not None:
+            return list(spec.command)
+        if self.stubs:
+            return stub_command(spec, self.registry.bind)
+        raise ManagerError(
+            f"no command configured for {spec.name} "
+            "(real services land in P02; pass --stubs to run the health stubs)"
+        )
+
+    def up(self) -> None:
+        missing = [
+            spec.name
+            for spec in self.registry.ordered()
+            if spec.command is None and not self.stubs
+        ]
+        if missing:
+            raise ManagerError(
+                "no command configured for: "
+                + ", ".join(missing)
+                + " (real services land in P02; pass --stubs to run the health stubs)"
+            )
+        if self.engines_enabled:
+            engines_up(self.app_root)
+        for spec in self.registry.ordered():
+            self.start(spec.name)
+
+    def down(self) -> None:
+        errors: list[str] = []
+        for spec in reversed(self.registry.ordered()):
+            try:
+                stop_process(self.app_root, spec, bind=self.registry.bind)
+            except ManagerError as exc:
+                errors.append(str(exc))
+        if self.engines_enabled:
+            engines_stop(self.app_root)
+        if errors:
+            raise ManagerError("; ".join(errors))
+
+    def start(self, name: str) -> int:
+        try:
+            spec = self.registry.get(name)
+        except KeyError as exc:
+            raise ManagerError(str(exc)) from exc
+        command = self.command_for(spec)
+        pid = start_process(self.app_root, spec, command, bind=self.registry.bind)
+        self._wait_ready(spec, pid)
+        return pid
+
+    def stop(self, name: str) -> None:
+        try:
+            spec = self.registry.get(name)
+        except KeyError as exc:
+            raise ManagerError(str(exc)) from exc
+        stop_process(self.app_root, spec, bind=self.registry.bind)
+
+    def runtime(self) -> tuple[ServiceRuntime, ...]:
+        return tuple(self._runtime_one(spec) for spec in self.registry.ordered())
+
+    def format_status(self) -> str:
+        lines = [
+            f"{'SERVICE':<12} {'PORT':<5} {'PID':>7}  {'HEALTH':<12}  {'ENGINE':<16}  ROWS"
+        ]
+        for item in self.runtime():
+            pid = "-" if item.pid is None else str(item.pid)
+            engine = item.engine or "-"
+            rows = (
+                ",".join(f"{relation}={count}" for relation, count in item.row_counts)
+                if item.row_counts
+                else "-"
+            )
+            lines.append(
+                f"{item.spec.name:<12} {item.spec.port:<5} {pid:>7}  "
+                f"{item.health:<12}  {engine:<16}  {rows}"
+            )
+        lines.append("")
+        lines.extend(self._engine_lines())
+        return "\n".join(lines) + "\n"
+
+    def seed(self) -> int:
+        if importlib.util.find_spec("sources.generator") is None:
+            raise ManagerError(
+                "the generator lands in SETU-0005; nothing to rebuild yet"
+            )
+        raise ManagerError("sources.generator is present but seed is not wired")
+
+    def _wait_ready(self, spec: ServiceSpec, pid: int, *, timeout_s: float = 8.0) -> None:
+        url = f"http://{self.registry.bind}:{spec.port}{spec.health_path}"
+        deadline = time.monotonic() + timeout_s
+        last = HealthSnapshot(
+            reachable=False,
+            status="no-response",
+            engine=None,
+            database=None,
+            row_counts=(),
+            detail="not probed",
+        )
+        while time.monotonic() < deadline:
+            if not pid_alive(pid):
+                raise ManagerError(
+                    f"{spec.name} (pid {pid}) exited before /health answered"
+                )
+            last = fetch_health(url, timeout_s=0.4)
+            if last.reachable:
+                return
+            time.sleep(0.05)
+        raise ManagerError(
+            f"{spec.name} did not answer {url} within {timeout_s:.0f}s ({last.detail})"
+        )
+
+    def _runtime_one(self, spec: ServiceSpec) -> ServiceRuntime:
+        recorded = read_pid(pid_path(run_dir(self.app_root), spec.name))
+        alive = recorded is not None and pid_alive(recorded)
+        configured_engine = spec.engine.value if spec.engine is not None else None
+        if not alive:
+            # Down is "did not answer", never "answered nothing".
+            return ServiceRuntime(
+                spec=spec,
+                pid=None,
+                health="down",
+                engine=configured_engine,
+                row_counts=(),
+                detail="process not running",
+            )
+        url = f"http://{self.registry.bind}:{spec.port}{spec.health_path}"
+        snap = fetch_health(url, timeout_s=0.6)
+        if not snap.reachable:
+            return ServiceRuntime(
+                spec=spec,
+                pid=recorded,
+                health="no-response",
+                engine=configured_engine,
+                row_counts=(),
+                detail=snap.detail,
+            )
+        return ServiceRuntime(
+            spec=spec,
+            pid=recorded,
+            health=snap.status,
+            engine=snap.engine or configured_engine,
+            row_counts=snap.row_counts,
+            detail=snap.detail,
+        )
+
+    def _engine_lines(self) -> list[str]:
+        try:
+            statuses = engines_status(self.app_root)
+        except EngineError as exc:
+            return [f"engines        -      -  unreachable    -                 {exc}"]
+        if not statuses:
+            return [
+                "postgres     7106       -  stopped       POSTGRESQL        -",
+                "mariadb      7107       -  stopped       MARIADB           -",
+            ]
+        lines = []
+        for item in statuses:
+            engine = "POSTGRESQL" if item.name == "postgres" else "MARIADB"
+            pid = "-"
+            lines.append(
+                f"{item.name:<12} {item.port:<5} {pid:>7}  "
+                f"{item.health:<12}  {engine:<16}  -"
+            )
+        return lines
+
+
+def ports_held_by_us(manager: Manager) -> tuple[int, ...]:
+    """Ports in the service list that currently have a listener. Used by tests."""
+    held: list[int] = []
+    for spec in manager.registry.ordered():
+        if holder_on(spec.port) is not None:
+            held.append(spec.port)
+    return tuple(held)
