@@ -30,6 +30,7 @@ MANAGE_SRC = APP_ROOT / "src" / "manage"
 
 # Phrases that would reach a container we do not own. Comments in this package
 # must not contain them either — that is cheaper than a comment-aware scanner.
+# Volume destruction is SETU-0004 teardown, and only via engines_destroy.
 UNSCOPED = (
     r"docker\s+stop\b",
     r"docker\s+rm\b",
@@ -37,7 +38,6 @@ UNSCOPED = (
     r"docker\s+system\b",
     r"docker\s+volume\s+prune",
     r"docker\s+container\b",
-    r"compose\s+down\b",
 )
 
 
@@ -68,7 +68,12 @@ def test_source_has_no_unscoped_docker_invocations() -> None:
     for pattern in UNSCOPED:
         hit = re.search(pattern, text)
         assert hit is None, f"un-scoped docker invocation: {hit.group(0)!r}"
-    assert not re.search(r'compose_argv\([^)]*[\'"]down[\'"]', text)
+    engines_src = (MANAGE_SRC / "engines.py").read_text(encoding="utf-8")
+    assert "def engines_destroy" in engines_src
+    assert 'compose_argv(app_root, "down", "-v"' in engines_src
+    manager_src = (MANAGE_SRC / "manager.py").read_text(encoding="utf-8")
+    assert "engines_destroy" not in manager_src
+    assert not re.search(r'compose_argv\([^)]*[\'"]down[\'"]', manager_src)
 
 
 def test_compose_file_binds_loopback_and_named_setu_volumes() -> None:

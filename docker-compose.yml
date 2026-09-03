@@ -2,26 +2,29 @@
 # invocation from bin/setu passes `-p setu`, so teardown cannot reach the other
 # projects on this box.
 #
-# Databases and roles (setu_rto, setu_insurance) are SETU-0004. This file only
-# has to become healthy so `bin/setu up` can wait on both healthchecks.
+# The `setu` / `setu` user and database on each engine are the container admin,
+# not a source. SETU-0004's provision creates `setu_rto` (PostgreSQL) and
+# `setu_insurance` (MariaDB) inside these containers. Credentials live in `.env`
+# (see `.env.example`); compose interpolates the admin pair with the same
+# defaults so `bin/setu up` still works before that file exists.
 #
 # `bin/setu down` runs `docker compose -p setu stop`, not `down`, so these
-# volumes survive a routine restart.
+# volumes survive a routine restart. Destroying them is `provision --reset`.
 
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: setu
-      POSTGRES_PASSWORD: 
-      POSTGRES_DB: setu
+      POSTGRES_USER: ${SETU_PG_ADMIN_USER:-setu}
+      POSTGRES_PASSWORD: ${SETU_PG_ADMIN_PASSWORD:-setu}
+      POSTGRES_DB: ${SETU_PG_ADMIN_DATABASE:-setu}
     ports:
       - "127.0.0.1:7106:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U setu -d setu"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -31,10 +34,10 @@ services:
     image: mariadb:11
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: 
-      MARIADB_USER: setu
-      MARIADB_PASSWORD: 
-      MARIADB_DATABASE: setu
+      # Root is the container admin. The insurance application user and
+      # database are created by provision — they are not this image's defaults,
+      # so a missing provision step cannot silently share a leftover schema.
+      MARIADB_ROOT_PASSWORD: ${SETU_MARIADB_ROOT_PASSWORD:-setu}
     ports:
       - "127.0.0.1:7107:3306"
     volumes:

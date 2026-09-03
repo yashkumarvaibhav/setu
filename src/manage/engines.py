@@ -100,6 +100,15 @@ def engines_stop(app_root: Path) -> None:
     _run(compose_argv(app_root, "stop"), timeout_s=60.0)
 
 
+def engines_destroy(app_root: Path) -> None:
+    """`down -v` for compose project `setu` only — containers, network, volumes.
+
+    `bin/setu down` must never call this. It is SETU-0004 teardown / reset.
+    The `-p setu` prefix is the whole safety property on this shared box.
+    """
+    _run(compose_argv(app_root, "down", "-v", "--remove-orphans"), timeout_s=90.0)
+
+
 def engines_status(app_root: Path) -> tuple[EngineStatus, ...]:
     result = _run(compose_argv(app_root, "ps", "-a", "--format", "json"), timeout_s=30.0)
     records: list[EngineStatus] = []

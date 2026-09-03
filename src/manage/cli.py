@@ -42,6 +42,16 @@ def build_parser() -> argparse.ArgumentParser:
     start = sub.add_parser("start", help="start one service by name")
     start.add_argument("name")
     sub.add_parser("seed", help="rebuild the five source stores (SETU-0005)")
+    provision = sub.add_parser("provision", help="create the five isolated stores (SETU-0004)")
+    provision.add_argument(
+        "--reset",
+        action="store_true",
+        help="destroy the five stores, then create them again",
+    )
+    sub.add_parser(
+        "teardown",
+        help="destroy the five stores and compose project setu volumes",
+    )
     return parser
 
 
@@ -91,6 +101,29 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "seed":
             manager.seed()
+            return 0
+        if args.command == "provision":
+            from sources.provision import (
+                RESET_DESTROYS,
+                RESET_SPARES,
+                format_reports,
+            )
+            from sources.provision import provision as provision_stores
+            from sources.provision import reset as reset_stores
+
+            if args.reset:
+                sys.stdout.write(RESET_DESTROYS + "\n")
+                sys.stdout.write(RESET_SPARES + "\n")
+                reports = reset_stores(root)
+            else:
+                reports = provision_stores(root)
+            sys.stdout.write(format_reports(reports))
+            return 0
+        if args.command == "teardown":
+            from sources.provision import teardown as teardown_stores
+
+            teardown_stores(root)
+            sys.stdout.write("teardown complete (compose project setu down -v)\n")
             return 0
     except ManagerError as exc:
         sys.stderr.write(f"bin/setu: {exc}\n")
