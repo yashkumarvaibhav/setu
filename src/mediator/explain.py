@@ -1,7 +1,8 @@
-"""Explain a global query as unfolded subqueries and a federated plan (`§10.2`, `§10.3`).
+"""Explain a global query as unfolded subqueries, a federated plan, or a fused record.
 
-Owner check: `uv run python -m src.mediator.explain --query Q3`
-and `--query Q1` (timing: wall near the slowest source, not the sum).
+Owner check (`SETU-0033`): `uv run python -m src.mediator.explain --vrn ZZ0AAA0010 --json`
+prints two policies and a contested cover field. `--query Q3 --plan-only` still
+shows the prune (`SETU-0030`).
 """
 
 from __future__ import annotations
@@ -18,8 +19,11 @@ if str(_SRC) not in sys.path:
 
 from common.descriptor import SourceDescriptor  # noqa: E402
 from common.query import EqualityPredicate, MembershipPredicate, RangePredicate  # noqa: E402
+from common.result import SourceResult  # noqa: E402
 from mediator.catalog import SourceCatalog  # noqa: E402
 from mediator.execute import format_executed_plan, run_execute  # noqa: E402
+from mediator.fuse import FusionInput, format_fusion_json, fuse  # noqa: E402
+from mediator.normalize import NormalizedRows, canon_vrn, normalize_result  # noqa: E402
 from mediator.plan import compile_plan, format_query_plan  # noqa: E402
 from mediator.query import DEMONSTRABLE, GlobalQuery  # noqa: E402
 from mediator.reformulate import UnfoldResult, q1_for_vrn, reformulate  # noqa: E402
@@ -101,13 +105,36 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="print the plan without dispatching (no wrapper calls)",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="dispatch Q1 for --vrn and print the fused record as JSON (§13)",
+    )
     args = parser.parse_args(argv)
     descriptors = load_wrapper_descriptors()
     query = _query_from_args(args.query, args.vrn)
     unfold = reformulate(query, descriptors)
-    sys.stdout.write(format_unfolding(unfold))
     catalog = SourceCatalog.from_app(_APP)
     plan = compile_plan(unfold, descriptors, catalog.registrations)
+    if args.json:
+        if args.vrn is None:
+            raise SystemExit("--json requires --vrn")
+        executed = run_execute(plan, catalog, descriptors)
+        results: dict[tuple[str, str], SourceResult[NormalizedRows]] = {}
+        for key, result in executed.results.items():
+            source_id, _relation = key
+            results[key] = normalize_result(result, descriptors[source_id])
+        record = fuse(
+            FusionInput(
+                vrn=canon_vrn(args.vrn),
+                asof=query.asof,
+                results=results,
+                descriptors=descriptors,
+            )
+        )
+        sys.stdout.write(format_fusion_json(record))
+        return 0
+    sys.stdout.write(format_unfolding(unfold))
     sys.stdout.write("\n")
     sys.stdout.write(format_query_plan(plan))
     dispatch = args.query is not None and not args.plan_only
