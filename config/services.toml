@@ -58,6 +58,7 @@ wire = "CSV"
 engine = "SQLITE"
 budget_ms = 2000
 health_path = "/health"
+command = ["{python}", "-m", "wrappers.serve", "theft", "--port", "7104"]
 
 [services.morth]
 port = 7105

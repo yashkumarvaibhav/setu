@@ -46,6 +46,12 @@ def _insurance(app_root: Path) -> WrapperSource:
     return InsuranceSource(app_root)
 
 
+def _theft(app_root: Path) -> WrapperSource:
+    from .theft import TheftSource
+
+    return TheftSource(app_root)
+
+
 def _rto(app_root: Path) -> WrapperSource:
     from .rto import RtoSource
 
@@ -56,8 +62,9 @@ BUILDERS: dict[str, tuple[Callable[[Path], WrapperSource], WireFormat, int]] = {
     "anpr": (_anpr, WireFormat.JSON, 7101),
     "insurance": (_insurance, WireFormat.XML, 7102),
     "rto": (_rto, WireFormat.JSON, 7103),
+    "theft": (_theft, WireFormat.CSV, 7104),
 }
-"""source id → (constructor, wire format, port). `SETU-0016` and `0017` add two.
+"""source id → (constructor, wire format, port). `SETU-0017` adds the last.
 
 Each entry imports its wrapper inside the function, so listing the registry does not
 import five modules and open nothing — and so one source failing to import cannot stop
