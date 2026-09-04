@@ -53,6 +53,7 @@
         <h2 class="tnum">{{ canonical }}</h2>
         {% if verdict_status %}{{ status_chip(verdict_status, verdict_label) }}{% endif %}
         <p>Loaded from the five isolated registries. A chip that says no response is not an empty answer.</p>
+        <p><a class="btn" href="/vehicle/{{ canonical }}">Open vehicle 360</a></p>
       </div>
     {% elif state == "error" %}
       {{ error_state("Search could not run", message) }}
@@ -95,6 +96,7 @@
   <div class="state-found" role="status">
     <h2 class="tnum" data-slot="canonical"></h2>
     <p>Loaded from the five isolated registries. A chip that says no response is not an empty answer.</p>
+    <p><a class="btn" data-slot="vehicle-link" href="#">Open vehicle 360</a></p>
   </div>
 </template>
 <template id="tpl-error">

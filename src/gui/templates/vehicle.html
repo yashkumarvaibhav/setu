@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field %}
+
+{% block main_attrs %} data-density="compact"{% endblock %}
+
+{% block content %}
+<div class="container view-360">
+  {% if kind == "malformed" %}
+    {{ error_state("The plate is not well-formed", message) }}
+  {% elif kind == "error" %}
+    {{ error_state("Vehicle 360 could not load", message) }}
+  {% elif kind == "not_found" %}
+    <div class="state-empty state-not-found" role="status">
+      <h2>No registry knows <span class="tnum">{{ canonical }}</span></h2>
+      <p>The sources answered. None of them hold this plate. That is information, not a failed search, and it is not a silent source.</p>
+    </div>
+  {% elif kind == "unavailable" %}
+    {{ unavailable_state(unavailable_source, "The source did not answer. This is not an empty result and it is not proof that no vehicle exists. Retry, or treat the answer as incomplete.", retry_href="/vehicle/" ~ canonical) }}
+  {% elif kind == "found" %}
+    <header class="banner" data-verdict="{{ banner.status }}" aria-live="polite">
+      <p class="eyebrow">Vehicle 360</p>
+      <h1 class="tnum">{{ canonical }}</h1>
+      {% if banner.status %}{{ status_chip(banner.status, banner.label) }}{% endif %}
+      <p class="banner__metrics">
+        {% if banner.confidence %}<span class="tnum">confidence {{ banner.confidence }}</span>{% endif %}
+        {% if banner.completeness %}<span class="tnum">completeness {{ banner.completeness }}</span>{% endif %}
+      </p>
+      {% if banner.is_expired and banner.days_since_lapse is not none %}
+      <p>Cover ran out <span class="tnum">{{ banner.days_since_lapse }}</span> days ago. This is not a cancellation.</p>
+      {% endif %}
+      {% if banner.is_not_covered %}
+      <p>Cover was cancelled or has not begun. This is not an expiry.</p>
+      {% endif %}
+      {% if banner.is_insufficient %}
+      <p class="banner__reason">{{ banner.reason }}</p>
+      <p class="banner__resolve">{{ banner.resolution_hint }}</p>
+      {% endif %}
+      {% if banner.partial and banner.failed_sources %}
+      <p>Partial — no response from <span class="tnum">{{ banner.failed_sources|join(", ") }}</span>.</p>
+      {% endif %}
+      {% if banner.partially_reconstructed %}
+      <p>Partially reconstructed — policy status is current state; date arithmetic only.</p>
+      {% endif %}
+    </header>
+
+    {% if sources %}
+    <div class="chip-row" data-role="source-strip" aria-label="Source strip">
+      {% for src in sources %}
+        {{ source_chip(src.source_id, src.state, src.latency_ms) }}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="panels">
+      {% for panel in panels %}
+      <section class="panel" data-panel="{{ panel.id }}" data-panel-state="{{ panel.state }}">
+        <h2>{{ panel.title }}</h2>
+        {% if panel.state == "loading" %}
+          {{ loading_state("Loading " ~ panel.title) }}
+        {% elif panel.state == "empty" %}
+          {{ empty_state(panel.empty_title, panel.empty_body) }}
+        {% elif panel.state == "unavailable" %}
+          {{ unavailable_state(panel.unavailable_source, panel.unavailable_body, panel.retry_href) }}
+        {% elif panel.state == "error" %}
+          {{ error_state(panel.error_title, panel.error_fix) }}
+        {% else %}
+          {% if panel.fields %}
+          <div class="fields">
+            {% for field in panel.fields %}
+              {{ provenance_field(field) }}
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% if panel.table %}
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  {% for col in panel.table.columns %}
+                  <th scope="col">{{ col }}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in panel.table.rows %}
+                <tr>
+                  {% for cell in row.cells %}
+                  <td class="tnum" data-label="{{ cell.label }}">{{ cell.value }}</td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+
+    <p class="view-360__trace">
+      <a class="btn btn--ghost" href="/trace/{{ canonical }}">View federation trace</a>
+    </p>
+  {% else %}
+    {{ empty_state("No vehicle loaded", "Search a plate to open a Vehicle 360.") }}
+  {% endif %}
+</div>
+
+<template id="tpl-panel-loading">{{ loading_state("Loading panel") }}</template>
+<template id="tpl-panel-empty">{{ empty_state("No policies on record", "The insurance registry answered. It holds nothing for this plate.") }}</template>
+<template id="tpl-panel-unavailable">{{ unavailable_state("Insurance registry", "The source did not answer. This is not an empty policy list.", retry_href="#") }}</template>
+<template id="tpl-panel-error">{{ error_state("This panel could not be shown", "Reload the vehicle. This is not an empty answer.") }}</template>
+{% endblock %}

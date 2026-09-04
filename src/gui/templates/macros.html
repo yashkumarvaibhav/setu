@@ -121,6 +121,51 @@
 </div>
 {%- endmacro %}
 
+{% macro icon_flag() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10.5V2.5h5.2L6.5 4.8 7.7 7H2.5"/></svg>
+{%- endmacro %}
+
+{% macro provenance_field(field) -%}
+<div class="field-row{% if field.contested %} is-contested{% endif %}">
+  <div class="field-row__label">{{ field.label }}</div>
+  <div class="field-row__value">
+    <div class="prov">
+      <button type="button" class="prov__btn" aria-describedby="{{ field.tip_id }}">
+        <span class="prov__value tnum">{{ field.display }}</span>
+        {{ icon_info() }}
+        <span class="visually-hidden">provenance</span>
+      </button>
+      <div id="{{ field.tip_id }}" class="prov__tip" role="tooltip">
+        <p><span class="eyebrow">Source</span> {{ field.source_id }}</p>
+        <p><span class="eyebrow">Relation</span> {{ field.source_relation }}</p>
+        <p><span class="eyebrow">Attribute</span> {{ field.source_attribute }}</p>
+        <p><span class="eyebrow">Mapping rule</span> <span class="tnum">{{ field.mapping_rule_id }}</span></p>
+        <p><span class="eyebrow">Retrieved</span> <span class="tnum">{{ field.retrieved_at }}</span></p>
+        <p><span class="eyebrow">Transform chain</span> {{ field.transform_chain }}</p>
+      </div>
+    </div>
+    {%- if field.contested -%}
+    <details class="contested">
+      <summary>
+        {{ icon_flag() }}
+        <span>contested: {{ field.contested_count }} candidates</span>
+      </summary>
+      <ul>
+        {%- for alt in field.alternatives -%}
+        <li>
+          <span class="tnum">{{ alt.value }}</span>
+          from {{ alt.source_id }}
+          {%- if alt.source_relation %} · {{ alt.source_relation }}{% endif -%}
+          {%- if alt.mapping_rule_id %} · <span class="tnum">{{ alt.mapping_rule_id }}</span>{% endif %}
+        </li>
+        {%- endfor -%}
+      </ul>
+    </details>
+    {%- endif -%}
+  </div>
+</div>
+{%- endmacro %}
+
 {% macro stat_tile(eyebrow, figure, hint=None) -%}
 <div class="tile">
   <span class="eyebrow">{{ eyebrow }}</span>

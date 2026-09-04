@@ -150,18 +150,9 @@
       return;
     }
     if (kind === "found") {
-      var found = cloneTemplate("tpl-found");
-      if (found) {
-        fillSlot(found, "canonical", canon);
-        var chip = verdictChip(doc.verdict);
-        var heading = found.querySelector("h2");
-        if (chip && heading && heading.parentNode) {
-          heading.parentNode.insertBefore(chip, heading.nextSibling);
-        }
-        root.appendChild(found);
-      }
-      announce(canon + " loaded");
       remember(canon);
+      announce(canon + " loaded");
+      window.location.assign("/vehicle/" + encodeURIComponent(canon));
       return;
     }
     var err = cloneTemplate("tpl-error");

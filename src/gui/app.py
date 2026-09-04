@@ -1,11 +1,11 @@
-"""The GUI process (`SETU-0038`, `SETU-0039`, `§19`, `§19.6`).
+"""The GUI process (`SETU-0038`, `SETU-0039`, `SETU-0040`, `§19`, `§19.6`).
 
-This application is the shell and the search screen. Brand-kit tokens, both
-themes, skip-link, focus rings, and the shared components that keep `§14.2`
-visible — empty and unavailable are different templates, not two captions on
-one box.
+This application is the shell, the search screen, and the Vehicle 360. Brand-kit
+tokens, both themes, skip-link, focus rings, and the shared components that
+keep `§14.2` visible — empty and unavailable are different templates, not two
+captions on one box.
 
-It holds no database credential. Search reaches the mediator over HTTP
+It holds no database credential. Lookup reaches the mediator over HTTP
 (`ARCHITECTURE.md`); this module does not import `mediator`, `sources`, or a
 driver.
 """
@@ -24,6 +24,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from gui import vehicle_view
 from gui.plate import MALFORMED_MESSAGE, parse_plate
 from gui.search_view import (
     context_from_document,
@@ -125,6 +126,31 @@ def create_app(
                 status_code=502,
             )
         return JSONResponse(document)
+
+    @app.get("/vehicle/{vrn}")
+    def vehicle(request: Request, vrn: str) -> Response:
+        parsed = parse_plate(vrn)
+        if not parsed.well_formed:
+            return templates.TemplateResponse(
+                request,
+                "vehicle.html",
+                vehicle_view.malformed_vehicle_context(parsed),
+                status_code=400,
+            )
+        try:
+            document = held(parsed.canonical)
+        except MediatorUnreachable as exc:
+            return templates.TemplateResponse(
+                request,
+                "vehicle.html",
+                vehicle_view.error_vehicle_context(parsed.canonical, str(exc)),
+                status_code=502,
+            )
+        return templates.TemplateResponse(
+            request,
+            "vehicle.html",
+            vehicle_view.context_from_document(document, canonical=parsed.canonical),
+        )
 
     @app.get("/shell")
     def shell(request: Request) -> Response:

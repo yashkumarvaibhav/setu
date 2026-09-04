@@ -2,6 +2,8 @@
 
 The GUI calls this over HTTP. It must not collapse a silent source into an
 empty answer: `UNRESOLVED` plus `no-response` is `unavailable`, not `not_found`.
+When a vehicle is found, the same document carries the `§14` banner and the
+`§15` Q1 envelope so the 360 view never has to invent provenance.
 """
 
 from __future__ import annotations
@@ -12,7 +14,7 @@ from typing import Any
 
 from common.descriptor import SourceDescriptor
 from common.result import Outcome
-from common.verdict import VERDICT_CRITICAL_SOURCES
+from common.verdict import VERDICT_CRITICAL_SOURCES, VerdictDocument
 from mediator.catalog import SourceCatalog
 from mediator.evaluate import Evaluation, evaluate_query
 from mediator.execute import SourceReport, SourceState
@@ -55,6 +57,26 @@ def search_kind(sources: Sequence[Mapping[str, Any]]) -> str:
     return "not_found"
 
 
+def banner_payload(verdict: VerdictDocument | None) -> dict[str, Any] | None:
+    """The 360 banner. Confidence and completeness sit beside the word, never inside it."""
+    if verdict is None:
+        return None
+    return {
+        "verdict": verdict.verdict.value,
+        "confidence": verdict.confidence,
+        "completeness": verdict.completeness,
+        "reason": verdict.reason,
+        "resolution_hint": verdict.resolution_hint,
+        "days_since_lapse": verdict.days_since_lapse,
+        "partial": verdict.partial,
+        "partially_reconstructed": verdict.partially_reconstructed,
+        "action_blocked": verdict.action_blocked,
+        "missing_required": list(verdict.missing_required),
+        "failed_sources": list(verdict.failed_sources),
+        "asof": verdict.asof.isoformat(),
+    }
+
+
 def search_document(evaluation: Evaluation, *, observed: str) -> dict[str, Any]:
     reports = {item.source_id: item for item in evaluation.executed.sources}
     sources: list[dict[str, Any]] = []
@@ -85,12 +107,20 @@ def search_document(evaluation: Evaluation, *, observed: str) -> dict[str, Any]:
         canonical = evaluation.fused.vrn
     elif evaluation.response is not None:
         canonical = evaluation.response.vrn
+    q1 = None
+    banner = None
+    if kind == "found":
+        banner = banner_payload(evaluation.verdict)
+        if evaluation.response is not None:
+            q1 = evaluation.response.model_dump(mode="json")
     return {
         "canonical": canonical,
         "kind": kind,
         "identity_outcome": identity,
         "verdict": verdict,
         "sources": sources,
+        "banner": banner,
+        "q1": q1,
     }
 
 
@@ -101,7 +131,7 @@ def lookup_vehicle(
     catalog: SourceCatalog | None = None,
     descriptors: Mapping[str, SourceDescriptor] | None = None,
 ) -> dict[str, Any]:
-    """Run Q1 for a canonical plate and return the search document."""
+    """Run Q1 for a canonical plate and return the search / 360 document."""
     from mediator.explain import load_wrapper_descriptors
 
     observed = canon_vrn(vrn)

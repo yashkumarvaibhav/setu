@@ -66,7 +66,12 @@ def error_context(parsed: ParsedPlate, query: str, message: str) -> dict[str, An
     return ctx
 
 
-def _sources(doc: dict[str, Any]) -> list[dict[str, Any]]:
+def source_chips(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """Five chips in `§4` order. Missing ids stay pending, never silently empty."""
+    return _source_chips(doc)
+
+
+def _source_chips(doc: dict[str, Any]) -> list[dict[str, Any]]:
     raw = doc.get("sources")
     if not isinstance(raw, list):
         return []
@@ -95,7 +100,7 @@ def _sources(doc: dict[str, Any]) -> list[dict[str, Any]]:
 def context_from_document(doc: dict[str, Any], *, query: str, canonical: str) -> dict[str, Any]:
     ctx = idle_context()
     kind = str(doc.get("kind", "error"))
-    sources = _sources(doc)
+    sources = source_chips(doc)
     verdict = doc.get("verdict")
     status, label = ("", "")
     if isinstance(verdict, str) and verdict in VERDICT_CHIP:
