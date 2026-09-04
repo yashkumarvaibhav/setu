@@ -26,6 +26,7 @@ the first screen anyone sees.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +35,13 @@ from typing import Any, Literal
 from sources.settings import Settings, load_settings
 
 State = Literal["present", "absent", "unavailable"]
+
+# `§6.4` — every plate in this project comes from the reserved block. `ZZ` is not a
+# MoRTH-issued state code, so a real registration cannot appear here. A plate outside
+# the block is not refused (the command still asks all five sources, and "not found"
+# is a truthful answer), but it is called out: otherwise a typo and a genuinely
+# unknown vehicle produce the same five empty rows.
+RESERVED = re.compile(r"^ZZ[0-9][A-Z][A-Z]{2}[0-9]{4}$")
 
 # Each source's own name for the shared key, and its own spelling of the value (§4.6).
 SOURCE_ORDER: tuple[str, ...] = ("anpr", "insurance", "rto", "theft", "morth")
@@ -265,6 +273,16 @@ def format_inspection(result: Inspection) -> str:
         f"vehicle {result.plate}   (canonical form; no source stores it this way "
         "except insurance and morth)",
         "",
+    ]
+    if not RESERVED.fullmatch(result.plate):
+        lines += [
+            f"[i] {result.plate} is outside the reserved test block ZZ#A-AA-####. This "
+            "project holds",
+            "    synthetic data only (§6.4), so no vehicle here can match it. Try "
+            "ZZ0AAA0009.",
+            "",
+        ]
+    lines += [
         f"{'SOURCE':<11}{'ENGINE':<17}{'ATTRIBUTE':<19}{'STORED AS':<17}"
         f"{'':<4}{'ROWS':>5}  DETAIL",
     ]
