@@ -40,6 +40,7 @@ wire = "XML"
 engine = "MARIADB"
 budget_ms = 2000
 health_path = "/health"
+command = ["{python}", "-m", "wrappers.serve", "insurance", "--port", "7102"]
 
 [services.rto]
 port = 7103
