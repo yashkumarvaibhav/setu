@@ -1,31 +1,86 @@
-"""The GUI process (`SETU-0038`, `§19`, `§19.6`).
+"""The GUI process (`SETU-0038`, `SETU-0039`, `§19`, `§19.6`).
 
-This application is the shell every later screen inherits: brand-kit tokens,
-both themes, skip-link, focus rings, and the shared components that keep
-`§14.2` visible — empty and unavailable are different templates, not two
-captions on one box.
+This application is the shell and the search screen. Brand-kit tokens, both
+themes, skip-link, focus rings, and the shared components that keep `§14.2`
+visible — empty and unavailable are different templates, not two captions on
+one box.
 
-It holds no database credential. When search and the 360 view land they will
-call the mediator over HTTP (`ARCHITECTURE.md`); this module does not import
-`mediator`, `sources`, or a driver.
+It holds no database credential. Search reaches the mediator over HTTP
+(`ARCHITECTURE.md`); this module does not import `mediator`, `sources`, or a
+driver.
 """
 
 from __future__ import annotations
 
 import os
+import tomllib
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from gui.plate import MALFORMED_MESSAGE, parse_plate
+from gui.search_view import (
+    context_from_document,
+    error_context,
+    idle_context,
+    malformed_context,
+)
+
 PACKAGE = Path(__file__).resolve().parent
 STATIC = PACKAGE / "static"
 TEMPLATES = PACKAGE / "templates"
+APP_ROOT = PACKAGE.parents[1]
+LookupFn = Callable[[str], dict[str, Any]]
 
 
-def create_app() -> FastAPI:
+class MediatorUnreachable(Exception):
+    """The GUI asked the mediator and got no usable search document."""
+
+
+def mediator_base_url(app_root: Path = APP_ROOT) -> str:
+    path = app_root / "config" / "services.toml"
+    raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    bind = raw.get("bind", "127.0.0.1")
+    if not isinstance(bind, str):
+        bind = "127.0.0.1"
+    services = raw.get("services")
+    if not isinstance(services, dict):
+        raise RuntimeError(f"{path}: services table missing")
+    mediator = services.get("mediator")
+    if not isinstance(mediator, dict):
+        raise RuntimeError(f"{path}: mediator service missing")
+    port = mediator.get("port")
+    if not isinstance(port, int):
+        raise RuntimeError(f"{path}: mediator port missing")
+    return f"http://{bind}:{port}"
+
+
+def http_lookup(canon: str, *, base_url: str) -> dict[str, Any]:
+    try:
+        with httpx.Client(timeout=10.0) as client:
+            response = client.get(f"{base_url}/lookup", params={"vrn": canon})
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "The mediator did not respond. This is not an empty registry."
+        ) from exc
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise MediatorUnreachable("The mediator lookup was not an object.")
+    return payload
+
+
+def create_app(
+    *,
+    lookup: LookupFn | None = None,
+    mediator_url: str | None = None,
+) -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES))
     app = FastAPI(
         title="Setu",
@@ -33,18 +88,43 @@ def create_app() -> FastAPI:
         version="1",
     )
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+    base = mediator_url if mediator_url is not None else mediator_base_url()
+    held: LookupFn = lookup if lookup is not None else (
+        lambda canon: http_lookup(canon, base_url=base)
+    )
 
     @app.get("/health")
     def health() -> JSONResponse:
         return JSONResponse({"status": "HEALTHY", "source_id": "gui"})
 
     @app.get("/")
-    def home(request: Request) -> Response:
-        return templates.TemplateResponse(
-            request,
-            "home.html",
-            {"page": "search", "title": "Search — Setu"},
-        )
+    def home(request: Request, q: str = "") -> Response:
+        return templates.TemplateResponse(request, "home.html", _page_context(q, held))
+
+    @app.get("/api/search")
+    def api_search(q: str = "") -> JSONResponse:
+        parsed = parse_plate(q)
+        if not parsed.well_formed:
+            return JSONResponse(
+                {
+                    "kind": "malformed",
+                    "canonical": parsed.canonical,
+                    "message": MALFORMED_MESSAGE,
+                },
+                status_code=400,
+            )
+        try:
+            document = held(parsed.canonical)
+        except MediatorUnreachable as exc:
+            return JSONResponse(
+                {
+                    "kind": "error",
+                    "canonical": parsed.canonical,
+                    "message": str(exc),
+                },
+                status_code=502,
+            )
+        return JSONResponse(document)
 
     @app.get("/shell")
     def shell(request: Request) -> Response:
@@ -59,3 +139,16 @@ def create_app() -> FastAPI:
         os._exit(0)
 
     return app
+
+
+def _page_context(q: str, lookup: LookupFn) -> dict[str, Any]:
+    if not q.strip():
+        return idle_context()
+    parsed = parse_plate(q)
+    if not parsed.well_formed:
+        return malformed_context(parsed, q)
+    try:
+        document = lookup(parsed.canonical)
+    except MediatorUnreachable as exc:
+        return error_context(parsed, q, str(exc))
+    return context_from_document(document, query=q, canonical=parsed.canonical)

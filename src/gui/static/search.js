@@ -1,0 +1,260 @@
+(function () {
+  var WELL_FORMED = /^[A-Z]{2}[0-9][A-Z]{3}[0-9]{4}$/;
+  var RECENT_KEY = "setu-recent-plates";
+  var VERDICT_CHIP = {
+    INSURED: "insured",
+    EXPIRED: "expired",
+    NOT_COVERED: "not-covered",
+    UNINSURED: "uninsured",
+    STOLEN_OR_SCRAPPED: "stolen",
+    INSUFFICIENT_EVIDENCE: "insufficient"
+  };
+
+  function canonVrn(raw) {
+    return String(raw).replace(/[^0-9a-z]/gi, "").toUpperCase();
+  }
+
+  function wellFormed(canon) {
+    return WELL_FORMED.test(canon);
+  }
+
+  function paintCanonical(canon) {
+    var el = document.getElementById("search-canonical");
+    if (!el) return;
+    el.classList.remove("is-idle");
+    el.replaceChildren();
+    var eye = document.createElement("span");
+    eye.className = "eyebrow";
+    eye.textContent = "Canonical plate";
+    el.appendChild(eye);
+    el.appendChild(document.createTextNode(" " + canon));
+  }
+
+  function announce(text) {
+    var live = document.getElementById("search-live");
+    if (!live) return;
+    live.textContent = text;
+  }
+
+  function resultsRoot() {
+    return document.getElementById("search-results");
+  }
+
+  function cloneTemplate(id) {
+    var tpl = document.getElementById(id);
+    if (!tpl) return null;
+    return tpl.content.cloneNode(true);
+  }
+
+  function fillSlot(root, name, text) {
+    root.querySelectorAll("[data-slot='" + name + "']").forEach(function (node) {
+      node.textContent = text;
+    });
+  }
+
+  function stripExisting() {
+    document.querySelectorAll("main [data-role='source-strip']").forEach(function (node) {
+      node.remove();
+    });
+  }
+
+  function chipFromPalette(state) {
+    var palette = document.getElementById("chip-palette");
+    if (!palette) return null;
+    var match = palette.querySelector('[data-source-state="' + state + '"]');
+    if (!match) return null;
+    return match.cloneNode(true);
+  }
+
+  function renderStrip(sources) {
+    stripExisting();
+    var row = document.createElement("div");
+    row.className = "chip-row";
+    row.setAttribute("data-role", "source-strip");
+    row.setAttribute("aria-label", "Source strip");
+    (sources || []).forEach(function (item) {
+      var chip = chipFromPalette(item.state || "pending");
+      if (!chip) return;
+      var name = chip.querySelector(".source-chip__name");
+      if (name) name.textContent = item.source_id;
+      var latency = chip.querySelector(".source-chip__latency");
+      if (item.latency_ms == null) {
+        if (latency) latency.remove();
+      } else if (latency) {
+        latency.textContent = item.latency_ms + " ms";
+      } else {
+        var late = document.createElement("span");
+        late.className = "source-chip__latency tnum";
+        late.textContent = item.latency_ms + " ms";
+        chip.appendChild(late);
+      }
+      row.appendChild(chip);
+    });
+    var results = resultsRoot();
+    if (results && results.parentNode) {
+      results.parentNode.insertBefore(row, results);
+    }
+  }
+
+  function showLoading() {
+    var root = resultsRoot();
+    if (!root) return;
+    root.replaceChildren();
+    var frag = cloneTemplate("tpl-loading");
+    if (frag) root.appendChild(frag);
+    root.setAttribute("aria-busy", "true");
+    announce("Querying five registries");
+  }
+
+  function showMalformed() {
+    var root = resultsRoot();
+    if (!root) return;
+    stripExisting();
+    root.replaceChildren();
+    var frag = cloneTemplate("tpl-malformed");
+    if (frag) root.appendChild(frag);
+    root.removeAttribute("aria-busy");
+    announce("The plate is not well-formed");
+  }
+
+  function verdictChip(verdict) {
+    var status = VERDICT_CHIP[verdict];
+    var palette = document.getElementById("verdict-palette");
+    if (!status || !palette) return null;
+    var match = palette.querySelector('[data-status="' + status + '"]');
+    return match ? match.cloneNode(true) : null;
+  }
+
+  function showDocument(doc) {
+    var root = resultsRoot();
+    if (!root) return;
+    root.removeAttribute("aria-busy");
+    var kind = doc.kind;
+    var canon = doc.canonical || "";
+    if (doc.sources) renderStrip(doc.sources);
+    else stripExisting();
+    root.replaceChildren();
+    if (kind === "not_found") {
+      var missing = cloneTemplate("tpl-not-found");
+      if (missing) {
+        fillSlot(missing, "canonical", canon);
+        root.appendChild(missing);
+      }
+      announce("No registry knows " + canon);
+      return;
+    }
+    if (kind === "unavailable") {
+      var silent = cloneTemplate("tpl-unavailable");
+      if (silent) root.appendChild(silent);
+      announce("A registry did not respond");
+      return;
+    }
+    if (kind === "found") {
+      var found = cloneTemplate("tpl-found");
+      if (found) {
+        fillSlot(found, "canonical", canon);
+        var chip = verdictChip(doc.verdict);
+        var heading = found.querySelector("h2");
+        if (chip && heading && heading.parentNode) {
+          heading.parentNode.insertBefore(chip, heading.nextSibling);
+        }
+        root.appendChild(found);
+      }
+      announce(canon + " loaded");
+      remember(canon);
+      return;
+    }
+    var err = cloneTemplate("tpl-error");
+    if (err) root.appendChild(err);
+    announce("Search could not run");
+  }
+
+  function remember(canon) {
+    var items = [];
+    try {
+      items = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    } catch (e) {
+      items = [];
+    }
+    if (!Array.isArray(items)) items = [];
+    items = items.filter(function (item) { return item !== canon; });
+    items.unshift(canon);
+    items = items.slice(0, 5);
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(items));
+    } catch (e) {}
+    renderRecent(items);
+  }
+
+  function renderRecent(items) {
+    var section = document.getElementById("recent-searches");
+    var list = section && section.querySelector(".recent__list");
+    if (!section || !list) return;
+    list.replaceChildren();
+    if (!items.length) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+    items.forEach(function (canon) {
+      var li = document.createElement("li");
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn--ghost recent__item tnum";
+      btn.textContent = canon;
+      btn.addEventListener("click", function () {
+        var input = document.getElementById("plate");
+        if (input) input.value = canon;
+        paintCanonical(canon);
+        runSearch(canon);
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  }
+
+  function runSearch(raw) {
+    var canon = canonVrn(raw);
+    paintCanonical(canon);
+    if (!wellFormed(canon)) {
+      showMalformed();
+      return;
+    }
+    showLoading();
+    fetch("/api/search?q=" + encodeURIComponent(raw))
+      .then(function (response) {
+        return response.json().then(function (body) {
+          return { ok: response.ok, body: body };
+        });
+      })
+      .then(function (result) {
+        if (result.body && result.body.kind === "malformed") {
+          showMalformed();
+          return;
+        }
+        showDocument(result.body);
+      })
+      .catch(function () {
+        showDocument({ kind: "error", canonical: canon });
+      });
+  }
+
+  function boot() {
+    var form = document.getElementById("search-form");
+    var input = document.getElementById("plate");
+    if (!form || !input) return;
+    input.addEventListener("input", function () {
+      var canon = canonVrn(input.value);
+      if (canon) paintCanonical(canon);
+    });
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      runSearch(input.value);
+    });
+    try {
+      renderRecent(JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"));
+    } catch (e) {}
+  }
+
+  document.addEventListener("DOMContentLoaded", boot);
+})();

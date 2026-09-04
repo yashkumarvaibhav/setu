@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import empty_state %}
+{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
 
 {% block content %}
 <div class="container">
@@ -9,18 +9,114 @@
     <p class="lede">One plate, five isolated registries. A source that does not answer is not a source that answered nothing.</p>
   </header>
 
-  <form class="search" role="search" action="/" method="get">
+  <form id="search-form" class="search" role="search" action="/" method="get" novalidate>
     <div class="field">
       <label for="plate">Vehicle registration</label>
-      <input id="plate" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="DL 8C AB 1234">
+      <input id="plate" name="q" type="search" value="{{ query }}" autocomplete="off" spellcheck="false" placeholder="DL 8C AB 1234" aria-describedby="plate-hint search-canonical">
     </div>
-    <p id="plate-hint" class="hint">Any of the five plate spellings, any case. Canonical form lands with the search screen.</p>
+    <p id="plate-hint" class="hint">Any of the five plate spellings, any case. The canonical form appears before the registries answer.</p>
+    <p id="search-canonical" class="search-canonical tnum{% if not canonical %} is-idle{% endif %}" aria-live="polite">
+      {%- if canonical -%}
+      <span class="eyebrow">Canonical plate</span> {{ canonical }}
+      {%- endif -%}
+    </p>
     <button type="submit" class="btn">Search</button>
   </form>
 
-  {{ empty_state(
-    "No vehicle loaded",
-    "Search a plate to open a Vehicle 360. Idle is not a failed registry, and it is not an empty answer."
-  ) }}
+  <div id="search-live" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  {% if sources %}
+  <div class="chip-row" data-role="source-strip" aria-label="Source strip">
+    {% for src in sources %}
+      {{ source_chip(src.source_id, src.state, src.latency_ms) }}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div id="search-results">
+    {% if state == "idle" %}
+      {{ empty_state(
+        "No vehicle loaded",
+        "Search a plate to open a Vehicle 360. Idle is not a failed registry, and it is not an empty answer."
+      ) }}
+    {% elif state == "malformed" %}
+      {{ error_state("The plate is not well-formed", message) }}
+    {% elif state == "not_found" %}
+      <div class="state-empty state-not-found" role="status">
+        <h2>No registry knows <span class="tnum">{{ canonical }}</span></h2>
+        <p>The sources answered. None of them hold this plate. That is information, not a failed search, and it is not a silent source.</p>
+      </div>
+    {% elif state == "unavailable" %}
+      {{ unavailable_state(unavailable_source, "The source did not answer. This is not an empty result and it is not proof that no vehicle exists. Retry, or treat the answer as incomplete.", retry_href="/?q=" ~ query) }}
+    {% elif state == "found" %}
+      <div class="state-found" role="status">
+        <h2 class="tnum">{{ canonical }}</h2>
+        {% if verdict_status %}{{ status_chip(verdict_status, verdict_label) }}{% endif %}
+        <p>Loaded from the five isolated registries. A chip that says no response is not an empty answer.</p>
+      </div>
+    {% elif state == "error" %}
+      {{ error_state("Search could not run", message) }}
+    {% endif %}
+  </div>
+
+  <section id="recent-searches" class="recent" hidden>
+    <h2 class="recent__heading">Recent searches</h2>
+    <ul class="recent__list"></ul>
+  </section>
 </div>
+
+<template id="tpl-loading">
+  <div class="state-loading" aria-busy="true">
+    <span class="visually-hidden">Querying five registries</span>
+    <div class="skeleton" aria-hidden="true"></div>
+    <div class="skeleton skeleton--short" aria-hidden="true"></div>
+  </div>
+  <div class="chip-row" data-role="source-strip" aria-label="Source strip">
+    {{ source_chip("anpr", "pending") }}
+    {{ source_chip("insurance", "pending") }}
+    {{ source_chip("rto", "pending") }}
+    {{ source_chip("theft", "pending") }}
+    {{ source_chip("morth", "pending") }}
+  </div>
+</template>
+<template id="tpl-malformed">
+  {{ error_state("The plate is not well-formed", "A plate looks like DL8CAB1234 — two letters, an RTO code, a series and four digits. Spaces and hyphens are fine. This is not a missing vehicle.") }}
+</template>
+<template id="tpl-not-found">
+  <div class="state-empty state-not-found" role="status">
+    <h2>No registry knows <span class="tnum" data-slot="canonical"></span></h2>
+    <p>The sources answered. None of them hold this plate. That is information, not a failed search, and it is not a silent source.</p>
+  </div>
+</template>
+<template id="tpl-unavailable">
+  {{ unavailable_state("A registry", "The source did not answer. This is not an empty result and it is not proof that no vehicle exists. Retry, or treat the answer as incomplete.") }}
+</template>
+<template id="tpl-found">
+  <div class="state-found" role="status">
+    <h2 class="tnum" data-slot="canonical"></h2>
+    <p>Loaded from the five isolated registries. A chip that says no response is not an empty answer.</p>
+  </div>
+</template>
+<template id="tpl-error">
+  {{ error_state("Search could not run", "The mediator did not respond. This is not an empty registry.") }}
+</template>
+<div id="chip-palette" hidden aria-hidden="true">
+  {{ source_chip("_", "answered") }}
+  {{ source_chip("_", "empty") }}
+  {{ source_chip("_", "pruned") }}
+  {{ source_chip("_", "no-response") }}
+  {{ source_chip("_", "pending") }}
+</div>
+<div id="verdict-palette" hidden aria-hidden="true">
+  {{ status_chip("insured", "Insured") }}
+  {{ status_chip("expired", "Expired") }}
+  {{ status_chip("not-covered", "Not covered") }}
+  {{ status_chip("uninsured", "Uninsured") }}
+  {{ status_chip("stolen", "Stolen or scrapped") }}
+  {{ status_chip("insufficient", "Insufficient evidence") }}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/search.js" defer></script>
 {% endblock %}

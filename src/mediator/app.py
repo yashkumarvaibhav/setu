@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from match.review import queue_document, run_into_store
 from match.store import CorrespondenceStore, PairKey, load_store
+from mediator.lookup import lookup_vehicle
 
 
 class ReviewRequest(BaseModel):
@@ -76,10 +77,18 @@ def create_app(
     def health() -> JSONResponse:
         return JSONResponse({"status": "HEALTHY", "source_id": "mediator"})
 
+    @app.get("/lookup")
+    def lookup(vrn: str = "") -> Response:
+        """Q1 search document for the GUI. Silence is not emptiness (`§14.2`)."""
+        plate = vrn.strip()
+        if not plate:
+            raise HTTPException(status_code=400, detail="vrn is required")
+        return _json(lookup_vehicle(app.state.app_root, plate))
+
     @app.get("/")
     def index() -> PlainTextResponse:
         return PlainTextResponse(
-            "Setu mediator. Operations: /health /match/queue /match/run "
+            "Setu mediator. Operations: /health /lookup /match/queue /match/run "
             "/match/accept /match/reject /match/edit /match/accepted "
             "/match/completeness /match/versions\n"
         )

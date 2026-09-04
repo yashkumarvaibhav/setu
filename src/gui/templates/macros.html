@@ -63,6 +63,7 @@
 {%- elif state == "empty" -%}answered, nothing found
 {%- elif state == "pruned" -%}pruned
 {%- elif state == "no-response" -%}no response
+{%- elif state == "pending" -%}querying
 {%- else -%}{{ state }}
 {%- endif -%}
 {%- endmacro %}
@@ -73,6 +74,7 @@
   {%- elif state == "empty" -%}{{ icon_empty() }}
   {%- elif state == "pruned" -%}{{ icon_pruned() }}
   {%- elif state == "no-response" -%}{{ icon_silent() }}
+  {%- elif state == "pending" -%}{{ icon_clock() }}
   {%- else -%}{{ icon_info() }}
   {%- endif -%}
   <span class="source-chip__name">{{ source_id }}</span>

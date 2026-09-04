@@ -1,0 +1,99 @@
+"""Compact search payload from a Q1 evaluation (`SETU-0039`, `§19.1`, `§14.2`).
+
+The GUI calls this over HTTP. It must not collapse a silent source into an
+empty answer: `UNRESOLVED` plus `no-response` is `unavailable`, not `not_found`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from common.descriptor import SourceDescriptor
+from common.result import Outcome
+from mediator.catalog import SourceCatalog
+from mediator.evaluate import Evaluation, evaluate_query
+from mediator.execute import SourceReport, SourceState
+from mediator.normalize import canon_vrn
+from mediator.reformulate import q1_for_vrn
+
+SOURCE_ORDER: tuple[str, ...] = ("anpr", "insurance", "rto", "theft", "morth")
+
+
+def chip_state(report: SourceReport) -> str:
+    """Map an executed-plan report onto the four GUI source-chip states."""
+    if report.state is SourceState.PRUNED or report.state is SourceState.BLOCKED:
+        return "pruned"
+    if report.outcome is Outcome.NO_RESPONSE:
+        return "no-response"
+    if report.outcome is Outcome.ANSWERED_EMPTY:
+        return "empty"
+    if report.outcome is Outcome.ANSWERED:
+        return "answered"
+    return "no-response"
+
+
+def search_kind(identity_outcome: str, source_states: Sequence[str]) -> str:
+    """Page-level result. Silence blocks H10; it does not become 'not found'."""
+    if identity_outcome in {"RESOLVED", "AMBIGUOUS"}:
+        return "found"
+    if any(state == "no-response" for state in source_states):
+        return "unavailable"
+    return "not_found"
+
+
+def search_document(evaluation: Evaluation, *, observed: str) -> dict[str, Any]:
+    reports = {item.source_id: item for item in evaluation.executed.sources}
+    sources: list[dict[str, Any]] = []
+    for source_id in SOURCE_ORDER:
+        report = reports.get(source_id)
+        if report is None:
+            sources.append(
+                {"source_id": source_id, "state": "no-response", "latency_ms": None}
+            )
+            continue
+        latency = None if report.latency_ms is None else round(report.latency_ms)
+        sources.append(
+            {
+                "source_id": source_id,
+                "state": chip_state(report),
+                "latency_ms": latency,
+            }
+        )
+    identity = "UNRESOLVED"
+    if evaluation.response is not None:
+        identity = evaluation.response.identity.outcome
+    kind = search_kind(identity, tuple(item["state"] for item in sources))
+    verdict: str | None = None
+    if evaluation.verdict is not None and kind == "found":
+        verdict = evaluation.verdict.verdict.value
+    canonical = observed
+    if evaluation.fused is not None:
+        canonical = evaluation.fused.vrn
+    elif evaluation.response is not None:
+        canonical = evaluation.response.vrn
+    return {
+        "canonical": canonical,
+        "kind": kind,
+        "identity_outcome": identity,
+        "verdict": verdict,
+        "sources": sources,
+    }
+
+
+def lookup_vehicle(
+    app_root: Path,
+    vrn: str,
+    *,
+    catalog: SourceCatalog | None = None,
+    descriptors: Mapping[str, SourceDescriptor] | None = None,
+) -> dict[str, Any]:
+    """Run Q1 for a canonical plate and return the search document."""
+    from mediator.explain import load_wrapper_descriptors
+
+    observed = canon_vrn(vrn)
+    held_catalog = catalog if catalog is not None else SourceCatalog.from_app(app_root)
+    held_desc = descriptors if descriptors is not None else load_wrapper_descriptors()
+    evaluation = evaluate_query(q1_for_vrn(observed), held_catalog, held_desc)
+    return search_document(evaluation, observed=observed)
