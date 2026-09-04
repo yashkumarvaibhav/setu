@@ -260,28 +260,69 @@ def _flatten_candidates(
     return ("candidate",), [{"candidate": value} for value in payload.candidates]
 
 
+DESCRIPTOR_COLUMNS: tuple[str, ...] = (
+    # Source-level facts, repeated on every row (`D-026`). Denormalised, because that is
+    # what a flat export of nested data is. The first version emitted only the
+    # per-attribute columns and dropped plate_format — the value §10.2 inverts predicates
+    # through — so the one source that speaks CSV was the one the planner could not plan
+    # against. A round-trip test now guards every format.
+    "source_id",
+    "authority",
+    "engine",
+    "wire_format",
+    "schema_version",
+    "serves_candidates",
+    "shared_key_attribute",
+    "shared_key_format",
+    "shared_key_relations",
+    # Relation-level.
+    "relation",
+    "relation_document_path",
+    "relation_description",
+    # Attribute-level.
+    "attribute",
+    "declared_type",
+    "nullable",
+    "is_key",
+    "is_foreign_key",
+    "references_relation",
+    "references_attribute",
+    "date_format",
+    "document_path",
+    # Free text, and carried rather than dropped: `C§4.4` counts description as context
+    # evidence for the matcher, and an exact round-trip is a far simpler invariant to
+    # test than "equal except for the parts CSV loses".
+    "description",
+)
+RELATION_SEPARATOR = "|"
+"""Separates the shared key's relation list inside one CSV cell. Not a comma, which
+would need quoting on every row and read as a column break to a careless parser."""
+
+
 def _flatten_descriptor(
     payload: SourceDescriptor,
 ) -> tuple[tuple[str, ...], list[dict[str, Any]]]:
-    columns = (
-        "relation",
-        "attribute",
-        "declared_type",
-        "nullable",
-        "is_key",
-        "is_foreign_key",
-        "references_relation",
-        "references_attribute",
-        "date_format",
-        "document_path",
-    )
+    source_level = {
+        "source_id": payload.source_id,
+        "authority": payload.authority,
+        "engine": payload.engine.value,
+        "wire_format": payload.wire_format.value,
+        "schema_version": payload.schema_version,
+        "serves_candidates": payload.serves_candidates,
+        "shared_key_attribute": payload.shared_key.attribute,
+        "shared_key_format": payload.shared_key.plate_format.value,
+        "shared_key_relations": RELATION_SEPARATOR.join(payload.shared_key.relations),
+    }
     rows: list[dict[str, Any]] = []
     for relation in payload.relations:
         for attribute in relation.attributes:
             reference = attribute.references
             rows.append(
                 {
+                    **source_level,
                     "relation": relation.name,
+                    "relation_document_path": relation.document_path,
+                    "relation_description": relation.description,
                     "attribute": attribute.name,
                     "declared_type": attribute.declared_type.value,
                     "nullable": attribute.nullable,
@@ -291,9 +332,10 @@ def _flatten_descriptor(
                     "references_attribute": reference.attribute if reference else None,
                     "date_format": attribute.date_format.value if attribute.date_format else None,
                     "document_path": attribute.document_path,
+                    "description": attribute.description,
                 }
             )
-    return columns, rows
+    return DESCRIPTOR_COLUMNS, rows
 
 
 def _flatten_profile(payload: SourceProfile) -> tuple[tuple[str, ...], list[dict[str, Any]]]:
