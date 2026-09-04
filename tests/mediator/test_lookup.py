@@ -1,7 +1,7 @@
 """Search lookup document (`SETU-0039`, `§19.1`, `§14.2`).
 
-Silence with no answering source is `unavailable`, not H10 not-found.
-A typed plate that identity 'resolved' still needs a source that holds it.
+Silence on a verdict-critical source with no rows is `unavailable`, not H10.
+MoRTH/ANPR silence does not invent a vehicle and does not block H10.
 """
 
 from __future__ import annotations
@@ -14,27 +14,69 @@ from mediator.app import create_app
 from mediator.lookup import search_kind
 
 
+def _chips(*pairs: tuple[str, str]) -> list[dict[str, str]]:
+    return [{"source_id": source_id, "state": state} for source_id, state in pairs]
+
+
 def test_a_source_that_holds_rows_is_found_even_when_another_is_silent() -> None:
-    assert search_kind(("answered", "no-response")) == "found"
+    assert (
+        search_kind(
+            _chips(
+                ("anpr", "answered"),
+                ("insurance", "answered"),
+                ("rto", "answered"),
+                ("theft", "empty"),
+                ("morth", "no-response"),
+            )
+        )
+        == "found"
+    )
 
 
-def test_silence_with_no_rows_is_unavailable_not_not_found() -> None:
+def test_critical_silence_with_no_rows_is_unavailable_not_not_found() -> None:
     """Collapsing these is the `§14.2` bug on the search screen."""
-    assert search_kind(("empty", "no-response")) == "unavailable"
-    assert search_kind(("empty", "empty", "pruned")) == "not_found"
+    assert (
+        search_kind(
+            _chips(
+                ("anpr", "empty"),
+                ("insurance", "no-response"),
+                ("rto", "empty"),
+                ("theft", "empty"),
+                ("morth", "pruned"),
+            )
+        )
+        == "unavailable"
+    )
 
 
-def test_rows_from_any_source_are_a_loaded_vehicle() -> None:
-    assert search_kind(("answered", "empty")) == "found"
+def test_morth_silence_does_not_block_h10() -> None:
+    assert (
+        search_kind(
+            _chips(
+                ("anpr", "empty"),
+                ("insurance", "empty"),
+                ("rto", "empty"),
+                ("theft", "empty"),
+                ("morth", "no-response"),
+            )
+        )
+        == "not_found"
+    )
 
 
-def test_resolved_spelling_with_no_rows_is_h10() -> None:
-    """Identity may resolve the typed plate; search still requires a source that holds it."""
-    assert search_kind(("empty", "empty", "pruned")) == "not_found"
-
-
-def test_no_rows_and_a_silent_source_is_unavailable() -> None:
-    assert search_kind(("empty", "no-response")) == "unavailable"
+def test_all_empty_is_h10() -> None:
+    assert (
+        search_kind(
+            _chips(
+                ("anpr", "empty"),
+                ("insurance", "empty"),
+                ("rto", "empty"),
+                ("theft", "empty"),
+                ("morth", "empty"),
+            )
+        )
+        == "not_found"
+    )
 
 
 def test_lookup_refuses_a_blank_vrn(tmp_path: Path) -> None:
