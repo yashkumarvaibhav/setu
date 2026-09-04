@@ -85,11 +85,30 @@ def test_mediator_and_gui_are_not_wrappers() -> None:
     assert registry.get("gui").engine is None
 
 
-def test_commands_are_absent_until_p02() -> None:
-    """A fabricated default command would start the wrong thing and hide a hole."""
+def test_a_command_is_present_exactly_when_its_service_is_built() -> None:
+    """A fabricated default command would start the wrong thing and hide a hole.
+
+    Until P02 that meant no service had one. Now that wrappers are landing one at a
+    time (`SETU-0013`..`0017`), the invariant is sharper: a command exists only for a
+    service that has something to run, and when it exists it names that service. A
+    command copied from a neighbour and left pointing at the wrong source id is the
+    failure this replaces — it starts, it answers, and it answers for the wrong store.
+    """
+    from wrappers.serve import BUILDERS
+
     registry = load_registry(REGISTRY_PATH)
     for service in registry.services:
-        assert service.command is None
+        if service.command is None:
+            assert service.name not in BUILDERS, (
+                f"{service.name} has a wrapper registered but no command in services.toml"
+            )
+            continue
+        assert service.name in service.command, (
+            f"{service.name}'s command does not name it: {service.command}"
+        )
+        assert str(service.port) in service.command, (
+            f"{service.name}'s command does not bind its assigned port {service.port}"
+        )
 
 
 def test_registry_rejects_a_sixth_source(tmp_path: Path) -> None:

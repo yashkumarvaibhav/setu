@@ -1,8 +1,17 @@
 # Service registry — seven long-running processes (`ARCHITECTURE.md` §1, `D-021`).
 #
-# P02 fills in `command` for each real service. Until then the manager will not
-# invent a command: `bin/setu --stubs` is what SETU-0003 verifies against, so a
-# missing command cannot silently start the wrong thing.
+# P02 fills in `command` for each real service as its wrapper lands. Until then the
+# manager will not invent a command: `bin/setu --stubs` is what SETU-0003 verifies
+# against, so a missing command cannot silently start the wrong thing.
+#
+# Every wrapper is the same entry point with a different source id — the framework is
+# shared (SETU-0012) and only the WrapperSource behind it differs. The port here and
+# the port in `wrappers/serve.py`'s registry must agree; a test asserts they do.
+#
+# `{python}` is substituted with the interpreter running the manager. Do NOT write
+# `uv run python` here: uv forks the real server as a child, so the pid the manager
+# records is the launcher while the port is held by something else, and `bin/setu stop`
+# then refuses to signal it — correctly, since that pid does not own the port.
 #
 # Engines (PostgreSQL :7106, MariaDB :7107) are the compose file, not this list.
 
@@ -22,6 +31,7 @@ wire = "JSON"
 engine = "SQLITE"
 budget_ms = 2000
 health_path = "/health"
+command = ["{python}", "-m", "wrappers.serve", "anpr", "--port", "7101"]
 
 [services.insurance]
 port = 7102

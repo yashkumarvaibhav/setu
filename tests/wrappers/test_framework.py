@@ -56,6 +56,11 @@ def json_payload(response: Any) -> Any:
     return json.loads(response.text)["payload"]
 
 
+def health_body(response: Any) -> Any:
+    """`/health` is a bare HealthResponse, not an envelope (`D-024`)."""
+    return json.loads(response.text)
+
+
 def csv_rows(response: Any) -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(response.text)))
 
@@ -84,18 +89,38 @@ def test_every_response_carries_source_schema_and_time(
 
 
 def test_json_and_xml_also_carry_the_envelope_in_the_body() -> None:
-    body = json.loads(client(WireFormat.JSON).get("/health").text)
+    body = json.loads(client(WireFormat.JSON).get("/descriptor").text)
     assert body["source_id"] == SOURCE_ID
     assert body["schema_version"] == SCHEMA_VERSION
-    root = ElementTree.fromstring(client(WireFormat.XML).get("/health").text)
+    root = ElementTree.fromstring(client(WireFormat.XML).get("/descriptor").text)
     assert root.attrib["source_id"] == SOURCE_ID
     assert root.attrib["schema_version"] == SCHEMA_VERSION
 
 
 def test_the_media_type_matches_the_declared_wire_format() -> None:
-    assert "json" in client(WireFormat.JSON).get("/health").headers["content-type"]
-    assert "xml" in client(WireFormat.XML).get("/health").headers["content-type"]
-    assert "csv" in client(WireFormat.CSV).get("/health").headers["content-type"]
+    assert "json" in client(WireFormat.JSON).get("/descriptor").headers["content-type"]
+    assert "xml" in client(WireFormat.XML).get("/descriptor").headers["content-type"]
+    assert "csv" in client(WireFormat.CSV).get("/descriptor").headers["content-type"]
+
+
+@pytest.mark.parametrize("wire_format", ALL_FORMATS)
+def test_health_is_always_json_whatever_the_source_speaks(wire_format: WireFormat) -> None:
+    """`D-024` — its consumers are operator tools that must read all five the same way.
+
+    A fleet monitor that has to parse three formats is a monitor that fails when things
+    are already failing, and `bin/check`'s assertion that a wrapper owns the store it is
+    supposed to own is exactly the check you need working then.
+    """
+    response = client(wire_format).get("/health")
+    assert "json" in response.headers["content-type"]
+    body = health_body(response)
+    # Bare, not enveloped: HealthResponse already carries all three envelope fields.
+    assert body["source_id"] == SOURCE_ID
+    assert body["schema_version"] == SCHEMA_VERSION
+    assert body["server_time"]
+    assert "payload" not in body
+    # The headers still go out, so nothing that reads them has to special-case /health.
+    assert response.headers[HEADER_SOURCE_ID] == SOURCE_ID
 
 
 # ── H9: CSV is untyped text ─────────────────────────────────────────────────────
@@ -315,14 +340,14 @@ def test_an_unreachable_store_is_503_and_never_an_empty_200() -> None:
 
 def test_health_still_answers_when_the_store_is_down() -> None:
     """`§16` — a wrapper that can serve /health but not its store says DEGRADED."""
-    payload = json_payload(client(available=False).get("/health"))
+    payload = health_body(client(available=False).get("/health"))
     assert payload["status"] == "DEGRADED"
     assert payload["detail"]
 
 
 def test_health_names_the_store_this_wrapper_owns() -> None:
     """`bin/check` compares this against what the source is supposed to own."""
-    payload = json_payload(client().get("/health"))
+    payload = health_body(client().get("/health"))
     assert payload["engine"] == "SQLITE"
     assert payload["database"] == ":memory:"
     assert {c["relation"] for c in payload["row_counts"]} == {"sighting", "camera"}

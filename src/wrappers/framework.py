@@ -16,6 +16,11 @@ Five operations, and the shape of each is fixed here:
 Every response carries the source id, the schema version and the server timestamp
 (`§15`, `§16.3`), in headers for all three formats and in the body for the two that nest.
 
+`/health` is the one operation that always answers JSON (`D-024`). Its consumers are
+operator tools — `bin/setu status`, `bin/check`, `§16`'s liveness probe — and a fleet
+monitor that has to parse three formats is a monitor that fails when things are already
+failing. `D-003`'s wire-format heterogeneity lives on the four data operations.
+
 **Errors are answers.** A rejected request gets a message naming what would have been
 accepted, in the caller's own wire format. A wrapper whose CSV client receives a JSON
 error has failed the one client that cannot parse JSON, and a wrapper that answers a
@@ -182,7 +187,23 @@ def create_app(
 
     @app.get("/health")
     def health() -> Response:
-        return ok(source.health())
+        """Always JSON, whatever this source's wire format is (`D-024`).
+
+        Its consumers are `bin/setu status`, `bin/check`'s assertion that a wrapper owns
+        the store it is supposed to own, and `§16`'s liveness probe — operator tools that
+        must read all five wrappers the same way. `D-003`'s heterogeneity is demonstrated
+        on the four federated data operations, which is where it is actually about
+        communication between sources.
+
+        The body is a bare `HealthResponse`, not the envelope: it already carries source
+        id, schema version and server time, and the `X-Setu-*` headers go out regardless.
+        """
+        env = envelope()
+        return Response(
+            content=source.health().model_dump_json(indent=2),
+            media_type="application/json",
+            headers=env.headers(),
+        )
 
     @app.get("/")
     def index() -> PlainTextResponse:

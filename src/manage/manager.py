@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,14 +47,29 @@ class Manager:
         self.registry: ServiceRegistry = default_registry(app_root)
 
     def command_for(self, spec: ServiceSpec) -> list[str]:
-        if spec.command is not None:
-            return list(spec.command)
+        # --stubs wins over a configured command. The flag means "run the health
+        # stubs"; once real wrappers have commands, preferring the real one would make
+        # `bin/setu --stubs up` silently start the fleet it was asked not to.
         if self.stubs:
             return stub_command(spec, self.registry.bind)
+        if spec.command is not None:
+            return [self._resolve(part) for part in spec.command]
         raise ManagerError(
             f"no command configured for {spec.name} "
             "(real services land in P02; pass --stubs to run the health stubs)"
         )
+
+    @staticmethod
+    def _resolve(part: str) -> str:
+        """`{python}` is the interpreter running this manager.
+
+        `config/services.toml` must not hardcode `.venv/bin/python`: the venv path is a
+        local fact, and `uv run python -m ...` cannot be used either — `uv` forks the
+        real server as a child, so the pid recorded here would be the launcher while the
+        port is held by something else, and `stop` then refuses to signal it. Using this
+        interpreter makes the pid the manager records the pid that holds the port.
+        """
+        return sys.executable if part == "{python}" else part
 
     def up(self) -> None:
         missing = [

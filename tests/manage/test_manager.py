@@ -6,10 +6,13 @@ import os
 import socket
 import subprocess
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
+from common.health import HealthResponse, RelationRowCount, ServiceStatus
+from common.vocabulary import StorageEngine
 from manage.errors import ForeignPortError, ManagerError
 from manage.manager import Manager, ports_held_by_us
 from manage.ports import holder_on
@@ -240,3 +243,41 @@ def test_answered_empty_health_is_not_no_response() -> None:
     assert unreachable.reachable is False
     assert unreachable.status == "no-response"
     assert unreachable.row_counts == ()
+
+
+def test_the_probe_reads_three_kinds_of_health_body() -> None:
+    """`D-024` — a wrapper's store report, a liveness ping, and something unreadable.
+
+    The third tier is the one that matters. Until `D-024` every body the probe failed to
+    parse came back as ``HEALTHY`` with no engine and no database, so `bin/setu status`
+    answered "fine" about a response it had not understood — and a wrapper pointed at
+    the wrong store is exactly the failure that reports itself plausibly.
+    """
+    from manage.probe import _parse_body
+
+    wrapper = _parse_body(
+        HealthResponse(
+            source_id="anpr",
+            status=ServiceStatus.HEALTHY,
+            engine=StorageEngine.SQLITE,
+            database="var/db/anpr.sqlite",
+            schema_version="anpr-1",
+            row_counts=(RelationRowCount(relation="plate_reads", row_count=4000),),
+            server_time=datetime.now(UTC),
+        ).model_dump_json()
+    )
+    assert wrapper.status == "HEALTHY"
+    assert wrapper.engine == "SQLITE"
+    assert wrapper.row_counts == (("plate_reads", 4000),)
+
+    # The mediator and the GUI are not sources: no engine, no store, no row counts.
+    ping = _parse_body('{"status": "HEALTHY", "source_id": "mediator"}')
+    assert ping.reachable is True
+    assert ping.status == "HEALTHY"
+    assert ping.engine is None
+
+    for body in ("not json at all", "[1, 2, 3]", '{"no_status": true}', ""):
+        unreadable = _parse_body(body)
+        assert unreadable.status == "unreadable", body
+        assert unreadable.status != "HEALTHY"
+        assert unreadable.detail, "an unreadable body must say what could not be read"
