@@ -257,9 +257,20 @@ MEDIATED_SCHEMA: Final[SourceDescriptor] = SourceDescriptor(
     ),
 )
 
+GLOBAL_RELATIONS: Final[tuple[str, ...]] = tuple(
+    relation.name for relation in MEDIATED_SCHEMA.relations
+)
+"""The seven `§7` relation names, in schema order. The global query names these, never sources."""
+
 GLOBAL_ATTRIBUTES: Final[tuple[tuple[str, str], ...]] = tuple(
     (relation.name, attribute.name)
     for relation in MEDIATED_SCHEMA.relations
     for attribute in relation.attributes
 )
 """Every `(relation, attribute)` in the mediated schema — the matcher's target space."""
+
+GLOBAL_ATTRIBUTE_INDEX: Final[dict[str, frozenset[str]]] = {
+    relation.name: frozenset(attribute.name for attribute in relation.attributes)
+    for relation in MEDIATED_SCHEMA.relations
+}
+"""Lookup used by `§10.1` parse to reject an unknown name rather than drop it."""
