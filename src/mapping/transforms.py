@@ -5,21 +5,20 @@ rule's payload is a transform: identity, scaling, derived, plus the two the data
 forces — `normalize` (`§11`) and `concat` (`H4`). They compose, `M₁₃ = M₂₃ ∘ M₁₂`,
 and the composition is a transform, not a comment.
 
-`canon_vrn` and `to_date` live here because a mapping that cannot *run* the theft
-text→typed→canonical chain has not proven composition; it has asserted it. `SETU-0031`
-owns the production normalizer (`D-005`, `D-032`) and will consolidate the copies.
-Until then this is the mapping compiler's local transform, and it does no fuzzy
-correction — an OCR-damaged plate stays damaged.
+`canon_vrn` and `to_date` run here so a mapping that cannot execute the theft
+text→typed→canonical chain has not merely asserted composition. The functions
+themselves live in `mediator.normalize` (`SETU-0031`, `D-005`); this module
+delegates so the compiler and the pipeline cannot drift apart.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from typing import Protocol
 
-from common.vocabulary import DATE_FORMAT_PATTERN, DateFormat
+from common.vocabulary import DateFormat
 
 SQL_DATE_TOKEN: Mapping[DateFormat, str] = {
     DateFormat.ISO_DATE: "YYYY-MM-DD",
@@ -211,24 +210,17 @@ def compose(outer: Transform, inner: Transform) -> Composed:
 
 
 def canon_vrn(value: object) -> str:
-    """`D-005`: strip non-alphanumerics, uppercase. No fuzzy correction.
+    """`D-005`: strip non-alphanumerics, uppercase. Delegates to `mediator.normalize`."""
+    from mediator.normalize import canon_vrn as production
 
-    Temporary home — `SETU-0031` owns the production function and consolidates the
-    copies `D-032` already counted. A mapping that cannot run this cannot prove
-    the theft composition the task requires.
-    """
-    return "".join(ch for ch in str(value) if ch.isalnum()).upper()
+    return production(value)
 
 
 def parse_date(value: object, fmt: DateFormat) -> date:
     """Parse against the descriptor's declared format. Never infer (`H3`, `§11.2`)."""
-    if isinstance(value, date) and not isinstance(value, datetime):
-        return value
-    if isinstance(value, datetime):
-        return value.date()
-    pattern = DATE_FORMAT_PATTERN[fmt]
-    parsed = datetime.strptime(str(value), pattern)
-    return parsed.date()
+    from mediator.normalize import parse_date as production
+
+    return production(value, fmt)
 
 
 def evaluate_cover_status(

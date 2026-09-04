@@ -44,8 +44,8 @@ from common.result import (
     SourceResult,
 )
 from common.vocabulary import WireFormat
-from mapping.transforms import canon_vrn
 from mediator.catalog import SourceCatalog, SourceRegistration
+from mediator.normalize import canon_vrn
 from mediator.plan import CallRole, Disposition, PlannedCall, QueryPlan, SourceIntent
 from mediator.reformulate import render_plate
 from mediator.wire import WireError, parse_query

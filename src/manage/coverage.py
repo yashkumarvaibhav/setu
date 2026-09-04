@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from manage.inspect import ENGINE, KEY_ATTRIBUTE, SOURCE_ORDER, _spell
+from mediator.normalize import canon_vrn
 from sources.settings import Settings, load_settings
 
 # Cohorts that exist to be missing from exactly one source (`§6.2`).
@@ -48,8 +49,13 @@ class SourceCoverage:
 
 
 def _canonical(value: str) -> str:
-    """Fold one source's spelling to the canonical form, for counting only."""
-    return value.replace(" ", "").replace("-", "").upper()
+    """Fold one source's spelling to the canonical form, for counting only.
+
+    Uses the production `canon_vrn` (`D-005`) so coverage cannot disagree with
+    `§11` about what counts as the same plate. The fold still happens in this
+    report, not in the sources.
+    """
+    return canon_vrn(value)
 
 
 def _anpr(app_root: Path, settings: Settings) -> SourceCoverage:

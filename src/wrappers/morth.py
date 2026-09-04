@@ -431,12 +431,14 @@ def _why(exc: ValidationError) -> str:
 
 
 def _to_source_spelling(canonical: str) -> str:
-    """`canon_vrn` to this source's own spelling (`§4.6`): compact, uppercase.
+    """Canonical form to this source's own spelling (`§4.6`): compact, uppercase.
 
-    The same inversion `§10.2` performs for a read predicate. Done here rather than by
-    the caller so the mediator holds no source-format knowledge (`§4.7`).
+    Compact-upper *is* canonical (`D-005`), so this is identity on a well-formed
+    plate. Non-alphanumerics are stripped rather than only spaces and hyphens, so
+    the write path cannot disagree with `§11.1` if a caller passes punctuation.
+    The wrapper does not import the mediator (`ARCHITECTURE.md`).
     """
-    return canonical.replace(" ", "").replace("-", "").upper()
+    return "".join(ch for ch in canonical if ch.isalnum()).upper()
 
 
 def _split_name(full_name: str) -> tuple[str, str]:

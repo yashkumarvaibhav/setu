@@ -18,7 +18,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
-from common.profile import AttributeProfile, ProfileScalar
+from common.profile import AttributeProfile
+from mediator.normalize import canon_vrn
 
 from .global_schema import MEDIATED_SCHEMA
 from .isim import isim
@@ -39,11 +40,6 @@ SHARED_KEY: Final[tuple[AttrKey, ...]] = (
     ("theft", "theft_report", "veh_reg_num"),
     ("morth", "enforcement_case", "vehicle_id"),
 )
-
-
-def interim_canon_vrn(value: ProfileScalar) -> str:
-    """Temporary. `SETU-0031` owns `canon_vrn` (`D-005`, `D-032`)."""
-    return "".join(ch for ch in str(value) if ch.isalnum()).upper()
 
 
 @dataclass(frozen=True)
@@ -115,7 +111,7 @@ def probe_set_delta(profiles: Mapping[AttrKey, AttributeProfile]) -> ProbeDelta 
     raw_cross: list[float] = []
     normalized_cross: list[float] = []
     for left, right in itertools.combinations(available, 2):
-        match = isim(profiles[left], profiles[right], normalize=interim_canon_vrn)
+        match = isim(profiles[left], profiles[right], normalize=canon_vrn)
         aligned = {left[0], right[0]} == {"insurance", "morth"}
         pairs.append(
             ProbePair(
@@ -186,7 +182,7 @@ def run_matcher_inputs(root: Path) -> tuple[MatchResult, dict[AttrKey, Attribute
             snapshot.descriptors(),
             MEDIATED_SCHEMA,
             profiles=profiles or None,
-            normalize=interim_canon_vrn,
+            normalize=canon_vrn,
         )
         return result, profiles
 
@@ -197,7 +193,7 @@ def run_matcher_inputs(root: Path) -> tuple[MatchResult, dict[AttrKey, Attribute
         FIVE_DESCRIPTORS,
         MEDIATED_SCHEMA,
         profiles=profiles,
-        normalize=interim_canon_vrn,
+        normalize=canon_vrn,
     )
     return result, profiles
 

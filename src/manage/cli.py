@@ -8,6 +8,7 @@ from pathlib import Path
 
 from manage.errors import ManagerError
 from manage.manager import Manager
+from mediator.normalize import canon_vrn
 
 STUBS_FLAG = Path("var/run/stubs")
 
@@ -134,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "inspect":
             from manage.inspect import format_inspection, inspect
 
-            plate = args.plate.strip().upper().replace(" ", "").replace("-", "")
+            plate = canon_vrn(args.plate)
             sys.stdout.write(format_inspection(inspect(root, plate)))
             return 0
         if args.command == "coverage":

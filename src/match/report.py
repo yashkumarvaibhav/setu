@@ -23,7 +23,6 @@ _SRC = Path(__file__).resolve().parents[1]
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-from common.profile import ProfileScalar  # noqa: E402
 from match.config import default_config  # noqa: E402
 from match.gate import SOURCE_FALSE_FRIENDS  # noqa: E402
 from match.global_schema import MEDIATED_SCHEMA  # noqa: E402
@@ -35,6 +34,7 @@ from match.wsim import (  # noqa: E402
     metrics_against_gold,
     run_matcher,
 )
+from mediator.normalize import canon_vrn  # noqa: E402
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 METRICS_RELATIVE = Path("var") / "match" / "metrics.json"
@@ -46,11 +46,6 @@ SHARED_KEY = (
     ("theft", "theft_report", "veh_reg_num"),
     ("morth", "enforcement_case", "vehicle_id"),
 )
-
-
-def _interim_canon_vrn(value: ProfileScalar) -> str:
-    """Temporary. `SETU-0031` owns `canon_vrn` (`D-005`, `D-032`)."""
-    return "".join(ch for ch in str(value) if ch.isalnum()).upper()
 
 
 def format_report(result: MatchResult, metrics: GoldMetrics) -> str:
@@ -134,7 +129,7 @@ def main() -> int:
         MEDIATED_SCHEMA,
         profiles=offline_profiles(),
         config=config,
-        normalize=_interim_canon_vrn,
+        normalize=canon_vrn,
     )
     metrics = metrics_against_gold(result)
     sys.stdout.write(format_report(result, metrics))

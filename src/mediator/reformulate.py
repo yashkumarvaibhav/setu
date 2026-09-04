@@ -35,9 +35,10 @@ from common.query import (
 )
 from common.vocabulary import DATE_FORMAT_PATTERN, DateFormat, PlateFormat
 from mapping.rules import FetchSpec, GlobalView, MappingRule
-from mapping.transforms import Composed, Identity, Normalize, canon_vrn
+from mapping.transforms import Composed, Identity, Normalize
 from mapping.views import GAV_VIEWS, view_named
 from match.global_schema import VRN
+from mediator.normalize import canon_vrn
 from mediator.query import (
     Q1_VEHICLE_360,
     GlobalEquality,
