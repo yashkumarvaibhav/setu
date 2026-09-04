@@ -67,6 +67,7 @@ wire = "JSON"
 engine = "FILESYSTEM_JSON"
 budget_ms = 2000
 health_path = "/health"
+command = ["{python}", "-m", "wrappers.serve", "morth", "--port", "7105"]
 
 [services.gui]
 port = 7200
