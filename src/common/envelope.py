@@ -157,6 +157,10 @@ class ResponseEnvelope(ContractModel):
     def was_pruned(self, source_id: str) -> bool:
         return any(item.source_id == source_id for item in self.sources_pruned)
 
+    def was_blocked(self, source_id: str) -> bool:
+        """Not asked — not the same as failed, and not the same as answered empty."""
+        return any(item.source_id == source_id for item in self.sources_blocked)
+
 
 class IdentityProvenance(ContractModel):
     """Identity resolution evidence, threaded rather than reconstructed (`C§8.2`)."""
