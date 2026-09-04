@@ -34,9 +34,15 @@ def chip_state(report: SourceReport) -> str:
     return "no-response"
 
 
-def search_kind(identity_outcome: str, source_states: Sequence[str]) -> str:
-    """Page-level result. Silence blocks H10; it does not become 'not found'."""
-    if identity_outcome in {"RESOLVED", "AMBIGUOUS"}:
+def search_kind(source_states: Sequence[str]) -> str:
+    """Page-level result from what the sources *did*, not from a typed plate.
+
+    Exact-path identity will happily 'resolve' an observed spelling that no
+    registry holds. Search must not turn that into a loaded vehicle: if nobody
+    answered with rows, the plate is H10 (`not_found`) — unless a source was
+    silent, in which case we cannot tell emptiness from absence (`§14.2`).
+    """
+    if any(state == "answered" for state in source_states):
         return "found"
     if any(state == "no-response" for state in source_states):
         return "unavailable"
@@ -64,7 +70,7 @@ def search_document(evaluation: Evaluation, *, observed: str) -> dict[str, Any]:
     identity = "UNRESOLVED"
     if evaluation.response is not None:
         identity = evaluation.response.identity.outcome
-    kind = search_kind(identity, tuple(item["state"] for item in sources))
+    kind = search_kind(tuple(item["state"] for item in sources))
     verdict: str | None = None
     if evaluation.verdict is not None and kind == "found":
         verdict = evaluation.verdict.verdict.value
