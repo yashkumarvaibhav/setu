@@ -26,6 +26,8 @@ import httpx
 from common.descriptor import SourceDescriptor
 from common.query import (
     MAX_IN_VALUES,
+    CandidateRequest,
+    CandidateResponse,
     Cell,
     EqualityPredicate,
     MembershipPredicate,
@@ -48,10 +50,11 @@ from mediator.catalog import SourceCatalog, SourceRegistration
 from mediator.normalize import canon_vrn
 from mediator.plan import CallRole, Disposition, PlannedCall, QueryPlan, SourceIntent
 from mediator.reformulate import render_plate
-from mediator.wire import WireError, parse_query
+from mediator.wire import WireError, parse_candidates, parse_query
 
 HEADER_MATCHED_ROWS = "X-Setu-Matched-Rows"
 HEADER_TRUNCATED = "X-Setu-Truncated"
+HEADER_K_CAP = "X-Setu-K-Cap"
 
 
 class SourceState(StrEnum):
@@ -150,6 +153,84 @@ def query_params(request: QueryRequest) -> dict[str, str]:
             upper = "" if pred.upper is None else str(pred.upper)
             params[pred.attribute] = f"range:{lower}..{upper}"
     return params
+
+
+def candidates_params(request: CandidateRequest) -> dict[str, str]:
+    """`GET /candidates` query string. `k` is the wrapper's cap, never a parameter."""
+    return {
+        "plate_length": str(request.plate_length),
+        "state_code": request.state_code,
+    }
+
+
+async def dispatch_query(
+    client: httpx.AsyncClient,
+    registration: SourceRegistration,
+    request: QueryRequest,
+) -> SourceResult[QueryResponse]:
+    """One `GET /query`. Public so identity resolution can fetch corroborating attributes
+    from `rto` without becoming a second HTTP stack."""
+    return await _one_call(client, registration, request)
+
+
+async def dispatch_candidates(
+    client: httpx.AsyncClient,
+    registration: SourceRegistration,
+    request: CandidateRequest,
+) -> SourceResult[CandidateResponse]:
+    """One `GET /candidates`. A 200 with no identities is an empty payload, not
+    `NO_RESPONSE`. A timeout is `NO_RESPONSE`, never an empty set (`§14.2`, `D-012`).
+    """
+    started = time.monotonic()
+    url = registration.url("/candidates")
+    try:
+        async with asyncio.timeout(registration.budget_s):
+            response = await client.get(
+                url,
+                params=candidates_params(request),
+                timeout=registration.budget_s,
+            )
+    except TimeoutError as exc:
+        return _no_response(registration, started, FailureReason.TIMEOUT, exc)
+    except httpx.TimeoutException as exc:
+        return _no_response(registration, started, FailureReason.TIMEOUT, exc)
+    except httpx.HTTPError as exc:
+        return _no_response(registration, started, FailureReason.TRANSPORT, exc)
+
+    if response.status_code == 501:
+        return _no_response(
+            registration,
+            started,
+            FailureReason.NOT_SUPPORTED,
+            RuntimeError("HTTP 501"),
+        )
+    if response.status_code != 200:
+        return _no_response(
+            registration,
+            started,
+            FailureReason.SOURCE_ERROR,
+            RuntimeError(f"HTTP {response.status_code}"),
+        )
+    truncated_header = response.headers.get(HEADER_TRUNCATED, "").lower() == "true"
+    k_raw = response.headers.get(HEADER_K_CAP)
+    try:
+        parsed = parse_candidates(
+            response.text,
+            registration.wire_format,
+            k_cap=int(k_raw) if k_raw is not None else None,
+            truncated=truncated_header,
+        )
+    except (WireError, ValueError) as exc:
+        return _no_response(registration, started, FailureReason.PROTOCOL, exc)
+
+    latency_ms = (time.monotonic() - started) * 1000.0
+    now = datetime.now(UTC)
+    return Answered(
+        source_id=registration.source_id,
+        retrieved_at=now,
+        latency_ms=latency_ms,
+        payload=parsed,
+    )
 
 
 async def execute_plan(

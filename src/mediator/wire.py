@@ -37,7 +37,7 @@ from common.descriptor import (
     SharedKeyDescriptor,
     SourceDescriptor,
 )
-from common.query import Cell, QueryResponse
+from common.query import CandidateResponse, Cell, QueryResponse
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -105,6 +105,35 @@ def parse_query(text: str, wire_format: WireFormat, relation: str) -> QueryRespo
         raise
     except Exception as exc:
         raise WireError(f"query response did not validate: {exc}".split("\n")[0]) from exc
+
+
+def parse_candidates(
+    text: str,
+    wire_format: WireFormat,
+    *,
+    k_cap: int | None = None,
+    truncated: bool = False,
+) -> CandidateResponse:
+    """`GET /candidates`. CSV carries identities as a `candidate` column; the cap
+    and truncation flags live in headers, same honesty as a CSV `/query` (`§16.2`).
+    """
+    if wire_format is WireFormat.CSV:
+        if k_cap is None:
+            raise WireError("CSV candidates need k_cap from X-Setu-K-Cap")
+        rows = _csv_rows(text)
+        return CandidateResponse(
+            candidates=tuple(str(row.get("candidate") or "") for row in rows),
+            k_cap=k_cap,
+            truncated=truncated,
+        )
+    try:
+        return CandidateResponse.model_validate(payload_of(text, wire_format))
+    except WireError:
+        raise
+    except Exception as exc:
+        raise WireError(
+            f"candidates response did not validate: {exc}".split("\n")[0]
+        ) from exc
 
 
 def _json(text: str) -> dict[str, Any]:
