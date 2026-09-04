@@ -50,6 +50,14 @@ def build_parser() -> argparse.ArgumentParser:
         "plate",
         help="canonical plate, compact uppercase (e.g. ZZ0AAA0001)",
     )
+    sub.add_parser(
+        "coverage",
+        help="which sources hold which vehicles, and the deliberate gaps (H10)",
+    )
+    sub.add_parser(
+        "heterogeneity",
+        help="walk §5 rows H1..H13 against the live sources",
+    )
     provision = sub.add_parser("provision", help="create the five isolated stores (SETU-0004)")
     provision.add_argument(
         "--reset",
@@ -115,6 +123,16 @@ def main(argv: list[str] | None = None) -> int:
 
             plate = args.plate.strip().upper().replace(" ", "").replace("-", "")
             sys.stdout.write(format_inspection(inspect(root, plate)))
+            return 0
+        if args.command == "coverage":
+            from manage.coverage import coverage_report
+
+            sys.stdout.write(coverage_report(root))
+            return 0
+        if args.command == "heterogeneity":
+            from manage.coverage import format_heterogeneity
+
+            sys.stdout.write(format_heterogeneity(root))
             return 0
         if args.command == "provision":
             from sources.provision import (
