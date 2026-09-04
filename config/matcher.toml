@@ -1,0 +1,18 @@
+# Hybrid matcher weights and thresholds (`D-006`, `D-021`, `SETU-0024`).
+#
+# The scorer reads these. It does not hardcode them. `§8.3` and `§19.4` publish
+# the same numbers, and a published number that lives in two places will disagree
+# with itself (`ARCHITECTURE.md` §6).
+#
+#     Wsim = w_L·Lsim + w_S·Ssim + w_I·Isim
+#     w_L + w_S + w_I = 1
+#
+# θ = propose: at or above, the pair is proposed.
+# Below reject: rejected. Between the two is a review queue, not a coin flip.
+
+w_L = 0.45
+w_S = 0.20
+w_I = 0.35
+
+propose = 0.75
+reject = 0.45
