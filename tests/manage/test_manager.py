@@ -141,9 +141,13 @@ def test_seed_emits_five_isolated_datasets() -> None:
     assert fixtures_path.is_file()
     text = fixtures_path.read_text(encoding="utf-8")
     assert "scrapped_still_sighted" in text
-    assert "SETU-0006" in result.stdout
     for name in ("anpr", "insurance", "rto", "theft", "morth"):
         assert (APP_ROOT / "var" / "corpus" / name).is_dir()
+        # SETU-0011: seed no longer stops at writing files. Every source names itself
+        # with a row count, because each one ran its OWN loader against its own store
+        # (§6.3) — there is no shared staging step to report instead.
+        assert f"{name}=" in result.stdout, result.stdout
+    assert "five isolated stores" in result.stdout
 
 
 def test_bin_setu_stubs_up_stop_start_down() -> None:

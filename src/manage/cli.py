@@ -41,7 +41,15 @@ def build_parser() -> argparse.ArgumentParser:
     stop.add_argument("name")
     start = sub.add_parser("start", help="start one service by name")
     start.add_argument("name")
-    sub.add_parser("seed", help="rebuild the five source stores (SETU-0005)")
+    sub.add_parser("seed", help="rebuild the five source stores (SETU-0005..0010)")
+    inspect_cmd = sub.add_parser(
+        "inspect",
+        help="print what each of the five sources holds for one vehicle, unnormalized",
+    )
+    inspect_cmd.add_argument(
+        "plate",
+        help="canonical plate, compact uppercase (e.g. ZZ0AAA0001)",
+    )
     provision = sub.add_parser("provision", help="create the five isolated stores (SETU-0004)")
     provision.add_argument(
         "--reset",
@@ -101,6 +109,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "seed":
             sys.stdout.write(manager.seed() + "\n")
+            return 0
+        if args.command == "inspect":
+            from manage.inspect import format_inspection, inspect
+
+            plate = args.plate.strip().upper().replace(" ", "").replace("-", "")
+            sys.stdout.write(format_inspection(inspect(root, plate)))
             return 0
         if args.command == "provision":
             from sources.provision import (

@@ -125,13 +125,31 @@ class Manager:
         return "\n".join(lines) + "\n"
 
     def seed(self) -> str:
+        """Regenerate the corpus, then load each source through its OWN loader.
+
+        `§6.3` — there is no shared staging step here on purpose. Five loaders run
+        one after another, each opening only the store it owns; the sequence is a
+        convenience for the operator, not a pipeline the sources share.
+        """
+        from sources.anpr.load import load_app as load_anpr
         from sources.generator import emit_corpus, scale_line
+        from sources.insurance.load import load_app as load_insurance
+        from sources.morth.load import load_app as load_morth
+        from sources.rto.load import load_app as load_rto
+        from sources.theft.load import load_app as load_theft
 
         out = self.app_root / "var" / "corpus"
         fixtures = emit_corpus(out)
+        loaded = [
+            f"anpr={_rows(load_anpr(self.app_root))}",
+            f"insurance={_rows(load_insurance(self.app_root))}",
+            f"rto={_rows(load_rto(self.app_root))}",
+            f"theft={_rows(load_theft(self.app_root))}",
+            f"morth={_rows(load_morth(self.app_root))}",
+        ]
         return (
-            f"wrote five datasets to {out} ({scale_line(fixtures)}; "
-            "loaders in SETU-0006..0010 populate the stores)"
+            f"wrote five datasets to {out} ({scale_line(fixtures)})\n"
+            f"loaded five isolated stores: {'  '.join(loaded)}"
         )
 
     def _wait_ready(self, spec: ServiceSpec, pid: int, *, timeout_s: float = 8.0) -> None:
@@ -211,6 +229,15 @@ class Manager:
                 f"{item.health:<12}  {engine:<16}  -"
             )
         return lines
+
+
+def _rows(report: object) -> int:
+    """Total rows/documents a loader reported, without knowing its report shape."""
+    return sum(
+        value
+        for value in vars(report).values()
+        if isinstance(value, int) and not isinstance(value, bool)
+    )
 
 
 def ports_held_by_us(manager: Manager) -> tuple[int, ...]:
