@@ -327,6 +327,34 @@ class TestQ2InsuranceRestriction:
         assert "no identity keys" in insurance.reason
         assert not isinstance(executed.result("insurance", "policy"), AnsweredEmpty)
 
+    def test_ocr_damaged_sightings_are_not_inverted_into_insurance_literals(self) -> None:
+        """Q2 binds insurance on exact plates. An OCR read is §12, not an exact miss."""
+        catalog = _catalog(budget_ms=BUDGET_MS)
+        rows = _key_rows(FIXTURE_CLEAN_INSURED)
+        anpr_attr = DESCRIPTORS["anpr"].shared_key.attribute
+        clean = rows[("anpr", "plate_reads")][0]
+        rows[("anpr", "plate_reads")] = (clean, {anpr_attr: "ZZ 0A AA O008"})
+        fleet = FakeFleet(catalog, rows=rows)
+        executed = _run(Q2_UNINSURED_SIGHTED, catalog, fleet)
+        wanted = _plate("insurance", FIXTURE_CLEAN_INSURED)
+        literals = _literals(fleet.called("insurance"))
+        assert wanted in literals
+        joined = " ".join(literals)
+        assert "O008" not in joined
+        assert executed.report("insurance").state is SourceState.CALLED
+
+    def test_only_ocr_sightings_block_insurance_instead_of_exact_misses(self) -> None:
+        catalog = _catalog(budget_ms=BUDGET_MS)
+        anpr_attr = DESCRIPTORS["anpr"].shared_key.attribute
+        rows = {("anpr", "plate_reads"): ({anpr_attr: "ZZ 0A AA O008"},)}
+        fleet = FakeFleet(catalog, rows=rows)
+        executed = _run(Q2_UNINSURED_SIGHTED, catalog, fleet)
+        assert "insurance" not in fleet.called_sources()
+        assert executed.report("anpr").outcome is Outcome.ANSWERED
+        insurance = executed.report("insurance")
+        assert insurance.state is SourceState.BLOCKED
+        assert not isinstance(executed.result("insurance", "policy"), AnsweredEmpty)
+
 
 class TestConcurrencyAndBudgets:
     def test_five_independent_sources_run_near_the_slowest_not_the_sum(self) -> None:

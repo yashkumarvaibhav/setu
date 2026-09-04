@@ -49,7 +49,7 @@ from common.vocabulary import WireFormat
 from mediator.catalog import SourceCatalog, SourceRegistration
 from mediator.normalize import canon_vrn
 from mediator.plan import CallRole, Disposition, PlannedCall, QueryPlan, SourceIntent
-from mediator.reformulate import render_plate
+from mediator.reformulate import CANONICAL_GROUPS, render_plate
 from mediator.wire import WireError, parse_candidates, parse_query
 
 HEADER_MATCHED_ROWS = "X-Setu-Matched-Rows"
@@ -344,12 +344,13 @@ def _bind_entry(
     if not canons:
         blocked[call.source_id] = _block_reason(call, merged)
         return []
-    return [
-        (call, request)
-        for request in bind_identity_batches(
-            call.request, call.source_id, canons, descriptors
-        )
-    ]
+    batches = bind_identity_batches(
+        call.request, call.source_id, canons, descriptors
+    )
+    if not batches:
+        blocked[call.source_id] = _block_reason(call, merged)
+        return []
+    return [(call, request) for request in batches]
 
 
 def plates_from_results(
@@ -357,7 +358,13 @@ def plates_from_results(
     descriptors: Mapping[str, SourceDescriptor],
     producer_ids: Sequence[str],
 ) -> tuple[str, ...]:
-    """Canonical plates from sources that answered. Silence contributes nothing."""
+    """Exact-canonical plates from sources that answered.
+
+    Silence contributes nothing. An OCR-damaged read is not a key: inverting it
+    into five exact literals is the §14.2 side door `D-012` closed at unfold
+    time, and Q2 would walk through it here if we did not skip those plates.
+    They stay on the sighting side; they do not become insurance misses.
+    """
     producers = frozenset(producer_ids)
     canons: list[str] = []
     for (source_id, relation), result in results.items():
@@ -371,7 +378,10 @@ def plates_from_results(
             raw = row.get(attribute)
             if raw is None or raw == "":
                 continue
-            canons.append(canon_vrn(str(raw)))
+            plate = canon_vrn(str(raw))
+            if CANONICAL_GROUPS.fullmatch(plate) is None:
+                continue
+            canons.append(plate)
     return tuple(dict.fromkeys(canons))
 
 
@@ -388,9 +398,12 @@ def bind_identity_batches(
     if request.relation not in descriptor.shared_key.relations:
         return (request,)
     attribute = descriptor.shared_key.attribute
+    exact = tuple(canon for canon in canons if CANONICAL_GROUPS.fullmatch(canon))
+    if not exact:
+        return ()
     literals = tuple(
         dict.fromkeys(
-            render_plate(canon, descriptor.shared_key.plate_format) for canon in canons
+            render_plate(canon, descriptor.shared_key.plate_format) for canon in exact
         )
     )
     others = tuple(pred for pred in request.predicates if pred.attribute != attribute)
