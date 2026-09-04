@@ -27,6 +27,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -38,6 +39,12 @@ from common.model import ContractModel
 from common.profile import SourceProfile
 from common.query import CandidateResponse, QueryResponse
 from common.vocabulary import WireFormat
+
+NCNAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]*$")
+"""What XML permits as an element name. Notably: it cannot start with a digit."""
+
+ENTRY = "entry"
+VALUE = "value"
 
 HEADER_SOURCE_ID = "X-Setu-Source-Id"
 HEADER_SCHEMA_VERSION = "X-Setu-Schema-Version"
@@ -156,7 +163,17 @@ class XmlSerializer:
         if isinstance(value, dict):
             node = ElementTree.SubElement(parent, name)
             for key, item in value.items():
-                self._append(node, str(key), item)
+                text = str(key)
+                if NCNAME.fullmatch(text):
+                    self._append(node, text, item)
+                else:
+                    # An XML element name cannot start with a digit, so a mapping keyed
+                    # by integers — `length_histogram` is `Mapping[int, int]` — cannot
+                    # become <5>4</5>. That produced malformed XML for every /profile
+                    # response until something tried to parse one. Such keys go in an
+                    # attribute instead, which is both legal and round-trippable.
+                    entry = ElementTree.SubElement(node, ENTRY, {"key": text})
+                    self._append(entry, VALUE, item)
             return
         if isinstance(value, list | tuple):
             node = ElementTree.SubElement(parent, name)

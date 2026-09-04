@@ -48,6 +48,8 @@ from common.vocabulary import (
 
 RELATION_SEPARATOR = "|"
 TRUE = "true"
+ENTRY = "entry"
+VALUE = "value"
 
 
 class WireError(ValueError):
@@ -136,6 +138,15 @@ def _from_xml(node: ElementTree.Element) -> Any:
         return node.text if node.text is not None else ""
     if all(child.tag == "item" for child in children):
         return [_from_xml(child) for child in children]
+    if all(child.tag == ENTRY for child in children):
+        # A mapping whose keys are not legal XML element names — `length_histogram` is
+        # keyed by integers — is serialized as <entry key="5"><value>4</value></entry>.
+        return {
+            child.get("key", ""): _from_xml(value)
+            for child in children
+            for value in (child.find(VALUE),)
+            if value is not None
+        }
     return {child.tag: _from_xml(child) for child in children}
 
 

@@ -37,6 +37,7 @@ import httpx
 
 from common.descriptor import SourceDescriptor
 from common.health import HealthResponse
+from common.profile import SourceProfile
 from common.result import (
     Answered,
     AnsweredEmpty,
@@ -46,7 +47,7 @@ from common.result import (
 )
 from common.vocabulary import WireFormat
 
-from .wire import WireError, parse_descriptor
+from .wire import WireError, parse_descriptor, payload_of
 
 REGISTRY_RELATIVE = Path("config") / "services.toml"
 WRAPPER_KIND = "wrapper"
@@ -224,6 +225,54 @@ class SourceCatalog:
             retrieved_at=datetime.now(UTC),
             latency_ms=(time.monotonic() - started) * 1000.0,
             payload=health,
+        )
+
+    def fetch_profile(self, source_id: str) -> SourceResult[SourceProfile]:
+        """`GET /profile` — the instance evidence `§8.3`'s `Isim` is computed from.
+
+        Best-effort by design at the caller's level, but tri-state here: a source that
+        did not answer must be distinguishable from one whose profile is genuinely
+        empty, because `Isim` scoring a missing profile as a blank one would report
+        confident dissimilarity it never measured.
+        """
+        registration = self.registration(source_id)
+        started = time.monotonic()
+        try:
+            response = self._get(registration, "/profile")
+        except httpx.TimeoutException as exc:
+            return self._no_response(registration, started, FailureReason.TIMEOUT, exc)
+        except httpx.HTTPError as exc:
+            return self._no_response(registration, started, FailureReason.TRANSPORT, exc)
+        if response.status_code != 200:
+            return self._no_response(
+                registration,
+                started,
+                FailureReason.SOURCE_ERROR,
+                RuntimeError(f"HTTP {response.status_code}"),
+            )
+        if registration.wire_format is WireFormat.CSV:
+            # A CSV profile is a flat projection and does not round-trip to a
+            # SourceProfile. Reported as NOT_SUPPORTED rather than parsed badly: the
+            # matcher degrades to name and structure for this source, and says so.
+            return NoResponse(
+                source_id=source_id,
+                retrieved_at=datetime.now(UTC),
+                latency_ms=(time.monotonic() - started) * 1000.0,
+                reason=FailureReason.NOT_SUPPORTED,
+                detail="a CSV profile is a flat projection and does not parse back to a "
+                "SourceProfile; Isim runs without an instance signal for this source",
+            )
+        try:
+            profile = SourceProfile.model_validate(
+                payload_of(response.text, registration.wire_format)
+            )
+        except (WireError, ValueError) as exc:
+            return self._no_response(registration, started, FailureReason.PROTOCOL, exc)
+        return Answered(
+            source_id=source_id,
+            retrieved_at=datetime.now(UTC),
+            latency_ms=(time.monotonic() - started) * 1000.0,
+            payload=profile,
         )
 
     def health_view(self) -> dict[str, SourceResult[HealthResponse]]:

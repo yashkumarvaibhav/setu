@@ -63,6 +63,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="the mediator's own view of the five sources (§19.2), not the process view",
     )
     sub.add_parser(
+        "snapshot",
+        help="pull /descriptor and /profile from all five wrappers into the offline "
+        "matching snapshot (§8.1)",
+    )
+    sub.add_parser(
         "diagrams",
         help="regenerate one ER diagram per source from its live schema (never one combined)",
     )
@@ -151,6 +156,18 @@ def main(argv: list[str] | None = None) -> int:
             catalog = SourceCatalog.from_app(root)
             sys.stdout.write(format_sources(catalog, catalog.health_view()))
             return 0
+        if args.command == "snapshot":
+            # §8.1 — the matcher works from a snapshot, never a live database. That is
+            # what an integrator outside an autonomous source actually gets, and it is
+            # what makes a precision/recall number reproducible.
+            from match.snapshot import capture, format_snapshot, write
+            from mediator.catalog import SourceCatalog
+
+            snapshot = capture(SourceCatalog.from_app(root))
+            where = write(snapshot, root)
+            sys.stdout.write(format_snapshot(snapshot))
+            sys.stdout.write(f"written to {where.relative_to(root)}\n")
+            return 0 if snapshot.complete else 1
         if args.command == "diagrams":
             from manage.diagrams import build
 
