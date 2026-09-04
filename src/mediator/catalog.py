@@ -1,0 +1,342 @@
+"""The mediator's source catalog (`SETU-0018`, `§4.7`, `§10.3`, `§16`, `D-009`).
+
+`F08`'s box beside the execution engine. It holds what the mediator knows about the five
+sources: where they are, what they say they are, whether they are answering, and what
+changed since last time.
+
+**Adding a source is a registration, not a code change** (`§4.7`). Nothing in this module
+names a source. The registrations come from `config/services.toml` — the same file the
+service manager reads, because a second copy of the port list is a second copy that
+drifts. It is parsed here rather than imported from `manage.config` on purpose: `manage/`
+holds credentials for all five stores, and the mediator must be unable to reach one even
+by accident (`D-009`). Two readers of one file is fine; two files would not be.
+
+**A source that does not answer is not a source that answered nothing** (`§16.1`,
+`§14.2`). Every fetch returns the `common.result` tri-state, and the per-source budget is
+enforced here: on expiry the source is `NO_RESPONSE` with reason `TIMEOUT` and the query
+continues. There is no retry loop — `§16.1` forbids one, because a retry that stalls the
+response is a worse answer than a partial one — and there is no fallback to a cached
+descriptor presented as live.
+
+The cache is explicit about that last point. `descriptor_of()` serves the cached copy and
+says when it was fetched; a refresh that fails leaves the previous copy in place **and
+marks the source unavailable**, so nothing downstream can read a stale descriptor as
+evidence that the source is fine.
+"""
+
+from __future__ import annotations
+
+import time
+import tomllib
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+
+import httpx
+
+from common.descriptor import SourceDescriptor
+from common.health import HealthResponse
+from common.result import (
+    Answered,
+    AnsweredEmpty,
+    FailureReason,
+    NoResponse,
+    SourceResult,
+)
+from common.vocabulary import WireFormat
+
+from .wire import WireError, parse_descriptor
+
+REGISTRY_RELATIVE = Path("config") / "services.toml"
+WRAPPER_KIND = "wrapper"
+DEFAULT_BUDGET_MS = 2000
+
+
+@dataclass(frozen=True)
+class SourceRegistration:
+    """Everything the mediator is told about a source before it speaks to one.
+
+    Deliberately small: an address, a format and a budget. Anything more — a relation
+    list, a plate format — would be schema knowledge held outside `/descriptor`, and
+    `§16.3` can only detect drift in facts the source itself reports.
+    """
+
+    source_id: str
+    base_url: str
+    wire_format: WireFormat
+    budget_ms: int = DEFAULT_BUDGET_MS
+
+    @property
+    def budget_s(self) -> float:
+        return self.budget_ms / 1000.0
+
+    def url(self, path: str) -> str:
+        return f"{self.base_url.rstrip('/')}{path}"
+
+
+def load_registrations(app_root: Path) -> tuple[SourceRegistration, ...]:
+    """Read the wrapper entries out of `config/services.toml`.
+
+    Every service whose ``kind`` is ``wrapper`` becomes a registration. A sixth source
+    added to that file is registered without a line changing here — which is what
+    `§4.7`'s autonomy claim means in practice.
+    """
+    path = app_root / REGISTRY_RELATIVE
+    if not path.is_file():
+        raise FileNotFoundError(f"no service registry at {path}")
+    raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    bind = raw.get("bind", "127.0.0.1")
+    services = raw.get("services")
+    if not isinstance(services, dict):
+        raise ValueError(f"{path}: 'services' must be a table")
+    out: list[SourceRegistration] = []
+    for name, body in sorted(services.items()):
+        if not isinstance(body, dict) or body.get("kind") != WRAPPER_KIND:
+            continue
+        wire = body.get("wire")
+        port = body.get("port")
+        if not isinstance(wire, str) or not isinstance(port, int):
+            raise ValueError(f"{path}: wrapper {name!r} must declare wire and port")
+        out.append(
+            SourceRegistration(
+                source_id=name,
+                base_url=f"http://{bind}:{port}",
+                wire_format=WireFormat(wire),
+                budget_ms=int(body.get("budget_ms", DEFAULT_BUDGET_MS)),
+            )
+        )
+    return tuple(out)
+
+
+@dataclass
+class CachedDescriptor:
+    """A descriptor and when it was last confirmed live."""
+
+    descriptor: SourceDescriptor
+    fetched_at: datetime
+    stale: bool = False
+    """Set when a later refresh failed. The copy is still served — a planner with a
+    slightly old descriptor beats one with none — but nothing may read it as evidence
+    that the source is answering (`§16.1`)."""
+
+
+@dataclass
+class SourceCatalog:
+    """The five descriptors, their liveness, and what changed."""
+
+    registrations: tuple[SourceRegistration, ...]
+    client: httpx.Client | None = None
+    cache: dict[str, CachedDescriptor] = field(default_factory=dict)
+
+    @classmethod
+    def from_app(cls, app_root: Path, client: httpx.Client | None = None) -> SourceCatalog:
+        return cls(registrations=load_registrations(app_root), client=client)
+
+    @property
+    def source_ids(self) -> tuple[str, ...]:
+        return tuple(r.source_id for r in self.registrations)
+
+    def registration(self, source_id: str) -> SourceRegistration:
+        for registration in self.registrations:
+            if registration.source_id == source_id:
+                return registration
+        raise KeyError(f"no source registered as {source_id!r}; known: {self.source_ids}")
+
+    # ── fetching ────────────────────────────────────────────────────────────────
+
+    def fetch_descriptor(self, source_id: str) -> SourceResult[SourceDescriptor]:
+        """One descriptor, within that source's budget, as the tri-state.
+
+        `AnsweredEmpty` is impossible here and its absence is deliberate: a wrapper that
+        is up always has a descriptor, so "answered with nothing" would be a wrapper
+        contradicting itself. It arrives as `PROTOCOL` instead.
+        """
+        registration = self.registration(source_id)
+        started = time.monotonic()
+        try:
+            response = self._get(registration, "/descriptor")
+        except httpx.TimeoutException as exc:
+            return self._no_response(registration, started, FailureReason.TIMEOUT, exc)
+        except httpx.HTTPError as exc:
+            return self._no_response(registration, started, FailureReason.TRANSPORT, exc)
+        if response.status_code != 200:
+            return self._no_response(
+                registration,
+                started,
+                FailureReason.SOURCE_ERROR,
+                RuntimeError(f"HTTP {response.status_code}"),
+            )
+        try:
+            descriptor = parse_descriptor(response.text, registration.wire_format)
+        except WireError as exc:
+            # What schema drift looks like from the caller's side before `§16.3` has a
+            # descriptor to diff (`common.result.FailureReason.PROTOCOL`).
+            return self._no_response(registration, started, FailureReason.PROTOCOL, exc)
+        now = datetime.now(UTC)
+        self.cache[source_id] = CachedDescriptor(descriptor=descriptor, fetched_at=now)
+        return Answered(
+            source_id=source_id,
+            retrieved_at=now,
+            latency_ms=(time.monotonic() - started) * 1000.0,
+            payload=descriptor,
+        )
+
+    def refresh(self) -> dict[str, SourceResult[SourceDescriptor]]:
+        """Fetch every registered source. One failing never stops the others."""
+        results: dict[str, SourceResult[SourceDescriptor]] = {}
+        for registration in self.registrations:
+            result = self.fetch_descriptor(registration.source_id)
+            if isinstance(result, NoResponse):
+                cached = self.cache.get(registration.source_id)
+                if cached is not None:
+                    cached.stale = True
+            results[registration.source_id] = result
+        return results
+
+    def descriptor_of(self, source_id: str) -> CachedDescriptor | None:
+        """The cached descriptor, or `None` — never a fabricated one."""
+        return self.cache.get(source_id)
+
+    def fetch_health(self, source_id: str) -> SourceResult[HealthResponse]:
+        """`/health` is JSON on every wrapper (`D-024`), so this needs no format branch."""
+        registration = self.registration(source_id)
+        started = time.monotonic()
+        try:
+            response = self._get(registration, "/health")
+        except httpx.TimeoutException as exc:
+            return self._no_response(registration, started, FailureReason.TIMEOUT, exc)
+        except httpx.HTTPError as exc:
+            return self._no_response(registration, started, FailureReason.TRANSPORT, exc)
+        if response.status_code != 200:
+            return self._no_response(
+                registration,
+                started,
+                FailureReason.SOURCE_ERROR,
+                RuntimeError(f"HTTP {response.status_code}"),
+            )
+        try:
+            health = HealthResponse.model_validate_json(response.text)
+        except ValueError as exc:
+            return self._no_response(registration, started, FailureReason.PROTOCOL, exc)
+        return Answered(
+            source_id=source_id,
+            retrieved_at=datetime.now(UTC),
+            latency_ms=(time.monotonic() - started) * 1000.0,
+            payload=health,
+        )
+
+    def health_view(self) -> dict[str, SourceResult[HealthResponse]]:
+        """One view for `bin/setu status` and the `§19.2` source strip."""
+        return {r.source_id: self.fetch_health(r.source_id) for r in self.registrations}
+
+    # ── internals ───────────────────────────────────────────────────────────────
+
+    def _get(self, registration: SourceRegistration, path: str) -> httpx.Response:
+        url = registration.url(path)
+        if self.client is not None:
+            return self.client.get(url, timeout=registration.budget_s)
+        return httpx.get(url, timeout=registration.budget_s)
+
+    def _no_response(
+        self,
+        registration: SourceRegistration,
+        started: float,
+        reason: FailureReason,
+        exc: BaseException,
+    ) -> NoResponse:
+        detail = f"{type(exc).__name__}: {exc}".split("\n")[0][:200]
+        if reason is FailureReason.TIMEOUT:
+            detail = f"budget {registration.budget_ms}ms expired — {detail}"
+        return NoResponse(
+            source_id=registration.source_id,
+            retrieved_at=datetime.now(UTC),
+            latency_ms=(time.monotonic() - started) * 1000.0,
+            reason=reason,
+            detail=detail,
+        )
+
+
+def format_sources(
+    catalog: SourceCatalog,
+    results: Mapping[str, SourceResult[HealthResponse]],
+) -> str:
+    """The catalog's own view of the five sources (`§19.2`'s source strip in text).
+
+    Deliberately not the same thing as `bin/setu status`, which reports on **processes**
+    — pid, port, up or down — and is the operator's view. This is the **mediator's** view:
+    what each source says it is, and whether it is answering the mediator. A source can be
+    a healthy process the mediator cannot parse (`PROTOCOL`), and only one of these two
+    views can say so.
+    """
+    lines = [
+        f"{'SOURCE':<11}{'WIRE':<6}{'OUTCOME':<14}{'ENGINE':<17}{'LATENCY':>9}  DETAIL",
+    ]
+    for registration in catalog.registrations:
+        result = results.get(registration.source_id)
+        wire = registration.wire_format.value
+        if result is None:
+            lines.append(f"{registration.source_id:<11}{wire:<6}{'not probed':<14}")
+            continue
+        latency = f"{result.latency_ms:.0f}ms"
+        match result:
+            case Answered(payload=health):
+                lines.append(
+                    f"{registration.source_id:<11}{wire:<6}{health.status.value:<14}"
+                    f"{health.engine.value:<17}{latency:>9}  {health.database}"
+                )
+            case AnsweredEmpty():
+                lines.append(
+                    f"{registration.source_id:<11}{wire:<6}{'ANSWERED_EMPTY':<14}"
+                    f"{'-':<17}{latency:>9}"
+                )
+            case NoResponse(reason=reason, detail=detail):
+                lines.append(
+                    f"{registration.source_id:<11}{wire:<6}{'NO_RESPONSE':<14}"
+                    f"{'-':<17}{latency:>9}  {reason.value}: {detail}"
+                )
+    answered, silent = answered_sources(results)
+    lines.append("")
+    lines.append(f"answered: {len(answered)}/{len(catalog.registrations)}")
+    if silent:
+        lines.append(
+            f"did NOT answer: {', '.join(silent)} — this is not the same as holding "
+            f"no record (§14.2), and any verdict needing one of these is "
+            f"INSUFFICIENT_EVIDENCE"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def answered_sources[PayloadT](
+    results: Mapping[str, SourceResult[PayloadT]],
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Split a result set into (answered, did not answer).
+
+    Returned as two lists rather than one filtered list, because `§15` requires the
+    response to name the sources that failed as well as the ones that answered, and
+    `§16.2` needs the missing ones named on screen. A caller that only kept the
+    successes could not do either.
+    """
+    answered: list[str] = []
+    silent: list[str] = []
+    for source_id, result in results.items():
+        if isinstance(result, Answered | AnsweredEmpty):
+            answered.append(source_id)
+        else:
+            silent.append(source_id)
+    return tuple(answered), tuple(silent)
+
+
+def unavailable_detail[PayloadT](
+    results: Iterable[SourceResult[PayloadT]],
+) -> dict[str, str]:
+    """Per-source reason for every source that did not answer (`§16.1`, `§16.2`).
+
+    "Unavailable" with no reason is the kind of non-answer that makes an operator
+    distrust the whole screen, so the reason travels with the failure.
+    """
+    return {
+        result.source_id: f"{result.reason.value}: {result.detail}"
+        for result in results
+        if isinstance(result, NoResponse)
+    }

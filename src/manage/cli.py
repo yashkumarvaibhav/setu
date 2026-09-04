@@ -59,6 +59,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="walk §5 rows H1..H13 against the live sources",
     )
     sub.add_parser(
+        "sources",
+        help="the mediator's own view of the five sources (§19.2), not the process view",
+    )
+    sub.add_parser(
         "diagrams",
         help="regenerate one ER diagram per source from its live schema (never one combined)",
     )
@@ -137,6 +141,15 @@ def main(argv: list[str] | None = None) -> int:
             from manage.coverage import format_heterogeneity
 
             sys.stdout.write(format_heterogeneity(root))
+            return 0
+        if args.command == "sources":
+            # The mediator's catalog, not manage/probe: this reports what each source
+            # says it is and whether it answers the MEDIATOR, where `status` reports on
+            # processes. A source can be a healthy process the mediator cannot parse.
+            from mediator.catalog import SourceCatalog, format_sources
+
+            catalog = SourceCatalog.from_app(root)
+            sys.stdout.write(format_sources(catalog, catalog.health_view()))
             return 0
         if args.command == "diagrams":
             from manage.diagrams import build
