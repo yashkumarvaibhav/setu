@@ -1,0 +1,157 @@
+"""The mediator process (`SETU-0025`). Match review first; federation later.
+
+`SETU-0019` left this port down on purpose: the five wrappers were the P02
+demo, and a mediator that only answered `/health` would have pretended the
+catalog was a service. This application is the first thing that belongs on
+`:7100` — the review API that turns matcher output into a versioned,
+human-gated correspondence set (`§8.3`, `C§4.11`).
+
+It holds no database credential (`D-009`). Correspondences arrive from
+`match/`; sources are reached, when they are, only through wrapper HTTP.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from match.review import queue_document, run_into_store
+from match.store import CorrespondenceStore, PairKey, load_store
+
+
+class ReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source_id: str = Field(min_length=1)
+    source_relation: str = Field(min_length=1)
+    source_attribute: str = Field(min_length=1)
+    global_relation: str = Field(min_length=1)
+    global_attribute: str = Field(min_length=1)
+    actor: str = "operator"
+    note: str | None = None
+    new_global_relation: str | None = None
+    new_global_attribute: str | None = None
+
+    def key(self) -> PairKey:
+        return (
+            self.source_id,
+            self.source_relation,
+            self.source_attribute,
+            self.global_relation,
+            self.global_attribute,
+        )
+
+
+def _json(payload: Any, status: int = 200) -> Response:
+    return Response(
+        content=json.dumps(payload, indent=2, ensure_ascii=True) + "\n",
+        media_type="application/json",
+        status_code=status,
+    )
+
+
+def create_app(
+    app_root: Path,
+    *,
+    store: CorrespondenceStore | None = None,
+    autorun: bool = True,
+) -> FastAPI:
+    held = store if store is not None else load_store(app_root)
+    app = FastAPI(
+        title="Setu mediator",
+        description="Match review API (`§8.3`, `§19.4`). No database credentials.",
+        version="1",
+    )
+    app.state.store = held
+    app.state.app_root = app_root
+    app.state.autorun = autorun
+
+    @app.get("/health")
+    def health() -> JSONResponse:
+        return JSONResponse({"status": "HEALTHY", "source_id": "mediator"})
+
+    @app.get("/")
+    def index() -> PlainTextResponse:
+        return PlainTextResponse(
+            "Setu mediator. Operations: /health /match/queue /match/run "
+            "/match/accept /match/reject /match/edit /match/accepted "
+            "/match/completeness /match/versions\n"
+        )
+
+    @app.get("/match/queue")
+    def queue() -> Response:
+        if app.state.autorun and not held.all():
+            run_into_store(app_root, held)
+        return _json(queue_document(held))
+
+    @app.post("/match/run")
+    def run() -> Response:
+        diff = run_into_store(app_root, held)
+        return _json({"diff": diff.to_dict(), "queue": queue_document(held)})
+
+    @app.post("/match/accept")
+    def accept(body: ReviewRequest) -> Response:
+        try:
+            item = held.accept(body.key(), body.actor)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return _json(item.to_dict())
+
+    @app.post("/match/reject")
+    def reject(body: ReviewRequest) -> Response:
+        try:
+            item = held.reject(body.key(), body.actor)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return _json(item.to_dict())
+
+    @app.post("/match/edit")
+    def edit(body: ReviewRequest) -> Response:
+        try:
+            item = held.edit(
+                body.key(),
+                body.actor,
+                global_relation=body.new_global_relation,
+                global_attribute=body.new_global_attribute,
+                note=body.note,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return _json(item.to_dict())
+
+    @app.get("/match/accepted")
+    def accepted() -> Response:
+        current = held.accepted_set()
+        return _json(current.to_dict())
+
+    @app.get("/match/completeness")
+    def completeness() -> Response:
+        return _json(held.completeness().to_dict())
+
+    @app.get("/match/versions")
+    def versions() -> Response:
+        return _json({"head": held.accepted_set().content_hash, "versions": list(held.versions())})
+
+    @app.get("/match/diff")
+    def diff() -> Response:
+        last = held.last_diff()
+        return _json({"diff": None if last is None else last.to_dict()})
+
+    @app.get("/halt")
+    def halt() -> None:
+        # Same contract as the P00 stub: the manager asks this before signalling.
+        os._exit(0)
+
+    return app

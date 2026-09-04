@@ -23,6 +23,7 @@ compose_file = "docker-compose.yml"
 port = 7100
 kind = "mediator"
 health_path = "/health"
+command = ["{python}", "-m", "mediator.serve", "--name", "mediator", "--port", "7100"]
 
 [services.anpr]
 port = 7101
