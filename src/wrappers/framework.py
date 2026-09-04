@@ -1,0 +1,221 @@
+"""The wrapper application, shared by all five sources (`SETU-0012`, `§4.7`, `D-003`).
+
+Every wrapper is this application over a different :class:`WrapperSource` and a different
+serializer. `SETU-0013`..`SETU-0017` supply the source; nothing after this task rewrites
+the HTTP layer, which is what makes "a wrapper can be rewritten, or its engine swapped,
+without the mediator changing" (`§4.7`) true of the wrappers too.
+
+Five operations, and the shape of each is fixed here:
+
+    GET /descriptor    what this source is       — feeds §8 matching and §16.3 drift
+    GET /profile       what this source holds    — feeds the instance signal in §8.3
+    GET /query         a bounded restriction     — §10.4, predicates and never SQL
+    GET /candidates    bounded identity lookup   — D-012, separate on purpose
+    GET /health        liveness and the store    — §4.7, §16
+
+Every response carries the source id, the schema version and the server timestamp
+(`§15`, `§16.3`), in headers for all three formats and in the body for the two that nest.
+
+**Errors are answers.** A rejected request gets a message naming what would have been
+accepted, in the caller's own wire format. A wrapper whose CSV client receives a JSON
+error has failed the one client that cannot parse JSON, and a wrapper that answers a
+malformed predicate with an empty result has told the mediator that the source holds
+nothing — which is `§14.2`'s confusion arriving through the error path (`D-007`).
+
+The status codes are chosen so the mediator can tell those apart without parsing prose:
+
+    400  the request was wrong          — the mediator asked badly; not evidence of anything
+    404  no such relation or source     — likewise
+    501  this source cannot do that     — NOT_SUPPORTED, D-012; not "no candidates"
+    503  the store is unreachable       — §16.1; the wrapper is up, the source is not
+
+None of those is ever a 200 with an empty body, because a 200 with an empty body is
+exactly what "this source holds no record" looks like.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import PlainTextResponse
+
+from common.model import ContractModel
+from common.query import CandidateRequest
+from common.vocabulary import WireFormat
+
+from .predicates import PredicateError, parse_query
+from .serialize import SERIALIZERS, Envelope, Serializer
+from .source import (
+    OperationNotSupported,
+    SourceUnavailable,
+    UnknownRelation,
+    WrapperSource,
+)
+
+HEADER_MATCHED_ROWS = "X-Setu-Matched-Rows"
+HEADER_TRUNCATED = "X-Setu-Truncated"
+HEADER_K_CAP = "X-Setu-K-Cap"
+
+CODE_BAD_REQUEST = "BAD_REQUEST"
+CODE_UNKNOWN_RELATION = "UNKNOWN_RELATION"
+CODE_NOT_SUPPORTED = "NOT_SUPPORTED"
+CODE_SOURCE_UNAVAILABLE = "SOURCE_UNAVAILABLE"
+
+
+def create_app(
+    source: WrapperSource,
+    wire_format: WireFormat,
+    *,
+    now: Callable[[], datetime] | None = None,
+) -> FastAPI:
+    """One source plus one wire format, as a FastAPI application."""
+    serializer = SERIALIZERS[wire_format]
+    clock = now if now is not None else (lambda: datetime.now(UTC))
+    app = FastAPI(
+        title=f"Setu wrapper — {source.source_id}",
+        description=(
+            f"§4.7 wrapper for the {source.source_id} source, speaking "
+            f"{wire_format.value}. Predicates only; no SQL surface (§10.4)."
+        ),
+        version="1",
+    )
+
+    def envelope() -> Envelope:
+        return Envelope(
+            source_id=source.source_id,
+            schema_version=source.descriptor().schema_version,
+            server_time=clock().isoformat(),
+        )
+
+    def ok(payload: ContractModel, extra: dict[str, str] | None = None) -> Response:
+        env = envelope()
+        return Response(
+            content=serializer.render(env, payload),
+            media_type=serializer.media_type,
+            headers={**env.headers(), **(extra or {})},
+        )
+
+    def fail(code: str, message: str, status: int) -> Response:
+        env = envelope()
+        return Response(
+            content=serializer.render_error(env, code, message),
+            media_type=serializer.media_type,
+            status_code=status,
+            headers=env.headers(),
+        )
+
+    @app.get("/descriptor")
+    def descriptor() -> Response:
+        return ok(source.descriptor())
+
+    @app.get("/profile")
+    def profile() -> Response:
+        try:
+            return ok(source.profile())
+        except SourceUnavailable as exc:
+            return fail(CODE_SOURCE_UNAVAILABLE, str(exc), 503)
+
+    @app.get("/query")
+    def query(request: Request) -> Response:
+        params = _multi_params(request)
+        try:
+            parsed = parse_query(source.descriptor(), params)
+        except PredicateError as exc:
+            return fail(CODE_BAD_REQUEST, str(exc), 400)
+        try:
+            answer = source.query(parsed)
+        except UnknownRelation as exc:
+            return fail(CODE_UNKNOWN_RELATION, str(exc), 404)
+        except SourceUnavailable as exc:
+            return fail(CODE_SOURCE_UNAVAILABLE, str(exc), 503)
+        # CSV bodies are rows and nothing else, so completeness travels in headers for
+        # every format rather than only for the two that can nest it (`§16.2`).
+        return ok(
+            answer,
+            {
+                HEADER_MATCHED_ROWS: str(answer.matched_row_count),
+                HEADER_TRUNCATED: "true" if answer.truncated else "false",
+            },
+        )
+
+    @app.get("/candidates")
+    def candidates(request: Request) -> Response:
+        params = _multi_params(request)
+        unexpected = sorted(set(params) - {"plate_length", "state_code"})
+        if unexpected:
+            return fail(
+                CODE_BAD_REQUEST,
+                f"unexpected parameter(s) {unexpected}. /candidates takes plate_length and "
+                f"state_code only — it is a bounded block, not a query surface (D-012). "
+                f"k is the wrapper's cap and is deliberately not a parameter.",
+                400,
+            )
+        try:
+            parsed = CandidateRequest(
+                plate_length=int(params.get("plate_length", ["-1"])[0]),
+                state_code=params.get("state_code", [""])[0],
+            )
+        except (ValueError, TypeError) as exc:
+            return fail(
+                CODE_BAD_REQUEST,
+                f"plate_length must be a positive integer and state_code two uppercase "
+                f"letters: {exc}",
+                400,
+            )
+        try:
+            answer = source.candidates(parsed)
+        except OperationNotSupported as exc:
+            # 501, not an empty 200. A source that cannot be asked has not told us there
+            # are no candidates (`§14.2`, `D-012`).
+            return fail(CODE_NOT_SUPPORTED, str(exc), 501)
+        except SourceUnavailable as exc:
+            return fail(CODE_SOURCE_UNAVAILABLE, str(exc), 503)
+        return ok(
+            answer,
+            {
+                HEADER_K_CAP: str(answer.k_cap),
+                HEADER_TRUNCATED: "true" if answer.truncated else "false",
+            },
+        )
+
+    @app.get("/health")
+    def health() -> Response:
+        return ok(source.health())
+
+    @app.get("/")
+    def index() -> PlainTextResponse:
+        return PlainTextResponse(
+            f"{source.source_id} wrapper ({wire_format.value}). "
+            "Operations: /descriptor /profile /query /candidates /health\n"
+        )
+
+    return app
+
+
+def _multi_params(request: Request) -> dict[str, list[str]]:
+    """Every value for every key.
+
+    ``request.query_params`` is a mapping that keeps only the last value for a repeated
+    key. Reading it that way would make ``?fuel=PETROL&fuel=DIESEL`` silently mean
+    ``fuel=DIESEL`` — a restriction the caller did not ask for, returning rows that look
+    right. The parser rejects repeats; it can only do that if it can see them.
+    """
+    params: dict[str, list[str]] = {}
+    for key, value in request.query_params.multi_items():
+        params.setdefault(key, []).append(value)
+    return params
+
+
+__all__ = [
+    "CODE_BAD_REQUEST",
+    "CODE_NOT_SUPPORTED",
+    "CODE_SOURCE_UNAVAILABLE",
+    "CODE_UNKNOWN_RELATION",
+    "HEADER_K_CAP",
+    "HEADER_MATCHED_ROWS",
+    "HEADER_TRUNCATED",
+    "Serializer",
+    "create_app",
+]
