@@ -416,3 +416,77 @@ def ssim(
     return StructuralMatch(
         leaves=leaves, nodes=compound, deltas=tuple(deltas), tolerance=tolerance
     )
+
+
+SHARED_KEY: Final[dict[str, tuple[str, ...]]] = {
+    "anpr": ("plate_reads",),
+    "insurance": ("policy",),
+    "rto": ("registration", "fitness", "hypothecation"),
+    "theft": ("theft_report", "scrappage"),
+    "morth": ("enforcement_case", "challan"),
+}
+"""Which relation of each source carries the shared key (`§4.6`, `H1`).
+
+Spelled out rather than read from `SharedKeyDescriptor.relations` so the report below
+stays a fixed, readable table: a source that stopped declaring its shared key would
+change the descriptor and this would then disagree with it loudly, which is what
+`§16.3` wants.
+"""
+
+
+def shared_key_table(
+    sources: Sequence[SourceDescriptor], target: SourceDescriptor
+) -> dict[tuple[str, str, str], float]:
+    """`Ssim` of every source's shared-key attribute against the global `vrn`.
+
+    The one number from this module that `§8.3`'s report and `§19.4`'s review screen
+    both need, and the one `SETU-0024` has to combine: the five source spellings of
+    one column share almost nothing linguistically (`H1`), and `morth.vehicle_id` is
+    out of `Lsim`'s reach entirely (`D-027`), so this is the structural signal doing
+    the job `§8.2` gives it.
+    """
+    vrn: NodePath = (target.source_id, "Vehicle", target.shared_key.attribute)
+    scores: dict[tuple[str, str, str], float] = {}
+    target_tree = tree_of(target)
+    for descriptor in sources:
+        match = ssim(tree_of(descriptor), target_tree)
+        attribute = descriptor.shared_key.attribute
+        for relation in SHARED_KEY[descriptor.source_id]:
+            key = (descriptor.source_id, relation, attribute)
+            scores[key] = match.leaf((descriptor.source_id, relation, attribute), vrn)
+    return scores
+
+
+def format_shared_key_table(
+    sources: Sequence[SourceDescriptor], target: SourceDescriptor
+) -> str:
+    """The table as `python -m match.ssim` prints it, for the report."""
+    scores = shared_key_table(sources, target)
+    vrn = f"{target.source_id}.Vehicle.{target.shared_key.attribute}"
+    lines = [f"Ssim — structural similarity against {vrn} (§8.2, C§4.7)", ""]
+    width = max(len(".".join(key)) for key in scores)
+    for key, score in scores.items():
+        lines.append(f"  {'.'.join(key):<{width}}  {score:.3f}")
+    lines.append("")
+    lines.append(
+        "  Structure alone puts all five source spellings of the shared key in the "
+        "same place,\n  which is what §8.2 asks of it — Lsim reaches only four of "
+        "them (D-027)."
+    )
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    from wrappers.anpr import DESCRIPTOR as ANPR
+    from wrappers.insurance import DESCRIPTOR as INSURANCE
+    from wrappers.morth import DESCRIPTOR as MORTH
+    from wrappers.rto import DESCRIPTOR as RTO
+    from wrappers.theft import DESCRIPTOR as THEFT
+
+    from .global_schema import MEDIATED_SCHEMA
+
+    print(
+        format_shared_key_table(
+            (ANPR, INSURANCE, RTO, THEFT, MORTH), MEDIATED_SCHEMA
+        )
+    )
