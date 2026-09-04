@@ -75,6 +75,23 @@ def test_a_query_response_round_trips(wire_format: WireFormat) -> None:
     assert parsed.rows[0]["policy_no"] == "P1"
 
 
+@pytest.mark.parametrize("wire_format", ALL_FORMATS)
+def test_an_empty_query_response_round_trips(wire_format: WireFormat) -> None:
+    """`<rows />` is answered-empty, not PROTOCOL (`§14.2`)."""
+    response = QueryResponse(
+        relation="policy",
+        rows=(),
+        matched_row_count=0,
+        truncated=False,
+    )
+    text = SERIALIZERS[wire_format].render(ENVELOPE, response)
+    parsed = parse_query(text, wire_format, relation="policy")
+    assert parsed.relation == "policy"
+    assert parsed.rows == ()
+    assert parsed.matched_row_count == 0
+    assert parsed.truncated is False
+
+
 def test_csv_values_stay_strings_and_are_not_guessed_at() -> None:
     """`H9` — `§11.4` coerces against the descriptor, not against what the wire looked like."""
     response = QueryResponse(

@@ -100,11 +100,37 @@ def parse_query(text: str, wire_format: WireFormat, relation: str) -> QueryRespo
             truncated=False,
         )
     try:
-        return QueryResponse.model_validate(payload_of(text, wire_format))
+        payload = payload_of(text, wire_format)
+        if isinstance(payload, dict):
+            payload = _query_payload(payload)
+        return QueryResponse.model_validate(payload)
     except WireError:
         raise
     except Exception as exc:
         raise WireError(f"query response did not validate: {exc}".split("\n")[0]) from exc
+
+
+def _query_payload(raw: dict[str, Any]) -> dict[str, Any]:
+    """XML encodes an empty list as `<rows />`, which `_from_xml` reads as `""`.
+
+    That is not a failed parse and it is not a missing payload. Treating it as
+    PROTOCOL would turn insurance answering 'no policy' into silence (`§14.2`).
+    """
+    rows = raw.get("rows")
+    if rows == "" or rows is None:
+        rows = []
+    elif not isinstance(rows, list):
+        raise WireError("query rows are not a list")
+    truncated = raw.get("truncated", False)
+    if isinstance(truncated, str):
+        truncated = truncated.strip().lower() == TRUE
+    count = raw.get("matched_row_count", len(rows))
+    if isinstance(count, str):
+        try:
+            count = int(count)
+        except ValueError as exc:
+            raise WireError(f"matched_row_count is not an integer: {count!r}") from exc
+    return {**raw, "rows": rows, "truncated": truncated, "matched_row_count": count}
 
 
 def parse_candidates(
