@@ -25,6 +25,7 @@ from common.envelope import (
 )
 from common.verdict import (
     LAPSED_POL_STATUS,
+    REQUIRED_SOURCE_MATRIX,
     RESOLVED_ADVERSE,
     OutageEffect,
     VehicleVerdict,
@@ -138,6 +139,9 @@ def format_verdict(document: VerdictDocument) -> str:
         )
     if document.action_blocked:
         lines.append("  action blocked — morth did not answer (§14.4, §17)")
+    if document.partial:
+        names = ", ".join(document.failed_sources) or "a source"
+        lines.append(f"  PARTIAL — no response from {names} (§16.2)")
     if document.verdict is VehicleVerdict.INSUFFICIENT_EVIDENCE:
         lines.append(f"  reason: {document.reason}")
         lines.append(f"  resolve: {document.resolution_hint}")
@@ -299,16 +303,26 @@ def _identity_confidence(outcome: str) -> float:
     return 0.0
 
 
-def _completeness(envelope: ResponseEnvelope) -> float:
-    """Fraction of *asked* sources that answered. Pruned/blocked are not asked.
+def completeness_of(envelope: ResponseEnvelope) -> float:
+    """Fraction of *asked* sources in the `§14.4` matrix that answered.
 
-    Anpr silence therefore lowers this number without changing the verdict
-    (`§14.4`). A pruned source never depresses it (`D-014`).
+    Pruned and blocked sources are not asked: Q3 may omit `insurance` and still
+    return completeness 1.0. Anpr silence lowers this number without changing
+    the verdict. A source that did not answer is never scored as empty.
     """
-    called = envelope.sources_called
-    if not called:
+    asked = tuple(
+        source_id
+        for source_id in envelope.sources_called
+        if source_id in REQUIRED_SOURCE_MATRIX
+    )
+    if not asked:
         return 1.0
-    return len(envelope.sources_answered) / len(called)
+    answered = frozenset(envelope.sources_answered)
+    return sum(1 for source_id in asked if source_id in answered) / len(asked)
+
+
+def _completeness(envelope: ResponseEnvelope) -> float:
+    return completeness_of(envelope)
 
 
 def _document(
@@ -325,6 +339,7 @@ def _document(
     partially_reconstructed: bool,
 ) -> VerdictDocument:
     confidence = min(identity_confidence, completeness)
+    failed_sources = tuple(item.source_id for item in response.response.sources_failed)
     return VerdictDocument(
         vrn=response.vrn,
         asof=response.response.asof,
@@ -339,5 +354,7 @@ def _document(
         partially_reconstructed=partially_reconstructed,
         action_blocked=action_blocked,
         missing_required=missing_required,
+        failed_sources=failed_sources,
+        partial=bool(failed_sources),
     )
 

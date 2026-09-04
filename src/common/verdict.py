@@ -86,6 +86,10 @@ class VerdictDocument(ContractModel):
     partially_reconstructed: bool = False
     action_blocked: bool = False
     missing_required: tuple[str, ...] = ()
+    failed_sources: tuple[str, ...] = ()
+    """Every source that was asked and did not answer — including anpr and morth."""
+    partial: bool = False
+    """`§16.2`: at least one asked source did not answer. Not a pruned source."""
 
     @model_validator(mode="after")
     def _ie_carries_why(self) -> VerdictDocument:
@@ -98,4 +102,6 @@ class VerdictDocument(ContractModel):
             )
         if self.verdict is VehicleVerdict.EXPIRED and self.days_since_lapse is None:
             raise ValueError("EXPIRED carries days-since-lapse (§14.1)")
+        if self.partial and not self.failed_sources:
+            raise ValueError("PARTIAL names the sources that did not answer (§16.2)")
         return self

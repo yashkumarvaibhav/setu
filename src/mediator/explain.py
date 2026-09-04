@@ -3,6 +3,7 @@
 Owner check (`SETU-0033`): `uv run python -m src.mediator.explain --vrn ZZ0AAA0010 --json`
 prints two policies and a contested cover field. `--query Q3 --plan-only` still
 shows the prune (`SETU-0030`). `--verdict` prints the `§14` standing (`SETU-0035`).
+`--verdict` after a stopped source prints PARTIAL and names the source (`SETU-0036`).
 """
 
 from __future__ import annotations
@@ -19,15 +20,16 @@ if str(_SRC) not in sys.path:
 
 from common.descriptor import SourceDescriptor  # noqa: E402
 from common.query import EqualityPredicate, MembershipPredicate, RangePredicate  # noqa: E402
-from common.result import SourceResult  # noqa: E402
 from mediator.catalog import SourceCatalog  # noqa: E402
-from mediator.execute import SourceState, format_executed_plan, run_execute  # noqa: E402
-from mediator.fuse import FusionInput, format_fusion_json, fuse  # noqa: E402
-from mediator.normalize import NormalizedRows, canon_vrn, normalize_result  # noqa: E402
+from mediator.drift import SchemaDriftError  # noqa: E402
+from mediator.evaluate import evaluate_query  # noqa: E402
+from mediator.execute import format_executed_plan, run_execute  # noqa: E402
+from mediator.fuse import format_fusion_json  # noqa: E402
 from mediator.plan import compile_plan, format_query_plan  # noqa: E402
 from mediator.query import DEMONSTRABLE, GlobalQuery  # noqa: E402
 from mediator.reformulate import UnfoldResult, q1_for_vrn, reformulate  # noqa: E402
-from mediator.verdict import decide_from_fusion, format_verdict  # noqa: E402
+from mediator.session import open_session  # noqa: E402
+from mediator.verdict import format_verdict  # noqa: E402
 
 
 def load_wrapper_descriptors() -> dict[str, SourceDescriptor]:
@@ -125,27 +127,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.json or args.verdict:
         if args.vrn is None:
             raise SystemExit("--json/--verdict requires --vrn")
-        executed = run_execute(plan, catalog, descriptors)
-        results: dict[tuple[str, str], SourceResult[NormalizedRows]] = {}
-        for key, result in executed.results.items():
-            source_id, _relation = key
-            results[key] = normalize_result(result, descriptors[source_id])
-        fusion = FusionInput(
-            vrn=canon_vrn(args.vrn),
-            asof=query.asof,
-            results=results,
-            descriptors=descriptors,
-        )
+        try:
+            open_session(catalog, descriptors)
+        except SchemaDriftError as exc:
+            sys.stderr.write(str(exc))
+            return 2
+        evaluation = evaluate_query(query, catalog, descriptors)
         if args.json:
-            sys.stdout.write(format_fusion_json(fuse(fusion)))
+            if evaluation.fused is None:
+                raise SystemExit("fused record was not assembled")
+            sys.stdout.write(format_fusion_json(evaluation.fused))
         if args.verdict:
-            pruned = {
-                item.source_id: item.reason
-                for item in executed.sources
-                if item.state is SourceState.PRUNED
-            }
-            document = decide_from_fusion(fusion, pruned=pruned or None)
-            sys.stdout.write(format_verdict(document))
+            if evaluation.verdict is None:
+                raise SystemExit("no verdict — query did not name a plate")
+            sys.stdout.write(format_verdict(evaluation.verdict))
         return 0
     sys.stdout.write(format_unfolding(unfold))
     sys.stdout.write("\n")

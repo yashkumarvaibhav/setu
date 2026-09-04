@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from common.descriptor import RelationDescriptor, SourceDescriptor
+from mapping.rules import GlobalView
 
 
 class ChangeKind(StrEnum):
@@ -239,6 +240,78 @@ def broken_rules(
             if change.attribute == rule.attribute:
                 broken.append(BrokenRule(rule=rule, change=change))
     return broken
+
+
+@dataclass(frozen=True)
+class DriftInspection:
+    """One source's descriptor diff plus the GAV rules the diff broke."""
+
+    changes: tuple[SchemaChange, ...]
+    broken: tuple[BrokenRule, ...]
+
+    @property
+    def loud(self) -> bool:
+        return bool(self.broken)
+
+    def raise_if_broken(self) -> None:
+        if self.loud:
+            raise SchemaDriftError(self)
+
+
+class SchemaDriftError(RuntimeError):
+    """A renamed or dropped attribute broke mapping rules. Not a warning (`§16.3`)."""
+
+    def __init__(self, inspection: DriftInspection) -> None:
+        self.inspection = inspection
+        self.broken_ids = tuple(item.rule.rule_id for item in inspection.broken)
+        super().__init__(report(inspection.changes, inspection.broken))
+
+
+def inspect_source(
+    before: SourceDescriptor,
+    after: SourceDescriptor,
+    rules: Iterable[MappingRule],
+) -> DriftInspection:
+    """Diff two descriptors of one source and name the mapping rules that broke."""
+    source_rules = [rule for rule in rules if rule.source_id == after.source_id]
+    changes = tuple(diff(before, after))
+    broken = tuple(broken_rules(changes, source_rules))
+    return DriftInspection(changes, broken)
+
+
+def rules_from_views(views: Sequence[GlobalView] | None = None) -> tuple[MappingRule, ...]:
+    """The real GAV rules, as the four-field shape drift detection reads.
+
+    `SETU-0018` took a stand-in list because no mapping rules existed yet.
+    `SETU-0019` could only name a dropped column. This is the assertion those
+    tasks deferred: a renamed attribute names `MR-011`, not just `pol_status`.
+    """
+    if views is None:
+        from mapping.views import GAV_VIEWS
+
+        views = GAV_VIEWS
+    out: list[MappingRule] = []
+    seen: set[tuple[str, str, str, str]] = set()
+    for view in views:
+        for rule in view.rules:
+            source = rule.source
+            relation = rule.source_relation
+            if source is None or relation is None:
+                continue
+            attribute = rule.source_attribute or ""
+            key = (rule.rule_id, source, relation, attribute)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(
+                MappingRule(
+                    rule_id=rule.rule_id,
+                    source_id=source,
+                    relation=relation,
+                    attribute=attribute,
+                )
+            )
+    return tuple(out)
 
 
 def report(changes: Sequence[SchemaChange], broken: Sequence[BrokenRule]) -> str:
