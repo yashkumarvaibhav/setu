@@ -605,3 +605,36 @@ def test_isim_reads_only_profiles() -> None:
         "mediator",
     )
     assert not [name for name in imported if any(bad in name for bad in forbidden)], imported
+
+
+def test_a_date_distribution_is_not_computable_from_a_profile() -> None:
+    """`SETU-0023` step 4 asks for dates too. It cannot be done here, and this is why.
+
+    `§4` stores dates four ways (`H3`), three of them as text. A profile carries
+    lexicographic bounds, and on `DD-MM-YYYY` lexicographic order sorts by day of
+    month — so `insurance.policy.start_dt` reports a `min_value` that is
+    chronologically **later** than its `max_value`. That is not a range, and no
+    distribution can be built from it.
+
+    Making it one needs the declared `date_format`, which is descriptor evidence, and
+    `Isim` reads profiles only. Inferring the format from the values instead is what
+    `§11.2` explicitly forbids: `03-09-2026` and `09-03-2026` are both valid and mean
+    different days. So the comparable date distribution belongs **after** `§11`
+    normalization (`SETU-0031`), not inside the instance matcher.
+
+    What the character profile does see is that all four formats are ten characters
+    with one separator every few characters — which is correct: they are the same
+    *kind* of value, differently spelled, and that is `H3` rather than a mismatch.
+    """
+    start = _profile(("insurance", "policy", "start_dt"))
+    reported = _profile(("theft", "theft_report", "reported_on"))
+
+    # The bound that proves the point: min is chronologically after max.
+    assert str(start.min_value) == "06-05-2026"
+    assert str(start.max_value) == "30-07-2025"
+    assert range_similarity(start, reported) is None
+    assert isim(start, reported).distribution is None
+
+    # And the two spellings are the same kind of value to the character profile.
+    assert sorted(start.length_histogram) == sorted(reported.length_histogram) == [10]
+    assert character_profile(start, reported) > 0.9
