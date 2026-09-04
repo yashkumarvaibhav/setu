@@ -40,10 +40,21 @@ def _anpr(app_root: Path) -> WrapperSource:
     return AnprSource(app_root)
 
 
+def _rto(app_root: Path) -> WrapperSource:
+    from .rto import RtoSource
+
+    return RtoSource(app_root)
+
+
 BUILDERS: dict[str, tuple[Callable[[Path], WrapperSource], WireFormat, int]] = {
     "anpr": (_anpr, WireFormat.JSON, 7101),
+    "rto": (_rto, WireFormat.JSON, 7103),
 }
-"""source id → (constructor, wire format, port). `SETU-0014`..`0017` add four rows."""
+"""source id → (constructor, wire format, port). `SETU-0014`, `0016` and `0017` add three.
+
+Each entry imports its wrapper inside the function, so listing the registry does not
+import five modules and open nothing — and so one source failing to import cannot stop
+another from serving."""
 
 
 def build(source_id: str, app_root: Path) -> FastAPI:

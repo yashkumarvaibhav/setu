@@ -48,6 +48,7 @@ wire = "JSON"
 engine = "POSTGRESQL"
 budget_ms = 2000
 health_path = "/health"
+command = ["{python}", "-m", "wrappers.serve", "rto", "--port", "7103"]
 
 [services.theft]
 port = 7104

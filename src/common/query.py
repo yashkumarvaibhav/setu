@@ -181,8 +181,24 @@ class CandidateRequest(ContractModel):
     """
 
     plate_length: int = Field(ge=1, le=32)
+    """Length of the **canonical** form (`canon_vrn`, `D-005`), not of the caller's or the
+    source's spelling (`D-025`).
+
+    The damaged read is spaced (13 characters), `rto` stores hyphenated (13) and the
+    canonical form is compact (10). Undefined, this integer means three things, and
+    `§12.1` step 2 then measures edit distance between a spaced string and a hyphenated
+    one, where every separator counts as an edit. Each wrapper converts to its own
+    spelling; its descriptor declares that spelling, so it can.
+    """
+
     state_code: str = Field(pattern=r"^[A-Z]{2}$")
-    """The leading state code, e.g. the two letters an Indian registration mark opens with."""
+    """The leading state code, e.g. the two letters an Indian registration mark opens with.
+
+    Note that this block is not selective against this project's corpus: `§6.4` draws every
+    plate from one reserved state, so (length, state) selects nearly the whole registry
+    (`D-025`). A caller must not read `truncated=false` as evidence that the block narrowed
+    anything.
+    """
 
 
 class CandidateResponse(ContractModel):
