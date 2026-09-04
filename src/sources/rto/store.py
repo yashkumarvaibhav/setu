@@ -7,8 +7,11 @@ from typing import Any, Literal
 
 import psycopg
 from psycopg import sql
+from psycopg.rows import dict_row
 
 from sources.settings import Settings, sql_ident
+
+from .schema import apply_schema
 
 Outcome = Literal["created", "already_present"]
 
@@ -27,6 +30,19 @@ def _app_conninfo(settings: Settings) -> str:
         f"user={settings.rto_user} password={settings.rto_password} "
         f"dbname={settings.rto_database} connect_timeout=5"
     )
+
+
+def connect(settings: Settings, *, timeout_s: float = 15.0) -> Any:
+    """Open this source as the rto role. Never opens insurance, anpr, theft or morth."""
+    deadline = time.monotonic() + timeout_s
+    last: BaseException | None = None
+    while time.monotonic() < deadline:
+        try:
+            return psycopg.connect(_app_conninfo(settings), row_factory=dict_row)
+        except psycopg.OperationalError as exc:
+            last = exc
+            time.sleep(0.3)
+    raise RuntimeError(f"rto: application role cannot log in: {last}") from last
 
 
 def _connect_admin(settings: Settings, *, timeout_s: float = 30.0) -> Any:
@@ -88,6 +104,12 @@ def ensure(settings: Settings) -> Outcome:
                 )
             )
     _verify_app_login(settings)
+    app = connect(settings)
+    try:
+        apply_schema(app)
+        app.commit()
+    finally:
+        app.close()
     if had_role and had_db:
         return "already_present"
     return "created"
