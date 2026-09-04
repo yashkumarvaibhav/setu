@@ -52,6 +52,17 @@ REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
 
 REPORTED_BY_KEYS: tuple[str, ...] = ("first_name", "last_name")
 
+# The JSON type each field actually holds, declared next to the checks in `validate`
+# that enforce it. `bin/setu diagrams` reads this rather than guessing "string" for
+# everything, which had drawn `amount_inr` and `paid` as text.
+FIELD_TYPE: dict[str, str] = {
+    "amount_inr": "number",
+    "paid": "boolean",
+    "reported_by": "object",
+    "evidence_bundle": "object",
+}
+DEFAULT_FIELD_TYPE: Final[str] = "string"
+
 CATEGORY: frozenset[str] = frozenset(
     {"UNINSURED", "STOLEN", "SCRAPPED_ON_ROAD", "DOCUMENT_SUSPICION"}
 )

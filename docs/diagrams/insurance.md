@@ -1,0 +1,35 @@
+# `insurance` — mariadb
+
+Shared key: **`insurance.vehicle_regn`**, stored compact (`§4.6`).
+
+This is one of **five separate diagrams**. There is deliberately no combined
+one: referential integrity holds inside a source and is violated across them
+(`§6.3`), so a cross-source edge would draw a constraint that does not exist.
+
+```mermaid
+erDiagram
+    policy ||--o{ claim : "policy_no"
+    insurer ||--o{ policy : "insurer_code"
+    claim {
+        varchar claim_id PK
+        varchar policy_no FK
+        varchar claim_dt
+        decimal claim_amount_inr
+        varchar claim_status
+    }
+    insurer {
+        varchar insurer_code PK
+        varchar insurer_name
+        varchar irdai_licence
+    }
+    policy {
+        varchar policy_no PK
+        varchar vehicle_regn
+        varchar insurer_code FK
+        enum cover_type
+        varchar start_dt
+        varchar end_dt
+        decimal premium_inr
+        varchar pol_status
+    }
+```

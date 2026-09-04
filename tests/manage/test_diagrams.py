@@ -1,0 +1,151 @@
+"""`bin/setu diagrams` — five diagrams, never one (`SETU-0011`, `§4`, `§6.3`).
+
+The assertion that carries this task is the negative one: **no diagram may name a
+relation belonging to another source.** A combined ER drawing would put an edge
+between `rto.registration` and `insurance.policy`, and that constraint does not
+exist — integrity holds inside a source and is violated across them (`§6.3`). That
+is the misconception the assignment is testing, so it is pinned in a test rather
+than left to whoever reviews the next diagram change.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from manage.diagrams import DIAGRAM_RELATIVE, build, render
+from manage.inspect import KEY_ATTRIBUTE, SOURCE_ORDER
+from sources.anpr.load import load_app as load_anpr
+from sources.insurance.load import load_app as load_insurance
+from sources.morth.load import load_app as load_morth
+from sources.provision import provision
+from sources.rto.load import load_app as load_rto
+from sources.settings import load_settings
+from sources.theft.load import load_app as load_theft
+
+APP_ROOT = Path(__file__).resolve().parents[2]
+
+# Each source's own relations, and therefore every relation name that must NOT
+# appear on any other source's diagram.
+RELATIONS: dict[str, frozenset[str]] = {
+    "anpr": frozenset({"plate_reads", "cameras", "observed_vehicle"}),
+    "insurance": frozenset({"policy", "insurer", "claim"}),
+    "rto": frozenset({"registration", "owner", "fitness", "hypothecation"}),
+    "theft": frozenset({"theft_report", "scrappage"}),
+    "morth": frozenset({"enforcement_case", "challan"}),
+}
+WORD = re.compile(r"[a-z_]+")
+
+
+@pytest.fixture(scope="module")
+def seeded() -> Any:
+    provision(APP_ROOT)
+    for load_one in (load_anpr, load_insurance, load_rto, load_theft, load_morth):
+        load_one(APP_ROOT)
+    return load_settings(APP_ROOT)
+
+
+@pytest.fixture(scope="module")
+def written(seeded: Any) -> list[Path]:
+    return build(APP_ROOT, seeded)
+
+
+def _mermaid_body(text: str) -> str:
+    inside = text.split("```mermaid", 1)[1]
+    return inside.split("```", 1)[0]
+
+
+def test_there_are_five_diagrams_one_per_source(written: list[Path]) -> None:
+    assert len(written) == len(SOURCE_ORDER)
+    names = {path.stem for path in written}
+    assert names == set(SOURCE_ORDER)
+    for path in written:
+        assert path.is_file()
+        assert path.parent == APP_ROOT / DIAGRAM_RELATIVE
+
+
+def test_no_diagram_names_another_source_s_relation(written: list[Path]) -> None:
+    """The whole point. One combined diagram would fail this on every line."""
+    for path in written:
+        source = path.stem
+        foreign = set().union(*(RELATIONS[s] for s in SOURCE_ORDER if s != source))
+        # `registration` is a substring of nothing here, but check whole words anyway
+        # so a column named `registration_mark` never trips the assertion.
+        words = set(WORD.findall(_mermaid_body(path.read_text(encoding="utf-8"))))
+        intruders = words & foreign
+        assert not intruders, f"{path.name} names {sorted(intruders)} from another source"
+
+
+def test_the_committed_diagrams_on_disk_are_also_clean() -> None:
+    """Read the files as they are, without regenerating them first.
+
+    The test above regenerates and so only proves the GENERATOR is honest. A diagram
+    is a committed artifact an examiner opens, and it can be hand-edited after
+    generation — which is exactly how a tempting combined diagram would arrive. This
+    reads what is actually in the repository.
+    """
+    directory = APP_ROOT / DIAGRAM_RELATIVE
+    assert directory.is_dir(), "run: bin/setu diagrams"
+    on_disk = sorted(directory.glob("*.md"))
+    assert {path.stem for path in on_disk} == set(SOURCE_ORDER)
+    for path in on_disk:
+        foreign = set().union(*(RELATIONS[s] for s in SOURCE_ORDER if s != path.stem))
+        words = set(WORD.findall(_mermaid_body(path.read_text(encoding="utf-8"))))
+        intruders = words & foreign
+        assert not intruders, (
+            f"{path.name} names {sorted(intruders)} from another source — "
+            "no diagram draws a cross-source relationship (§6.3)"
+        )
+
+
+def test_each_diagram_declares_its_own_relations(written: list[Path]) -> None:
+    for path in written:
+        words = set(WORD.findall(_mermaid_body(path.read_text(encoding="utf-8"))))
+        assert RELATIONS[path.stem] <= words, path.name
+
+
+def test_each_diagram_names_its_own_spelling_of_the_shared_key(written: list[Path]) -> None:
+    """`§4.6` appears as an annotation, never as a relationship line."""
+    for path in written:
+        text = path.read_text(encoding="utf-8")
+        assert KEY_ATTRIBUTE[path.stem] in text
+        assert "§4.6" in text
+        # A relationship arrow to another source is the shape that must never appear.
+        for line in _mermaid_body(text).splitlines():
+            if "||--" in line or "}o--" in line:
+                for other in SOURCE_ORDER:
+                    if other != path.stem:
+                        assert other not in line, f"{path.name}: {line.strip()}"
+
+
+def test_morth_draws_no_relationship_lines(written: list[Path]) -> None:
+    """A document store has containment, not referential integrity."""
+    morth = next(path for path in written if path.stem == "morth")
+    body = _mermaid_body(morth.read_text(encoding="utf-8"))
+    assert "||--" not in body
+    assert "reported_by" in body
+    assert "EMBEDDED" in morth.read_text(encoding="utf-8")
+
+
+def test_diagrams_come_from_the_live_schema_not_a_hand_written_copy(seeded: Any) -> None:
+    """`registered_on` is a DATE only because the database says so (`H3`)."""
+    from manage.diagrams import _MODEL
+
+    model = _MODEL["rto"](APP_ROOT, seeded)
+    registration = next(r for r in model.relations if r.name == "registration")
+    registered_on = next(c for c in registration.columns if c.name == "registered_on")
+    assert registered_on.type_name == "date"
+    mark = next(c for c in registration.columns if c.name == "registration_mark")
+    assert mark.key == "PK"
+    text = render(model)
+    assert "date registered_on" in text
+
+
+def test_every_diagram_says_why_there_is_no_combined_one(written: list[Path]) -> None:
+    for path in written:
+        text = path.read_text(encoding="utf-8")
+        assert "five separate diagrams" in text
+        assert "§6.3" in text

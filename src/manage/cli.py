@@ -58,6 +58,10 @@ def build_parser() -> argparse.ArgumentParser:
         "heterogeneity",
         help="walk §5 rows H1..H13 against the live sources",
     )
+    sub.add_parser(
+        "diagrams",
+        help="regenerate one ER diagram per source from its live schema (never one combined)",
+    )
     provision = sub.add_parser("provision", help="create the five isolated stores (SETU-0004)")
     provision.add_argument(
         "--reset",
@@ -133,6 +137,12 @@ def main(argv: list[str] | None = None) -> int:
             from manage.coverage import format_heterogeneity
 
             sys.stdout.write(format_heterogeneity(root))
+            return 0
+        if args.command == "diagrams":
+            from manage.diagrams import build
+
+            for path in build(root):
+                sys.stdout.write(f"wrote {path.relative_to(root)}\n")
             return 0
         if args.command == "provision":
             from sources.provision import (
