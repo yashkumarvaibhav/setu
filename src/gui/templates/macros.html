@@ -1,0 +1,128 @@
+{# Shared component vocabulary. Built from brand-kit/patterns.md.
+   Empty and unavailable are separate macros on purpose (`§14.2`). #}
+
+{% macro icon_check() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.7 9.5 3.3"/></svg>
+{%- endmacro %}
+
+{% macro icon_empty() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="6" cy="6" r="3.5"/></svg>
+{%- endmacro %}
+
+{% macro icon_pruned() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 6h6"/><path d="M6 3v6"/></svg>
+{%- endmacro %}
+
+{% macro icon_silent() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 3l6 6M9 3l-6 6"/></svg>
+{%- endmacro %}
+
+{% macro icon_clock() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="6" cy="6" r="4"/><path d="M6 3.8v2.4l1.6 1"/></svg>
+{%- endmacro %}
+
+{% macro icon_slash() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="6" cy="6" r="4"/><path d="M3.2 8.8 8.8 3.2"/></svg>
+{%- endmacro %}
+
+{% macro icon_shield() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M6 1.5 9.5 3v3.2c0 2.2-1.6 3.8-3.5 4.3C4.1 9.99 2.5 8.4 2.5 6.2V3L6 1.5z"/></svg>
+{%- endmacro %}
+
+{% macro icon_alert() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 2.2 10.4 10H1.6L6 2.2z"/><path d="M6 5.2v2.2M6 8.8v.2"/></svg>
+{%- endmacro %}
+
+{% macro icon_info() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="6" cy="6" r="4"/><path d="M6 5.4v2.8M6 3.8v.2"/></svg>
+{%- endmacro %}
+
+{% macro icon_warn() -%}
+<svg class="state-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.2 17.4 16H2.6L10 3.2z"/><path d="M10 8v4.2M10 14.2v.3"/></svg>
+{%- endmacro %}
+
+{% macro status_chip(status, label) -%}
+<span class="chip chip--status" data-status="{{ status }}">
+  {%- if status == "insured" -%}{{ icon_shield() }}
+  {%- elif status == "expired" -%}{{ icon_clock() }}
+  {%- elif status == "not-covered" -%}{{ icon_slash() }}
+  {%- elif status == "uninsured" -%}{{ icon_alert() }}
+  {%- elif status == "stolen" -%}{{ icon_alert() }}
+  {%- elif status == "insufficient" -%}{{ icon_info() }}
+  {%- elif status == "healthy" -%}{{ icon_check() }}
+  {%- elif status == "degraded" -%}{{ icon_warn() }}
+  {%- elif status == "offline" -%}{{ icon_silent() }}
+  {%- else -%}{{ icon_info() }}
+  {%- endif -%}
+  <span class="chip__label">{{ label }}</span>
+</span>
+{%- endmacro %}
+
+{% macro source_state_label(state) -%}
+{%- if state == "answered" -%}answered
+{%- elif state == "empty" -%}answered, nothing found
+{%- elif state == "pruned" -%}pruned
+{%- elif state == "no-response" -%}no response
+{%- else -%}{{ state }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro source_chip(source_id, state, latency_ms=None) -%}
+<span class="source-chip" data-source-state="{{ state }}">
+  {%- if state == "answered" -%}{{ icon_check() }}
+  {%- elif state == "empty" -%}{{ icon_empty() }}
+  {%- elif state == "pruned" -%}{{ icon_pruned() }}
+  {%- elif state == "no-response" -%}{{ icon_silent() }}
+  {%- else -%}{{ icon_info() }}
+  {%- endif -%}
+  <span class="source-chip__name">{{ source_id }}</span>
+  <span class="source-chip__state">{{ source_state_label(state) }}</span>
+  {%- if latency_ms is not none -%}
+  <span class="source-chip__latency tnum">{{ latency_ms }} ms</span>
+  {%- endif -%}
+</span>
+{%- endmacro %}
+
+{% macro empty_state(title, body) -%}
+<div class="state-empty" role="status">
+  <h2>{{ title }}</h2>
+  <p>{{ body }}</p>
+</div>
+{%- endmacro %}
+
+{% macro unavailable_state(source_name, reason, retry_href="#") -%}
+<div class="state-unavailable" role="alert">
+  {{ icon_warn() }}
+  <div class="state-unavailable__copy">
+    <h2>{{ source_name }} did not respond</h2>
+    <p>{{ reason }}</p>
+    <a class="btn" href="{{ retry_href }}">Retry</a>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro error_state(title, fix) -%}
+<div class="state-error" role="alert">
+  {{ icon_alert() }}
+  <div>
+    <h2>{{ title }}</h2>
+    <p>What to fix: {{ fix }}</p>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro loading_state(label="Loading") -%}
+<div class="state-loading" aria-busy="true" aria-live="polite">
+  <span class="visually-hidden">{{ label }}</span>
+  <div class="skeleton" aria-hidden="true"></div>
+  <div class="skeleton skeleton--short" aria-hidden="true"></div>
+</div>
+{%- endmacro %}
+
+{% macro stat_tile(eyebrow, figure, hint=None) -%}
+<div class="tile">
+  <span class="eyebrow">{{ eyebrow }}</span>
+  <strong class="tnum">{{ figure }}</strong>
+  {%- if hint -%}<span class="tile__hint">{{ hint }}</span>{%- endif -%}
+</div>
+{%- endmacro %}

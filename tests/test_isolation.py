@@ -144,6 +144,29 @@ def test_the_mediator_holds_no_database_credential() -> None:
         assert "DATABASE_URL" not in text, path.relative_to(APP_ROOT)
 
 
+def test_the_gui_reaches_the_mediator_only_over_http() -> None:
+    """ARCHITECTURE.md: the GUI never imports a source, a wrapper, or the mediator."""
+    gui = SRC / "gui"
+    if not gui.is_dir():
+        return
+    forbidden_heads = DB_DRIVERS
+    for path in _modules(gui):
+        for name in _imports(path):
+            head = name.split(".")[0]
+            assert not name.startswith("sources."), (
+                f"{path.relative_to(APP_ROOT)} imports {name}"
+            )
+            assert not name.startswith("mediator."), (
+                f"{path.relative_to(APP_ROOT)} imports {name} — call the mediator over HTTP"
+            )
+            assert not name.startswith("wrappers."), (
+                f"{path.relative_to(APP_ROOT)} imports {name}"
+            )
+            assert head not in forbidden_heads, (
+                f"{path.relative_to(APP_ROOT)} imports the database driver {name}"
+            )
+
+
 def test_the_mediator_never_imports_the_operator_tools() -> None:
     """`bin/setu inspect` opens all five stores; it is the operator's tool, not the mediator's."""
     mediator = SRC / "mediator"

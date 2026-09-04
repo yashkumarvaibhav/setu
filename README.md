@@ -92,7 +92,8 @@ bin/setu stop <name>    # kill one source, to watch the mediator degrade honestl
 bin/setu down           # stop services; engine volumes survive
 ```
 
-Then open <http://127.0.0.1:7200>.
+Then open <http://127.0.0.1:7200>. The GUI shell (themes, skip-link, shared
+states) is `SETU-0038`; search and the 360 view land in later tasks.
 
 ### Verifying
 
@@ -112,8 +113,9 @@ The repository is being built task by task and this section says plainly what ex
   stores land in SETU-0006..0010. `bin/setu provision` is idempotent; `teardown`
   is `docker compose -p setu down -v` plus the files, and it does not touch other
   projects on this box. `bin/setu --stubs up` still starts seven health stubs.
-- **Not yet:** the five source schemas and loaders, the wrappers, the mediator,
-  the GUI.
+- **Not yet:** search dispatch, the Vehicle 360, and the remaining P05 screens.
+  The GUI *shell* — both themes, skip-link, and the empty ≠ unavailable
+  vocabulary — is live at <http://127.0.0.1:7200>.
 
 ---
 

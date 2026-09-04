@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_chip, source_chip, empty_state, unavailable_state, error_state, loading_state, stat_tile %}
+
+{% block content %}
+<div class="container">
+  <header class="hero">
+    <p class="eyebrow">Shared vocabulary</p>
+    <h1>Shell components</h1>
+    <p class="lede">Every later screen reuses these. Colour never travels alone; empty and unavailable are different components.</p>
+  </header>
+
+  <section class="section" aria-labelledby="verdicts-heading">
+    <h2 id="verdicts-heading">Verdicts</h2>
+    <p class="hint">Icon, word, and colour. Expired and not covered are different facts.</p>
+    <div class="chip-row">
+      {{ status_chip("insured", "Insured") }}
+      {{ status_chip("expired", "Expired") }}
+      {{ status_chip("not-covered", "Not covered") }}
+      {{ status_chip("uninsured", "Uninsured") }}
+      {{ status_chip("stolen", "Stolen or scrapped") }}
+      {{ status_chip("insufficient", "Insufficient evidence") }}
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Source strip</h2>
+    <p class="hint">Four states, four labels. Silence is not emptiness.</p>
+    <div class="chip-row">
+      {{ source_chip("rto", "answered", 41) }}
+      {{ source_chip("insurance", "empty", 38) }}
+      {{ source_chip("anpr", "pruned") }}
+      {{ source_chip("theft", "no-response") }}
+    </div>
+  </section>
+
+  <div data-density="compact">
+    <section class="section" aria-labelledby="tiles-heading">
+      <h2 id="tiles-heading">Counts</h2>
+      <div class="tiles">
+        {{ stat_tile("Sightings today", "128", "n = 128 · synthetic window") }}
+        {{ stat_tile("Median latency", "41s", "five wrappers") }}
+        {{ stat_tile("Completeness", "0.80", "4 of 5 asked sources answered") }}
+        {{ stat_tile("Open cases", "0", "empty is good news") }}
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="table-heading">
+      <h2 id="table-heading">Match review sample</h2>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th scope="col">Plate</th>
+              <th scope="col">Retrieved</th>
+              <th scope="col">Rows</th>
+              <th scope="col">Latency</th>
+              <th scope="col">Confidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="tnum">ZZ0AAA0001</td>
+              <td class="tnum">2026-09-04</td>
+              <td class="tnum">12</td>
+              <td class="tnum">44 ms</td>
+              <td class="tnum">0.94</td>
+            </tr>
+            <tr>
+              <td class="tnum">ZZ0AAA0009</td>
+              <td class="tnum">2026-09-04</td>
+              <td class="tnum">6</td>
+              <td class="tnum">117 ms</td>
+              <td class="tnum">0.71</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="section" aria-labelledby="states-heading">
+    <h2 id="states-heading">The four data states</h2>
+    <div class="state-grid">
+      {{ loading_state("Loading insurance") }}
+      {{ empty_state("No policies on record", "The insurance registry answered. It holds nothing for this plate.") }}
+      {{ unavailable_state("Insurance registry", "The source did not answer. This is not an empty policy list. Retry, or treat the verdict as incomplete.") }}
+      {{ error_state("The plate is not well-formed", "Use an Indian registration such as DL8CAB1234, with or without spaces.") }}
+    </div>
+  </section>
+</div>
+{% endblock %}

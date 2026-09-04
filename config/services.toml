@@ -1,8 +1,8 @@
 # Service registry — seven long-running processes (`ARCHITECTURE.md` §1, `D-021`).
 #
-# P02 fills in `command` for each real service as its wrapper lands. Until then the
-# manager will not invent a command: `bin/setu --stubs` is what SETU-0003 verifies
-# against, so a missing command cannot silently start the wrong thing.
+# Every long-running process names its command here. The manager will not invent
+# one: a missing command is a hole, not a default. `--stubs` still starts the P00
+# health stubs instead of these commands.
 #
 # Every wrapper is the same entry point with a different source id — the framework is
 # shared (SETU-0012) and only the WrapperSource behind it differs. The port here and
@@ -74,3 +74,4 @@ command = ["{python}", "-m", "wrappers.serve", "morth", "--port", "7105"]
 port = 7200
 kind = "gui"
 health_path = "/health"
+command = ["{python}", "-m", "gui.serve", "--name", "gui", "--port", "7200"]

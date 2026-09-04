@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty_state %}
+
+{% block content %}
+<div class="container">
+  <header class="hero">
+    <p class="eyebrow">Vehicle search</p>
+    <h1>Is this vehicle insured right now?</h1>
+    <p class="lede">One plate, five isolated registries. A source that does not answer is not a source that answered nothing.</p>
+  </header>
+
+  <form class="search" role="search" action="/" method="get">
+    <div class="field">
+      <label for="plate">Vehicle registration</label>
+      <input id="plate" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="DL 8C AB 1234">
+    </div>
+    <p id="plate-hint" class="hint">Any of the five plate spellings, any case. Canonical form lands with the search screen.</p>
+    <button type="submit" class="btn">Search</button>
+  </form>
+
+  {{ empty_state(
+    "No vehicle loaded",
+    "Search a plate to open a Vehicle 360. Idle is not a failed registry, and it is not an empty answer."
+  ) }}
+</div>
+{% endblock %}

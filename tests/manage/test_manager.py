@@ -13,7 +13,7 @@ import pytest
 
 from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.vocabulary import StorageEngine
-from manage.errors import ForeignPortError, ManagerError
+from manage.errors import ForeignPortError
 from manage.manager import Manager, ports_held_by_us
 from manage.ports import holder_on
 from manage.probe import fetch_health
@@ -125,10 +125,13 @@ def test_refuses_a_foreign_port_holder_and_names_it(fleet: Manager) -> None:
         sock.close()
 
 
-def test_up_without_stubs_refuses_missing_commands() -> None:
-    manager = Manager(APP_ROOT, stubs=False, engines=False)
-    with pytest.raises(ManagerError, match="no command configured"):
-        manager.up()
+def test_every_service_has_a_command() -> None:
+    """SETU-0038 filled the last hole. `bin/setu up` can start the seven processes."""
+    from manage.config import load_registry
+
+    registry = load_registry(APP_ROOT / "config" / "services.toml")
+    missing = [service.name for service in registry.services if service.command is None]
+    assert missing == []
 
 
 def test_seed_emits_five_isolated_datasets() -> None:
