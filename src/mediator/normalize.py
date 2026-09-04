@@ -20,7 +20,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -85,11 +85,19 @@ class UnmappedValue:
 
 @dataclass(frozen=True)
 class NormalizedValue:
-    """A source cell after `§11`, with the chain that produced it."""
+    """A source cell after `§11`, with the chain that produced it.
+
+    `source_id` / `relation` / `attribute` / `retrieved_at` are stamped here so
+    `§15` reads a real chain rather than reconstructing one after fusion.
+    """
 
     value: object
     chain: tuple[TransformStep, ...]
     raw: object
+    source_id: str = ""
+    relation: str = ""
+    attribute: str = ""
+    retrieved_at: datetime | None = None
 
     @property
     def is_typed_null(self) -> bool:
@@ -240,8 +248,22 @@ def normalize_cell(
         else _attribute(descriptor.relation(relation), attribute)
     )
     csv = descriptor.wire_format is WireFormat.CSV
+
+    def _cell(
+        current_value: object,
+        chain: tuple[TransformStep, ...] = (),
+    ) -> NormalizedValue:
+        return NormalizedValue(
+            value=current_value,
+            chain=chain,
+            raw=value,
+            source_id=descriptor.source_id,
+            relation=relation,
+            attribute=attr.name,
+        )
+
     if _is_absent(value, csv=csv, nullable=attr.nullable):
-        return NormalizedValue(value=None, chain=(), raw=value)
+        return _cell(None)
 
     chain: list[TransformStep] = []
     current: object = value
@@ -251,11 +273,7 @@ def normalize_cell(
             parsed = parse_temporal(current, attr.date_format)
         except ValueError as exc:
             reason = f"not a {attr.date_format.value}: {exc}"
-            return NormalizedValue(
-                value=TypedNull(declared_type=attr.declared_type, raw=value, reason=reason),
-                chain=(),
-                raw=value,
-            )
+            return _cell(TypedNull(declared_type=attr.declared_type, raw=value, reason=reason))
         chain.append(
             TransformStep(
                 op="to_date",
@@ -264,18 +282,14 @@ def normalize_cell(
                 output=_render(parsed),
             )
         )
-        return NormalizedValue(value=parsed, chain=tuple(chain), raw=value)
+        return _cell(parsed, tuple(chain))
 
     if _needs_coerce(current, attr.declared_type):
         try:
             coerced = coerce_cell(current, attr.declared_type)
         except (TypeError, ValueError) as exc:
             reason = f"not a {attr.declared_type.value}: {exc}"
-            return NormalizedValue(
-                value=TypedNull(declared_type=attr.declared_type, raw=value, reason=reason),
-                chain=(),
-                raw=value,
-            )
+            return _cell(TypedNull(declared_type=attr.declared_type, raw=value, reason=reason))
         chain.append(
             TransformStep(
                 op="coerce",
@@ -308,7 +322,7 @@ def normalize_cell(
                 attribute=attr.name,
                 raw=key,
             )
-            return NormalizedValue(value=unmapped, chain=tuple(chain), raw=value)
+            return _cell(unmapped, tuple(chain))
         mapped = table[key]
         chain.append(
             TransformStep(
@@ -320,7 +334,7 @@ def normalize_cell(
         )
         current = mapped
 
-    return NormalizedValue(value=current, chain=tuple(chain), raw=value)
+    return _cell(current, tuple(chain))
 
 
 def normalize_row(
@@ -336,7 +350,14 @@ def normalize_row(
     for name, value in row.items():
         attribute = by_name.get(name)
         if attribute is None:
-            out[name] = NormalizedValue(value=value, chain=(), raw=value)
+            out[name] = NormalizedValue(
+                value=value,
+                chain=(),
+                raw=value,
+                source_id=descriptor.source_id,
+                relation=relation,
+                attribute=name,
+            )
             continue
         out[name] = normalize_cell(
             value, descriptor=descriptor, relation=relation, attribute=attribute
@@ -351,9 +372,12 @@ def normalize_result(
     """Normalize an answered payload. Silence and emptiness stay themselves (`§14.2`)."""
     if isinstance(result, Answered):
         rows = tuple(
-            normalize_row(
-                row, descriptor=descriptor, relation=result.payload.relation
-            )
+            {
+                name: replace(cell, retrieved_at=result.retrieved_at)
+                for name, cell in normalize_row(
+                    row, descriptor=descriptor, relation=result.payload.relation
+                ).items()
+            }
             for row in result.payload.rows
         )
         return Answered(

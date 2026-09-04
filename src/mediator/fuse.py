@@ -106,6 +106,7 @@ class ValueCandidate:
     raw: object
     chain: tuple[TransformStep, ...] = ()
     record_id: str | None = None
+    retrieved_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -129,6 +130,8 @@ class FusedPolicy:
     pol_status_raw: str | None
     pol_status_normalized: str | None
     source_id: str = "insurance"
+    pol_status_chain: tuple[TransformStep, ...] = ()
+    retrieved_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -141,6 +144,8 @@ class FusedAdverse:
     recovery_raw: str | None
     source_id: str
     source_relation: str
+    resolution_chain: tuple[TransformStep, ...] = ()
+    retrieved_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -435,7 +440,8 @@ def _fuse_policies(
         policy_no = _as_str(_scalar(row.get("policy_no")))
         if not policy_no:
             continue
-        raw_status = row["pol_status"].raw if "pol_status" in row else None
+        status_cell = row.get("pol_status")
+        raw_status = status_cell.raw if status_cell is not None else None
         start = _as_date(row.get("start_dt"))
         end = _as_date(row.get("end_dt"))
         letter = "" if raw_status is None else str(raw_status)
@@ -456,6 +462,8 @@ def _fuse_policies(
                 cover_status=cover,
                 pol_status_raw=letter or None,
                 pol_status_normalized=_as_str(_scalar(row.get("pol_status"))),
+                pol_status_chain=() if status_cell is None else status_cell.chain,
+                retrieved_at=None if status_cell is None else status_cell.retrieved_at,
             )
         )
     policies.sort(key=lambda item: (item.valid_to or date.min, item.policy_no))
@@ -497,13 +505,21 @@ def _fuse_cover(policies: Sequence[FusedPolicy]) -> FusedAttribute:
 
 
 def _cover_candidate(item: FusedPolicy) -> ValueCandidate:
+    extra = TransformStep(
+        op="cover_status",
+        detail="§9.8",
+        input="" if item.pol_status_raw is None else str(item.pol_status_raw),
+        output=item.cover_status,
+    )
     return ValueCandidate(
         value=item.cover_status,
         source_id=item.source_id,
         relation="policy",
-        attribute="cover_status",
+        attribute="pol_status",
         raw=item.pol_status_raw,
+        chain=(*item.pol_status_chain, extra),
         record_id=item.policy_no,
+        retrieved_at=item.retrieved_at,
     )
 
 
@@ -527,16 +543,20 @@ def _fuse_adverse(
             recovery = row.get("recovery_status")
             raw = None if recovery is None else recovery.raw
             raw_text = None if raw is None else str(raw)
+            resolution, resolution_chain = _theft_resolution(raw_text, recovery)
+            stamp = None if recovery is None else recovery.retrieved_at
             out.append(
                 FusedAdverse(
                     reference=reference,
                     kind="THEFT",
                     occurred_on=_as_date(row.get("reported_on")),
                     detail=_theft_detail(row, raw_text),
-                    resolution=_theft_resolution(raw_text, recovery),
+                    resolution=resolution,
                     recovery_raw=raw_text,
                     source_id="theft",
                     source_relation="theft_report",
+                    resolution_chain=resolution_chain,
+                    retrieved_at=stamp,
                 )
             )
     scrap_p, scrap_rows = _presence(inp.results, "theft", "scrappage")
@@ -551,6 +571,7 @@ def _fuse_adverse(
             if not reference:
                 continue
             facility = _as_str(_scalar(row.get("facility_name")))
+            scrap_on = row.get("scrapped_on")
             out.append(
                 FusedAdverse(
                     reference=reference,
@@ -561,6 +582,15 @@ def _fuse_adverse(
                     recovery_raw=None,
                     source_id="theft",
                     source_relation="scrappage",
+                    resolution_chain=(
+                        TransformStep(
+                            op="derive",
+                            detail="OPEN",
+                            input="",
+                            output="OPEN",
+                        ),
+                    ),
+                    retrieved_at=None if scrap_on is None else scrap_on.retrieved_at,
                 )
             )
     out.sort(key=lambda item: (item.kind, item.reference))
@@ -574,14 +604,29 @@ def _theft_detail(row: Mapping[str, NormalizedValue], raw: str | None) -> str | 
     return station or raw
 
 
-def _theft_resolution(raw: str | None, cell: NormalizedValue | None) -> str:
+def _theft_resolution(
+    raw: str | None, cell: NormalizedValue | None
+) -> tuple[str, tuple[TransformStep, ...]]:
     """Global-schema word. Vocab CLOSED must not hide a recovered theft (`D-013`)."""
-    if raw == "RECOVERED":
-        return "RECOVERED"
-    if raw in {"NOT_RECOVERED", "PARTIAL"}:
-        return "OPEN"
+    mapped_chain = () if cell is None else cell.chain
     mapped = _as_str(_scalar(cell))
-    return mapped or "OPEN"
+    if raw == "RECOVERED":
+        extra = TransformStep(
+            op="global_resolution",
+            detail="RECOVERED remains RECOVERED",
+            input=mapped or raw,
+            output="RECOVERED",
+        )
+        return "RECOVERED", (*mapped_chain, extra)
+    if raw in {"NOT_RECOVERED", "PARTIAL"}:
+        extra = TransformStep(
+            op="global_resolution",
+            detail="OPEN",
+            input=mapped or raw,
+            output="OPEN",
+        )
+        return "OPEN", (*mapped_chain, extra)
+    return mapped or "OPEN", mapped_chain
 
 
 def _fuse_sightings(
@@ -824,6 +869,7 @@ def _candidate(
         attribute=attribute,
         raw=cell.raw,
         chain=cell.chain,
+        retrieved_at=cell.retrieved_at,
     )
 
 
