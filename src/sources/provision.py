@@ -37,7 +37,7 @@ RESET_DESTROYS = (
     "user setu_insurance, var/db/anpr.sqlite, var/db/theft.sqlite, and var/db/morth/."
 )
 RESET_SPARES = (
-    "reset does not touch: var/correspondences/, var/review/, var/matview.sqlite, "
+    "reset does not touch: var/correspondences/, var/review/, var/matview.json, "
     "or any container or volume outside compose project setu."
 )
 

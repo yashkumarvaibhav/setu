@@ -216,7 +216,7 @@ def test_teardown_twice_and_foreign_docker_resources() -> None:
 def test_reset_twice_spares_correspondences_and_matview() -> None:
     corr = APP_ROOT / "var" / "correspondences" / "human-decision.txt"
     review = APP_ROOT / "var" / "review" / "queue.json"
-    matview = APP_ROOT / "var" / "matview.sqlite"
+    matview = APP_ROOT / "var" / "matview.json"
     corr.parent.mkdir(parents=True, exist_ok=True)
     review.parent.mkdir(parents=True, exist_ok=True)
     corr.write_text("keep-me", encoding="utf-8")

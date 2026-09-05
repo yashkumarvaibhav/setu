@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from match.review import queue_document, run_into_store
 from match.store import CorrespondenceStore, PairKey, load_store
 from mediator.lookup import lookup_vehicle
+from mediator.matview import document_of, status_of
 from mediator.review_queue import ReviewQueue
 from mediator.trace import lookup_trace
 
@@ -108,10 +109,21 @@ def create_app(
         """Vehicles the §17.1 table refused to auto-file (`§17.2`)."""
         return _json(ReviewQueue(app.state.app_root).as_document())
 
+    @app.get("/matview")
+    def matview() -> Response:
+        """Counts-only hot view (`§18`). The 360 path does not read this."""
+        return _json(document_of(app.state.app_root))
+
+    @app.get("/matview/status")
+    def matview_status() -> Response:
+        """High-water mark and lag (`§18.3`)."""
+        return _json(status_of(app.state.app_root).as_dict())
+
     @app.get("/")
     def index() -> PlainTextResponse:
         return PlainTextResponse(
             "Setu mediator. Operations: /health /lookup /trace /stp/queue "
+            "/matview /matview/status "
             "/match/queue /match/run /match/accept /match/reject /match/edit "
             "/match/accepted /match/completeness /match/versions\n"
         )

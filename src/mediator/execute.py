@@ -151,7 +151,12 @@ def query_params(request: QueryRequest) -> dict[str, str]:
             assert isinstance(pred, RangePredicate)
             lower = "" if pred.lower is None else str(pred.lower)
             upper = "" if pred.upper is None else str(pred.upper)
-            params[pred.attribute] = f"range:{lower}..{upper}"
+            if pred.include_lower and pred.include_upper:
+                params[pred.attribute] = f"range:{lower}..{upper}"
+            else:
+                open_b = "[" if pred.include_lower else "("
+                close_b = "]" if pred.include_upper else ")"
+                params[pred.attribute] = f"range:{open_b}{lower}..{upper}{close_b}"
     return params
 
 
@@ -290,7 +295,7 @@ def run_execute(
     catalog: SourceCatalog,
     descriptors: Mapping[str, SourceDescriptor],
     *,
-    transport: httpx.MockTransport | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
 ) -> ExecutedPlan:
     """Sync wrapper for tests and the explain CLI."""
 

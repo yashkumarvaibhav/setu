@@ -45,7 +45,7 @@ def evaluate_query(
     catalog: SourceCatalog,
     descriptors: Mapping[str, SourceDescriptor],
     *,
-    transport: httpx.MockTransport | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
     mapping_version: str | None = None,
 ) -> Evaluation:
     """Dispatch the plan, then assemble a 360 envelope when the query names a plate."""

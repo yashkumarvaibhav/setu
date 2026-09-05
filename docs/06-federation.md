@@ -363,10 +363,10 @@ vehicle_count)` — **counts only**, no plate, owner or policy. Delta-maintained
 on the `anpr.read_id` high-water mark, with invalidation when policy or theft
 rows change, and rebuild-from-empty guaranteed identical.
 
-That table is `SETU-0044`. It is not in this phase. The 360 view will never
-read it (`§18.3`): freshness for a decision outranks dashboard latency
-(`§3.3`). Two paths, labelled, is the hybrid trade-off accepted with open
-eyes. Until `SETU-0044` lands, Q2 is federated, as captured above.
+That table is `SETU-0044`. The 360 view never reads it (`§18.3`): freshness for a
+decision outranks dashboard latency (`§3.3`). Two paths, labelled, is the hybrid
+trade-off accepted with open eyes. The store is `var/matview.json` (`D-035`) —
+counts only, rebuild-from-empty, watermark plus invalidation (`D-015`).
 
 The third clause of the rubric item — API-based querying — is the wrapper
 contract itself (`07-communication.md`, `§4.7`). Federation here is those APIs

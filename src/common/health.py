@@ -69,3 +69,10 @@ class HealthResponse(ContractModel):
     detail: str = Field(default="", max_length=500)
     """Why, when the status is not ``HEALTHY``. An operator reading `bin/setu status` needs
     the reason on the same line as the state."""
+
+    max_updated: datetime | None = None
+    """Newest value-change the wrapper can report (`§18.2`).
+
+    The hot view invalidates on this plus row counts, not on the `anpr.read_id`
+    watermark alone (`D-015`). ``None`` when the source has no such clock — that is
+    not "updated at the epoch", and must not look like one."""
