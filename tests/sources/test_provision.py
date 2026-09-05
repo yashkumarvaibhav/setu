@@ -219,21 +219,28 @@ def test_reset_twice_spares_correspondences_and_matview() -> None:
     matview = APP_ROOT / "var" / "matview.json"
     corr.parent.mkdir(parents=True, exist_ok=True)
     review.parent.mkdir(parents=True, exist_ok=True)
+    previous_matview = matview.read_bytes() if matview.is_file() else None
     corr.write_text("keep-me", encoding="utf-8")
     review.write_text('{"items": []}\n', encoding="utf-8")
     matview.write_bytes(b"not-a-source-store")
-    first = reset(APP_ROOT)
-    assert all(item.outcome == "created" for item in first)
-    second = reset(APP_ROOT)
-    assert all(item.outcome == "created" for item in second)
-    assert corr.read_text(encoding="utf-8") == "keep-me"
-    assert review.read_text(encoding="utf-8") == '{"items": []}\n'
-    assert matview.read_bytes() == b"not-a-source-store"
-    assert RESET_DESTROYS.startswith("reset destroys:")
-    state = _logical_state()
-    assert state["rto"] is True
-    assert state["insurance"] is True
-    assert state["anpr_ino"] != state["theft_ino"]
+    try:
+        first = reset(APP_ROOT)
+        assert all(item.outcome == "created" for item in first)
+        second = reset(APP_ROOT)
+        assert all(item.outcome == "created" for item in second)
+        assert corr.read_text(encoding="utf-8") == "keep-me"
+        assert review.read_text(encoding="utf-8") == '{"items": []}\n'
+        assert matview.read_bytes() == b"not-a-source-store"
+        assert RESET_DESTROYS.startswith("reset destroys:")
+        state = _logical_state()
+        assert state["rto"] is True
+        assert state["insurance"] is True
+        assert state["anpr_ino"] != state["theft_ino"]
+    finally:
+        if previous_matview is None:
+            matview.unlink(missing_ok=True)
+        else:
+            matview.write_bytes(previous_matview)
 
 
 def test_module_cli_reports_five_stores() -> None:

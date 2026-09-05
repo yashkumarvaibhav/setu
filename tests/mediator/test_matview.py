@@ -600,3 +600,12 @@ class TestHttp:
         assert status["high_water_mark"] == 0
         assert "vrn" not in body
         assert "q1" not in body
+
+    def test_corrupt_store_is_unread_not_a_500(self, tmp_path: Path) -> None:
+        path = tmp_path / STORE_RELATIVE
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"not-a-source-store")
+        client = TestClient(create_app(tmp_path, autorun=False))
+        body = json.loads(client.get("/matview").text)
+        assert body["rows"] == []
+        assert json.loads(client.get("/matview/status").text)["high_water_mark"] == 0

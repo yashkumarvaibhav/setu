@@ -496,7 +496,10 @@ def load_state(app_root: Path) -> MatViewState | None:
     path = app_root / STORE_RELATIVE
     if not path.is_file():
         return None
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None
     if not isinstance(raw, dict):
         return None
     return _state_from_json(raw)
