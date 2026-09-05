@@ -128,15 +128,18 @@ def test_mobile_navigation_keeps_every_destination_visible_in_a_fixed_tab_bar() 
     assert 'aria-label="Schema review"' in html
 
 
-def test_shell_table_is_labelled_for_mobile_and_latency_unit_is_correct(
+def test_status_guide_is_a_production_page_not_a_component_specimen(
     client: TestClient,
 ) -> None:
     html = client.get("/shell").text
-    assert "41 ms" in html
-    assert "41s" not in html
-    assert html.count("data-label=") >= 10
-    css = (STATIC / "shell.css").read_text(encoding="utf-8")
-    assert ".view-shell .tbl td::before" in css
+    assert "Status guide — Setu" in html
+    assert "How Setu labels results" in html
+    assert "Interface examples" not in html
+    assert "static specimen" not in html.lower()
+    assert "Example count tiles" not in html
+    assert "Example match-review table" not in html
+    assert "§" not in html
+    assert "SETU-" not in html
 
 
 def test_favicon_is_linked_and_served(client: TestClient) -> None:
@@ -206,7 +209,7 @@ def test_no_raw_hex_outside_tokens() -> None:
 
 def test_empty_and_unavailable_are_different_components(client: TestClient) -> None:
     """Collapsing these is the interface form of `§14.2`."""
-    html = client.get("/shell").text
+    html = client.get("/").text
     assert "state-empty" in html
     assert "state-unavailable" in html
     assert html.find("state-empty") != html.find("state-unavailable")
@@ -214,40 +217,36 @@ def test_empty_and_unavailable_are_different_components(client: TestClient) -> N
     unavail_at = html.find('class="state-unavailable"')
     assert empty_at != -1 and unavail_at != -1
     assert empty_at < unavail_at
-    assert "No records returned" in html
+    assert "Ready to search" in html
     assert "did not respond" in html
-    assert "Retry" not in html
+    assert "Retry" in html
     empty_chunk = html[empty_at:unavail_at]
     unavail_end = html.find('class="state-error"', unavail_at)
     unavail_chunk = html[unavail_at : unavail_end if unavail_end != -1 else unavail_at + 800]
     assert "state-unavailable" not in empty_chunk
     assert "state-empty" not in unavail_chunk
     assert "did not respond" not in empty_chunk
-    assert "No records returned" not in unavail_chunk
+    assert "Ready to search" not in unavail_chunk
 
 
 def test_loading_and_error_states_exist_as_their_own_components(
     client: TestClient,
 ) -> None:
-    html = client.get("/shell").text
+    html = client.get("/").text
     assert "state-loading" in html
     assert "state-error" in html
     assert "skeleton" in html
-    assert "what to fix" in html.lower() or "expected format" in html.lower()
+    assert "next step" in html.lower()
 
 
-def test_vocabulary_states_are_explicit_inert_examples(client: TestClient) -> None:
+def test_status_guide_has_no_fake_runtime_states(client: TestClient) -> None:
     html = client.get("/shell").text
-    assert "Static component examples—not live registry status" in html
-    assert "This page does not query any registry" in html
-    assert "Examples only" in html
-    assert "Insurance registry did not respond" not in html
-    assert "theft no response" not in html
-    examples = html[html.find('id="states-heading"') :]
-    assert 'aria-busy="true"' not in examples
-    assert 'aria-live="polite"' not in examples
-    assert 'role="alert"' not in examples
-    assert 'href="#"' not in examples
+    assert "Example" not in html
+    assert "state-loading" not in html
+    assert "state-unavailable" not in html
+    assert "state-error" not in html
+    assert 'role="alert"' not in html
+    assert 'href="#"' not in html
 
     production = client.get("/").text
     assert 'aria-busy="true"' in production
@@ -256,11 +255,14 @@ def test_vocabulary_states_are_explicit_inert_examples(client: TestClient) -> No
     assert "Retry" in production
 
 
-def test_examples_notice_uses_a_plain_surface_for_info_text_contrast() -> None:
+def test_status_legend_uses_one_integrated_hairline_surface() -> None:
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
-    start = css.index(".example-notice {")
+    start = css.index(".status-legend {")
     rule = css[start : css.index("}", start)]
-    assert "background: var(--raised)" in rule
+    assert "border: 1px solid var(--line)" in rule
+    item_at = css.index(".status-legend__item {")
+    item_rule = css[item_at : css.index("}", item_at)]
+    assert "background: var(--raised)" in item_rule
 
 
 def test_status_chips_pair_colour_with_an_icon_and_a_label(client: TestClient) -> None:
@@ -279,6 +281,45 @@ def test_status_chips_pair_colour_with_an_icon_and_a_label(client: TestClient) -
         assert label in html, label
 
 
+def test_status_examples_are_integrated_labels_with_definition_help(
+    client: TestClient,
+) -> None:
+    html = client.get("/shell").text
+    verdicts = html[html.find('id="verdicts-heading"') : html.find('id="sources-heading"')]
+    assert 'class="status-legend"' in verdicts
+    assert verdicts.count('class="status-legend__item"') == 6
+    assert verdicts.count('data-definition-help') == 6
+    assert 'aria-label="What does Insured mean?"' in verdicts
+    assert "active policy covers the vehicle" in verdicts
+    assert "did not answer" in verdicts
+    assert '<button class="chip chip--status"' not in verdicts
+
+    sources = html[html.find('id="sources-heading"') : html.find("</main>")]
+    assert 'class="status-legend status-legend--sources"' in sources
+    assert sources.count('class="status-legend__item"') == 4
+    assert 'aria-label="What does No response mean?"' in sources
+    assert "was asked but did not answer" in sources
+
+
+def test_definition_help_uses_one_keyboard_and_touch_pattern(client: TestClient) -> None:
+    html = client.get("/shell").text
+    assert 'class="definition-help__trigger"' in html
+    assert 'aria-expanded="false"' in html
+    assert 'aria-controls="help-verdict-insured"' in html
+    assert 'role="tooltip"' in html
+
+    css = (STATIC / "shell.css").read_text(encoding="utf-8")
+    assert ".definition-help:hover" in css
+    assert ".definition-help:focus-within" in css
+    assert ".definition-help__trigger" in css
+    assert "min-height: var(--target-min)" in css
+
+    js = (STATIC / "navigation.js").read_text(encoding="utf-8")
+    assert 'closest(".definition-help__trigger")' in js
+    assert 'event.key !== "Escape"' in js
+    assert 'setAttribute("aria-expanded"' in js
+
+
 def test_the_four_source_states_are_visually_and_textually_distinct(
     client: TestClient,
 ) -> None:
@@ -292,14 +333,12 @@ def test_the_four_source_states_are_visually_and_textually_distinct(
     ):
         assert f'data-source-state="{state}"' in html, state
         assert label in html, label
-    # Latency uses tabular figures.
-    assert "tnum" in html
-    assert "ms" in html
+    assert "was asked but did not answer" in html
 
 
 def test_dense_surfaces_set_compact_density(client: TestClient) -> None:
     html = client.get("/shell").text
-    assert 'data-density="compact"' in html
+    assert 'data-density="compact"' not in html
     home = client.get("/").text
     # Search stays comfortable — the compact attribute must not leak onto home's main.
     home_main = re.search(r"<main\b[^>]*>", home)
@@ -308,8 +347,8 @@ def test_dense_surfaces_set_compact_density(client: TestClient) -> None:
 
 
 def test_tables_scroll_inside_their_own_container(client: TestClient) -> None:
-    html = client.get("/shell").text
-    assert "tbl-wrap" in html
+    dashboard = (TEMPLATES / "dashboard.html").read_text(encoding="utf-8")
+    assert "tbl-wrap" in dashboard
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
     assert "overflow-x" in css
     assert ".tbl-wrap" in css

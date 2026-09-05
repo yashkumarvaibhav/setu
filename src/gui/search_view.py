@@ -15,6 +15,25 @@ VERDICT_CHIP: dict[str, tuple[str, str]] = {
     "INSUFFICIENT_EVIDENCE": ("insufficient", "Insufficient evidence"),
 }
 
+VERDICT_HELP: dict[str, str] = {
+    "INSURED": "An active policy covers the vehicle on the selected date.",
+    "EXPIRED": "Policies exist, but none is active and at least one has lapsed.",
+    "NOT_COVERED": (
+        "Policies exist, but all are cancelled or have not started. "
+        "This is not an expiry."
+    ),
+    "UNINSURED": (
+        "The insurance registry answered and has no policy for this vehicle."
+    ),
+    "STOLEN_OR_SCRAPPED": (
+        "An unresolved theft or scrappage record takes priority over insurance status."
+    ),
+    "INSUFFICIENT_EVIDENCE": (
+        "The vehicle identity could not be resolved, or a required registry did not "
+        "answer. Setu will not enforce automatically."
+    ),
+}
+
 SOURCE_ORDER: tuple[str, ...] = ("anpr", "insurance", "rto", "theft", "morth")
 SOURCE_TITLE: dict[str, str] = {
     "anpr": "ANPR",
@@ -36,6 +55,7 @@ def idle_context() -> dict[str, Any]:
         "sources": [],
         "verdict_status": "",
         "verdict_label": "",
+        "verdict_help": "",
         "unavailable_source": "A registry",
     }
 
@@ -74,7 +94,7 @@ def unavailable_context(parsed: ParsedPlate, query: str, message: str) -> dict[s
             "canonical": parsed.canonical,
             "state": "unavailable",
             "message": message,
-            "unavailable_source": "Mediator",
+        "unavailable_source": "Setu",
         }
     )
     return ctx
@@ -99,6 +119,7 @@ def _source_chips(doc: dict[str, Any]) -> list[dict[str, Any]]:
         latency = item.get("latency_ms")
         by_id[source_id] = {
             "source_id": source_id,
+            "source_label": SOURCE_TITLE.get(source_id, source_id.upper()),
             "state": str(item.get("state", "no-response")),
             "latency_ms": None if latency is None else int(latency),
         }
@@ -107,7 +128,14 @@ def _source_chips(doc: dict[str, Any]) -> list[dict[str, Any]]:
         if source_id in by_id:
             out.append(by_id[source_id])
             continue
-        out.append({"source_id": source_id, "state": "pending", "latency_ms": None})
+        out.append(
+            {
+                "source_id": source_id,
+                "source_label": SOURCE_TITLE.get(source_id, source_id.upper()),
+                "state": "pending",
+                "latency_ms": None,
+            }
+        )
     return out
 
 
@@ -128,10 +156,11 @@ def context_from_document(doc: dict[str, Any], *, query: str, canonical: str) ->
             "sources": sources,
             "verdict_status": status,
             "verdict_label": label,
+            "verdict_help": VERDICT_HELP.get(str(verdict), ""),
             "unavailable_source": SOURCE_TITLE.get(silent or "", "A registry"),
             "message": "",
         }
     )
     if kind == "error":
-        ctx["message"] = str(doc.get("message") or "The mediator did not return a search result.")
+        ctx["message"] = str(doc.get("message") or "Setu could not load the search result.")
     return ctx

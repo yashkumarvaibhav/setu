@@ -360,6 +360,7 @@ def test_insufficient_evidence_names_the_reason_and_the_fix() -> None:
     assert "restore theft" in html
     assert "confidence" in html.lower()
     assert "completeness" in html.lower()
+    assert "§" not in html.split("<template", 1)[0]
 
 
 def test_six_panels_are_present() -> None:
@@ -369,6 +370,51 @@ def test_six_panels_are_present() -> None:
     for name in ("identity", "owner", "insurance", "legal", "adverse", "sightings"):
         chunk = _panel(html, name)
         assert f'data-panel="{name}"' in chunk
+
+
+def test_vehicle_verdict_has_definition_help_without_becoming_a_button() -> None:
+    html = _client(lambda c: _found(c, "INSURED")).get(
+        f"/vehicle/{FIXTURE_CLEAN_INSURED}"
+    ).text
+    banner = html[html.find('class="banner"') : html.find('data-role="source-strip"')]
+    assert 'data-status="insured"' in banner
+    assert 'aria-label="What does Insured mean?"' in banner
+    assert "active policy covers the vehicle" in banner
+    assert '<button class="chip chip--status"' not in banner
+
+
+def test_vehicle_evidence_scores_have_plain_language_help() -> None:
+    html = _client(lambda c: _found(c, "INSURED")).get(
+        f"/vehicle/{FIXTURE_CLEAN_INSURED}"
+    ).text
+    banner = html[html.find('class="banner"') : html.find('data-role="source-strip"')]
+    assert 'aria-label="What do confidence and completeness mean?"' in banner
+    assert "Confidence measures how certain Setu is" in banner
+    assert "share of required registries that answered" in banner
+
+
+def test_unfamiliar_legal_terms_have_definition_help() -> None:
+    q1 = _q1_clean()
+    q1["legal"]["puc_valid_upto"] = _env(
+        "2027-02-01",
+        source_relation="fitness",
+        source_attribute="puc_valid_upto",
+        mapping_rule_id="MR-023",
+    )
+    q1["legal"]["hp_active"] = _env(
+        True,
+        source_relation="finance",
+        source_attribute="hp_active",
+        mapping_rule_id="MR-024",
+    )
+    html = _client(lambda c: _found(c, "INSURED", q1=q1)).get(
+        f"/vehicle/{FIXTURE_CLEAN_INSURED}"
+    ).text
+    legal = _panel(html, "legal")
+    assert 'aria-label="What does Hypothecation mean?"' in legal
+    assert "lender&#39;s financial interest" in legal
+    assert 'aria-label="What does PUC validity mean?"' in legal
+    assert "Pollution Under Control certificate" in legal
 
 
 def test_make_provenance_is_a_keyboard_target_naming_rto_and_mr004() -> None:
@@ -643,8 +689,8 @@ def test_source_strip_is_on_the_primary_screen() -> None:
         f"/vehicle/{FIXTURE_CLEAN_INSURED}"
     ).text
     assert 'data-role="source-strip"' in html
-    for source_id in ("anpr", "insurance", "rto", "theft", "morth"):
-        assert source_id in html
+    for source_label in ("ANPR", "Insurance registry", "RTO", "Theft registry", "MoRTH"):
+        assert source_label in html
     assert "answered, nothing found" in html or 'data-source-state="empty"' in html
     assert "no response" in html
     assert "ms" in html
@@ -729,7 +775,7 @@ def test_mediator_outage_is_a_vehicle_unavailable_state() -> None:
     visible = response.text.split("<template")[0]
     assert "state-unavailable" in visible
     assert "state-error" not in visible
-    assert "Mediator" in visible
+    assert "Setu" in visible
 
 
 def test_skip_link_and_live_region_are_on_the_360() -> None:

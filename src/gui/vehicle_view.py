@@ -6,12 +6,24 @@ source chips plus the envelope: a silent source is `unavailable`, never `empty`.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from gui.plate import MALFORMED_MESSAGE, ParsedPlate
-from gui.search_view import SOURCE_TITLE, VERDICT_CHIP, source_chips
+from gui.search_view import SOURCE_TITLE, VERDICT_CHIP, VERDICT_HELP, source_chips
 
 TABLE_PREVIEW_ROWS = 5
+
+FIELD_HELP: dict[str, tuple[str, str]] = {
+    "puc_valid_upto": (
+        "PUC validity",
+        "The date until which the vehicle's Pollution Under Control certificate is valid.",
+    ),
+    "hp_active": (
+        "Hypothecation",
+        "A lender's financial interest recorded against the vehicle.",
+    ),
+}
 
 IDENTITY_FIELDS: tuple[tuple[str, str], ...] = (
     ("make", "Make"),
@@ -78,7 +90,7 @@ PANEL_COPY: dict[str, dict[str, str]] = {
         ),
     },
     "adverse": {
-        "title": "Adverse",
+        "title": "Theft or scrappage",
         "empty_title": "No theft or scrappage on record",
         "empty_body": (
             "The theft registry answered. It holds no adverse event for this plate."
@@ -144,9 +156,13 @@ def _field(
                 }
             )
     contested = bool(env.get("contested"))
+    definition = FIELD_HELP.get(name)
     return {
         "name": name,
         "label": label,
+        "definition_term": definition[0] if definition else "",
+        "definition": definition[1] if definition else "",
+        "definition_help_id": f"help-field-{panel_id}-{name}",
         "display": _display(env.get("value")),
         "source_id": str(env.get("source_id") or ""),
         "source_relation": str(env.get("source_relation") or ""),
@@ -405,8 +421,8 @@ def _banner_view(doc: dict[str, Any]) -> dict[str, Any]:
         verdict = str(raw.get("verdict") or "")
         confidence = raw.get("confidence")
         completeness = raw.get("completeness")
-        reason = str(raw.get("reason") or "")
-        hint = str(raw.get("resolution_hint") or "")
+        reason = _public_text(str(raw.get("reason") or ""))
+        hint = _public_text(str(raw.get("resolution_hint") or ""))
         days = raw.get("days_since_lapse")
         partial = bool(raw.get("partial"))
         reconstructed = bool(raw.get("partially_reconstructed"))
@@ -429,6 +445,7 @@ def _banner_view(doc: dict[str, Any]) -> dict[str, Any]:
         "verdict": verdict,
         "status": status,
         "label": label,
+        "help": VERDICT_HELP.get(verdict, ""),
         "confidence": conf_text,
         "completeness": comp_text,
         "reason": reason,
@@ -488,7 +505,7 @@ def unavailable_vehicle_context(canonical: str, message: str) -> dict[str, Any]:
         {
             "kind": "unavailable",
             "message": message,
-            "unavailable_source": "Mediator",
+            "unavailable_source": "Setu",
             "title": f"{canonical} — Setu" if canonical else "Vehicle 360 — Setu",
         }
     )
@@ -518,7 +535,9 @@ def context_from_document(doc: dict[str, Any], *, canonical: str) -> dict[str, A
         }
     )
     if kind == "error":
-        ctx["message"] = str(doc.get("message") or "The mediator did not return a 360.")
+        ctx["message"] = _public_text(
+            str(doc.get("message") or "Setu could not load this vehicle.")
+        )
         return ctx
     if kind != "found":
         return ctx
@@ -558,3 +577,14 @@ def context_from_document(doc: dict[str, Any], *, canonical: str) -> dict[str, A
         ),
     ]
     return ctx
+
+
+def _public_text(value: str) -> str:
+    text = re.sub(
+        r"\s*\([^)]*(?:C?§\d|F\d|SETU-\d)[^)]*\)",
+        "",
+        value,
+    )
+    text = re.sub(r"(?:C?§\d+(?:\.\d+)?|\bF\d+\b|\bSETU-\d+\b)", "", text)
+    text = re.sub(r"\bmediator\b", "Setu", text, flags=re.IGNORECASE)
+    return re.sub(r"\s{2,}", " ", text).strip(" ·—")

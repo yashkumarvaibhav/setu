@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field, provenance_value %}
+{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field, provenance_value %}
 
 {% macro evidence_table(table, rows, label) -%}
 <div class="tbl-wrap">
@@ -41,13 +41,13 @@
   {% elif kind == "not_found" %}
     <div class="state-empty state-not-found" role="status">
       <h2>No registry knows <span class="tnum">{{ canonical }}</span></h2>
-      <p>The sources answered. None of them hold this plate. That is information, not a failed search, and it is not a silent source.</p>
+      <p>All registries responded, but none has a matching record.</p>
       <p class="view-360__trace">
         <a class="btn btn--ghost" href="/trace/{{ canonical }}">View federation trace</a>
       </p>
     </div>
   {% elif kind == "unavailable" %}
-    {{ unavailable_state(unavailable_source, "The source did not answer. This is not an empty result and it is not proof that no vehicle exists. Retry, or treat the answer as incomplete.", retry_href="/vehicle/" ~ canonical) }}
+    {{ unavailable_state(unavailable_source, "Setu could not complete this vehicle view because the registry did not answer. Retry before relying on the result.", retry_href="/vehicle/" ~ canonical) }}
     <p class="view-360__trace">
       <a class="btn btn--ghost" href="/trace/{{ canonical }}">View federation trace</a>
     </p>
@@ -55,10 +55,16 @@
     <header class="banner" data-verdict="{{ banner.status }}" aria-live="polite">
       <p class="eyebrow">Vehicle 360</p>
       <h1 class="tnum">{{ canonical }}</h1>
-      {% if banner.status %}{{ status_chip(banner.status, banner.label) }}{% endif %}
+      {% if banner.status %}
+      <div class="status-with-help">
+        {{ status_chip(banner.status, banner.label) }}
+        {% if banner.help %}{{ definition_help("help-vehicle-verdict", banner.label, banner.help) }}{% endif %}
+      </div>
+      {% endif %}
       <p class="banner__metrics">
         {% if banner.confidence %}<span class="tnum">confidence {{ banner.confidence }}</span>{% endif %}
         {% if banner.completeness %}<span class="tnum">completeness {{ banner.completeness }}</span>{% endif %}
+        {% if banner.confidence or banner.completeness %}{{ definition_help("help-vehicle-evidence-scores", "Confidence and completeness", "Confidence measures how certain Setu is that the records describe the same vehicle. Completeness is the share of required registries that answered.", "What do confidence and completeness mean?") }}{% endif %}
       </p>
       {% if banner.is_expired and banner.days_since_lapse is not none %}
       <p>Cover ran out <span class="tnum">{{ banner.days_since_lapse }}</span> days ago. This is not a cancellation.</p>
@@ -81,7 +87,7 @@
     {% if sources %}
     <div class="chip-row" data-role="source-strip" aria-label="Source strip">
       {% for src in sources %}
-        {{ source_chip(src.source_id, src.state, src.latency_ms) }}
+        {{ source_chip(src.source_label, src.state, src.latency_ms) }}
       {% endfor %}
     </div>
     {% endif %}
@@ -130,6 +136,6 @@
 
 <template id="tpl-panel-loading">{{ loading_state("Loading panel") }}</template>
 <template id="tpl-panel-empty">{{ empty_state("No policies on record", "The insurance registry answered. It holds nothing for this plate.") }}</template>
-<template id="tpl-panel-unavailable">{{ unavailable_state("Insurance registry", "The source did not answer. This is not an empty policy list.", retry_href="#") }}</template>
+<template id="tpl-panel-unavailable">{{ unavailable_state("Insurance registry", "The registry did not answer. This is not an empty policy list.", retry_href="/") }}</template>
 <template id="tpl-panel-error">{{ error_state("This panel could not be shown", "Reload the vehicle. This is not an empty answer.") }}</template>
 {% endblock %}

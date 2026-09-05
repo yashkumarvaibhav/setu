@@ -80,9 +80,9 @@ def http_lookup(canon: str, *, base_url: str) -> dict[str, Any]:
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
-            "The mediator did not respond. This is not an empty registry."
+            "Setu could not reach the registry service. No empty result was inferred."
         ) from exc
-    return _response_object(response, "The mediator lookup")
+    return _response_object(response, "The search response")
 
 
 def http_trace(query: str, vrn: str, *, base_url: str) -> dict[str, Any]:
@@ -97,9 +97,9 @@ def http_trace(query: str, vrn: str, *, base_url: str) -> dict[str, Any]:
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
-            "The mediator did not respond with a trace. This is not an empty plan."
+            "Setu could not load the trace. No empty plan was inferred."
         ) from exc
-    return _response_object(response, "The mediator trace")
+    return _response_object(response, "The trace response")
 
 
 def _http_detail(response: httpx.Response) -> str:
@@ -132,10 +132,9 @@ def http_queue(*, base_url: str) -> dict[str, Any]:
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
-            "The mediator did not respond with a match queue. "
-            "This is not an empty correspondence list."
+            "Setu could not load the match queue. No empty queue was inferred."
         ) from exc
-    return _response_object(response, "The mediator match queue")
+    return _response_object(response, "The match queue response")
 
 
 def http_match_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[str, Any]:
@@ -150,9 +149,9 @@ def http_match_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
-            "The mediator did not record the review decision. This is not an empty queue."
+            "Setu could not record the review decision. The queue was not changed."
         ) from exc
-    return _response_object(response, "The mediator review response")
+    return _response_object(response, "The review response")
 
 
 def http_match_run(*, base_url: str) -> dict[str, Any]:
@@ -162,7 +161,7 @@ def http_match_run(*, base_url: str) -> dict[str, Any]:
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
-            "The mediator did not re-run the matcher. Existing decisions were not discarded."
+            "Setu could not re-run the matcher. Existing decisions were kept."
         ) from exc
     return _response_object(response, "The matcher re-run")
 
@@ -174,9 +173,9 @@ def http_matview(*, base_url: str) -> dict[str, Any]:
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
-            "The mediator did not respond with the hot view. This is not zero uninsured."
+            "Setu could not load the count summary. This does not mean zero uninsured."
         ) from exc
-    return _response_object(response, "The hot view")
+    return _response_object(response, "The count summary")
 
 
 def http_stp_queue(*, base_url: str) -> dict[str, Any]:
@@ -186,9 +185,9 @@ def http_stp_queue(*, base_url: str) -> dict[str, Any]:
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
-            "The mediator did not respond with the STP queue. This is not an empty review."
+            "Setu could not load the review queue. No empty queue was inferred."
         ) from exc
-    return _response_object(response, "The STP queue")
+    return _response_object(response, "The review queue")
 
 
 def http_stp_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[str, Any]:
@@ -203,9 +202,9 @@ def http_stp_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[s
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
-            "The mediator did not record the STP decision. The queue was not changed."
+            "Setu could not record the case decision. The queue was not changed."
         ) from exc
-    return _response_object(response, "The STP action response")
+    return _response_object(response, "The case action response")
 
 
 def create_app(
@@ -572,7 +571,7 @@ def create_app(
         return templates.TemplateResponse(
             request,
             "shell.html",
-            {"page": "shell", "title": "Interface examples — Setu"},
+            {"page": "shell", "title": "Status guide — Setu"},
         )
 
     @app.get("/halt")

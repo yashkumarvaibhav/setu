@@ -41,6 +41,18 @@
 <svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="6" cy="6" r="4"/><path d="M6 5.4v2.8M6 3.8v.2"/></svg>
 {%- endmacro %}
 
+{% macro definition_help(help_id, term, body, question=none) -%}
+<span class="definition-help" data-definition-help>
+  <button type="button" class="definition-help__trigger" aria-label="{{ question or 'What does ' ~ term ~ ' mean?' }}" aria-describedby="{{ help_id }}" aria-controls="{{ help_id }}" aria-expanded="false">
+    {{ icon_info() }}
+  </button>
+  <span id="{{ help_id }}" class="definition-help__card" role="tooltip">
+    <strong>{{ term }}</strong>
+    <span>{{ body }}</span>
+  </span>
+</span>
+{%- endmacro %}
+
 {% macro icon_warn() -%}
 <svg class="state-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.2 17.4 16H2.6L10 3.2z"/><path d="M10 8v4.2M10 14.2v.3"/></svg>
 {%- endmacro %}
@@ -114,7 +126,7 @@
   {{ icon_alert() }}
   <div>
     <h2>{{ title }}</h2>
-    <p>What to fix: {{ fix }}</p>
+    <p>Next step: {{ fix }}</p>
   </div>
 </div>
 {%- endmacro %}
@@ -134,8 +146,8 @@
 {% macro provenance_value(field) -%}
 <div class="field-row__value{% if field.contested %} is-contested{% endif %}">
   <div class="prov">
-      <button type="button" class="prov__btn" aria-describedby="{{ field.tip_id }}">
-        <span class="prov__value tnum">{{ field.display }}</span>
+      <span class="prov__value tnum">{{ field.display }}</span>
+      <button type="button" class="prov__btn" aria-label="View evidence for {{ field.label }}" aria-describedby="{{ field.tip_id }}" aria-controls="{{ field.tip_id }}">
         {{ icon_info() }}
         <span class="visually-hidden">provenance</span>
       </button>
@@ -171,7 +183,10 @@
 
 {% macro provenance_field(field) -%}
 <div class="field-row{% if field.contested %} is-contested{% endif %}">
-  <div class="field-row__label">{{ field.label }}</div>
+  <div class="field-row__label">
+    <span>{{ field.label }}</span>
+    {% if field.definition %}{{ definition_help(field.definition_help_id, field.definition_term, field.definition) }}{% endif %}
+  </div>
   {{ provenance_value(field) }}
 </div>
 {%- endmacro %}

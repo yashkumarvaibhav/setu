@@ -249,21 +249,22 @@ def test_shared_key_group_has_lines_and_a_text_equivalent() -> None:
     assert "<svg" in html
 
 
-def test_h13_false_friends_appear_in_rejected_with_reasons() -> None:
+def test_look_alike_fields_appear_in_rejected_with_plain_reasons() -> None:
     html = _client(lambda: _queue_doc()).get("/review", params={"band": "rejected"}).text
     assert "theft.recovery_status" in html
     assert "insurance.pol_status" in html
     assert "↔" in html
-    assert "H13" in html
-    assert "none equivalent" in html
+    assert "H13" not in html
+    assert "§" not in html
+    assert "similar names but represent different things" in html
     rejected_at = html.find('id="rejected"')
     assert rejected_at != -1
     rejected = html[rejected_at:]
     assert "theft.recovery_status" in rejected
-    assert "false-friend" in rejected.lower() or "H13" in rejected
+    assert "blocked look-alike" in rejected.lower()
 
 
-def test_precision_recall_and_normalization_delta_are_above_the_queue() -> None:
+def test_precision_recall_and_standardization_gain_are_above_the_queue() -> None:
     html = _client(lambda: _queue_doc()).get("/review").text
     head = html.split('id="proposed"')[0]
     assert "precision" in head.lower()
@@ -271,7 +272,16 @@ def test_precision_recall_and_normalization_delta_are_above_the_queue() -> None:
     assert "1.000" in head or "1.00" in head or "1.0" in head
     assert "0.667" in head or "0.67" in head
     assert "0.96" in head
-    assert "normalization" in head.lower() or "probe" in head.lower() or "delta" in head.lower()
+    assert "standardization gain" in head.lower()
+
+
+def test_matcher_jargon_has_one_plain_language_definition_card() -> None:
+    html = _client(lambda: _queue_doc()).get("/review").text
+    trust = html[html.find('id="review-metrics-h"') : html.find('class="review-run"')]
+    assert 'aria-label="What do Matcher scores mean?"' in trust
+    assert "Precision is the share of proposed pairings that are correct" in trust
+    assert "Lsim compares names" in trust
+    assert "Wsim combines them" in trust
 
 
 def test_unmeasured_metrics_are_omitted_not_zero() -> None:

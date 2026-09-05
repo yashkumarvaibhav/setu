@@ -148,14 +148,14 @@ def test_five_fixture_spellings_resolve_to_the_same_vehicle() -> None:
     assert seen == [FIXTURE_CLEAN_INSURED] * len(spellings)
 
 
-def test_lowercase_spaced_design_example_shows_canonical_in_the_header() -> None:
+def test_lowercase_spaced_design_example_shows_standard_plate_in_the_header() -> None:
     def lookup(canonical: str) -> dict[str, Any]:
         return _found_payload(canonical)
 
     html = _client(lookup).get("/", params={"q": "dl 8c ab 1234"}).text
     header = html[html.find('id="search-canonical"') : html.find('id="search-canonical"') + 600]
     assert "DL8CAB1234" in header
-    assert "Canonical plate" in header
+    assert "Standard plate" in header
     assert "state-found" in _results(html)
 
 

@@ -342,16 +342,19 @@ def test_q3_names_insurance_as_pruned() -> None:
 
 def test_stages_and_correspondence_link_are_present() -> None:
     html = _client(lambda _q, _v: _q1_doc()).get(f"/trace/{FIXTURE_CLEAN_INSURED}").text
-    assert "Normalization" in html
+    assert "Standardization" in html
     assert "canon_vrn" in html
-    assert "Resolution" in html
+    assert "Vehicle identity" in html
     assert "exact" in html
-    assert "Fusion" in html
+    assert "Combined result" in html
     assert "MR-004" in html
     assert "rto.registration.make" in html
     assert "/review?" in html
     assert "accepted-set" in html
     assert 'href="#main-content"' in html
+    visible = html.split("<template", 1)[0]
+    assert "§" not in visible
+    assert "SETU-" not in visible
 
 
 def test_degraded_trace_is_not_an_empty_page() -> None:
@@ -397,6 +400,22 @@ def test_trace_mobile_cells_have_visible_header_labels() -> None:
     assert all("data-label=" in line for line in table_cells)
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
     assert ".view-trace .tbl td::before" in css
+
+
+def test_technical_trace_steps_offer_plain_language_definitions() -> None:
+    html = _client(lambda _q, _v: _q1_doc()).get(
+        f"/trace/{FIXTURE_CLEAN_INSURED}"
+    ).text
+    for label in (
+        "Registry selection",
+        "Values sent to registries",
+        "Standardization",
+        "Vehicle identity",
+        "Combined result",
+    ):
+        assert f'aria-label="What does {label} mean?"' in html
+    assert "replaces each requested result type with the registry relations" in html
+    assert "puts differently formatted registry values into one comparable form" in html
 
 
 def test_four_data_states_are_designed_in_templates() -> None:

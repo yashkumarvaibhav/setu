@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
+{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
 
 {% block content %}
 <div class="container">
@@ -14,10 +14,10 @@
       <label for="plate">Vehicle registration</label>
       <input id="plate" name="q" type="search" value="{{ query }}" autocomplete="off" spellcheck="false" placeholder="ZZ 0A AA 0001" aria-describedby="plate-hint search-canonical">
     </div>
-    <p id="plate-hint" class="hint">Try <span class="tnum">ZZ0AAA0001</span>. Spaces, hyphens, and lowercase are accepted; the canonical form appears before search.</p>
+    <p id="plate-hint" class="hint">Try <span class="tnum">ZZ0AAA0001</span>. Spaces, hyphens and lowercase are accepted; the standard form appears before search.</p>
     <p id="search-canonical" class="search-canonical tnum{% if not canonical %} is-idle{% endif %}" aria-live="polite">
       {%- if canonical -%}
-      <span class="eyebrow">Canonical plate</span> {{ canonical }}
+      <span class="eyebrow">Standard plate</span> {{ canonical }}
       {%- endif -%}
     </p>
     <button type="submit" class="btn">Search</button>
@@ -28,7 +28,7 @@
   {% if sources %}
   <div class="chip-row" data-role="source-strip" aria-label="Source strip">
     {% for src in sources %}
-      {{ source_chip(src.source_id, src.state, src.latency_ms) }}
+      {{ source_chip(src.source_label, src.state, src.latency_ms) }}
     {% endfor %}
   </div>
   {% endif %}
@@ -44,14 +44,19 @@
     {% elif state == "not_found" %}
       <div class="state-empty state-not-found" role="status">
         <h2>No registry knows <span class="tnum">{{ canonical }}</span></h2>
-        <p>The sources answered. None of them hold this plate. That is information, not a failed search, and it is not a silent source.</p>
+        <p>All registries responded, but none has a matching record.</p>
       </div>
     {% elif state == "unavailable" %}
-      {{ unavailable_state(unavailable_source, "The source did not answer. This is not an empty result and it is not proof that no vehicle exists. Retry, or treat the answer as incomplete.", retry_href="/?q=" ~ query) }}
+      {{ unavailable_state(unavailable_source, "Setu could not complete the search because this registry did not answer. Retry before relying on the result.", retry_href="/?q=" ~ query) }}
     {% elif state == "found" %}
       <div class="state-found" role="status">
         <h2 class="tnum">{{ canonical }}</h2>
-        {% if verdict_status %}{{ status_chip(verdict_status, verdict_label) }}{% endif %}
+        {% if verdict_status %}
+        <div class="status-with-help">
+          {{ status_chip(verdict_status, verdict_label) }}
+          {% if verdict_help %}{{ definition_help("help-search-verdict", verdict_label, verdict_help) }}{% endif %}
+        </div>
+        {% endif %}
         <p>The registries returned a match.</p>
         <p><a class="btn" href="/vehicle/{{ canonical }}">Open vehicle 360</a></p>
       </div>
@@ -89,11 +94,11 @@
 <template id="tpl-not-found">
   <div class="state-empty state-not-found" role="status">
     <h2>No registry knows <span class="tnum" data-slot="canonical"></span></h2>
-    <p>The sources answered. None of them hold this plate. That is information, not a failed search, and it is not a silent source.</p>
+    <p>All registries responded, but none has a matching record.</p>
   </div>
 </template>
 <template id="tpl-unavailable">
-  {{ unavailable_state("A registry", "The source did not answer. This is not an empty result and it is not proof that no vehicle exists. Retry, or treat the answer as incomplete.", retry_href="#") }}
+  {{ unavailable_state("A registry", "Setu could not complete the search because this registry did not answer. Retry before relying on the result.", retry_href="/") }}
 </template>
 <template id="tpl-found">
   <div class="state-found" role="status">
@@ -103,7 +108,7 @@
   </div>
 </template>
 <template id="tpl-error">
-  {{ error_state("Search could not run", "The mediator did not respond. This is not an empty registry.") }}
+  {{ error_state("Search could not run", "Setu could not reach the search service. Try again.") }}
 </template>
 <div id="chip-palette" hidden aria-hidden="true">
   {{ source_chip("_", "answered") }}

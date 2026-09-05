@@ -47,7 +47,7 @@ def idle_review_context() -> dict[str, Any]:
         "message": "",
         "notice": "",
         "rule": "",
-        "unavailable_source": "Mediator",
+        "unavailable_source": "Setu",
         "precision": "not measured",
         "recall": "not measured",
         "labelled": None,
@@ -75,7 +75,7 @@ def unavailable_review_context(message: str) -> dict[str, Any]:
         {
             "kind": "unavailable",
             "message": message,
-            "unavailable_source": "Mediator",
+            "unavailable_source": "Setu",
             "title": "Match review — Setu",
         }
     )
@@ -88,8 +88,7 @@ def empty_review_context() -> dict[str, Any]:
         {
             "kind": "empty",
             "message": (
-                "The matcher has not published correspondences yet. "
-                "That is not a failed registry, and it is not a silent source."
+                "The matcher has not published any field pairings yet."
             ),
         }
     )
@@ -158,7 +157,7 @@ def _h13_pairs(doc: Mapping[str, Any]) -> list[dict[str, str]]:
                 "left_short": left_short,
                 "right_short": right_short,
                 "pairing": f"{left_short} ↔ {right_short}",
-                "reason": str(item.get("reason") or ""),
+                "reason": _public_reason(str(item.get("reason") or "")),
             }
         )
     return out
@@ -205,7 +204,11 @@ def _row(item: Mapping[str, Any], focus: Mapping[str, str]) -> dict[str, Any]:
     wsim, _ = _score(item.get("wsim"))
     state = str(item.get("state") or "PROPOSED")
     chip_status, chip_label = STATE_CHIP.get(state, ("insufficient", state.lower()))
-    reasons = [str(part) for part in _list(item.get("constraint_reasons")) if part]
+    reasons = [
+        _public_reason(str(part))
+        for part in _list(item.get("constraint_reasons"))
+        if part
+    ]
     constraint_status, constraint_label = _constraint(reasons)
     source_label = (
         f"{item.get('source_id')}.{item.get('source_relation')}."
@@ -228,7 +231,7 @@ def _row(item: Mapping[str, Any], focus: Mapping[str, str]) -> dict[str, Any]:
         "isim_omitted": isim_omitted,
         "wsim": wsim,
         "samples": samples,
-        "target_note": "mediated (GAV — no stored instances)",
+        "target_note": "shared result field; Setu stores no duplicate record",
         "state": state,
         "state_status": chip_status,
         "state_label": chip_label,
@@ -247,9 +250,20 @@ def _constraint(reasons: Sequence[str]) -> tuple[str, str]:
     if not reasons:
         return "healthy", "gate passed"
     joined = " ".join(reasons)
-    if "H13" in joined or "false-friend" in joined.lower():
-        return "offline", "H13 false friend"
+    if (
+        "H13" in joined
+        or "false-friend" in joined.lower()
+        or "similar names" in joined.lower()
+    ):
+        return "offline", "blocked look-alike"
     return "degraded", reasons[0]
+
+
+def _public_reason(reason: str) -> str:
+    if "H13" in reason or "false-friend" in reason.lower():
+        return "These fields have similar names but represent different things."
+    without_refs = re.sub(r"\s*\((?:C?§|F\d|SETU-)[^)]*\)", "", reason)
+    return without_refs.replace("false-friend", "look-alike").strip()
 
 
 def _shared_key_group(

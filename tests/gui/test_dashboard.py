@@ -165,13 +165,13 @@ def test_dashboard_is_compact_and_in_the_primary_nav() -> None:
     assert 'href="#queue"' in html
 
 
-def test_counts_match_the_hot_view_rows() -> None:
+def test_counts_match_the_summary_rows() -> None:
     html = _visible(
         _client(matview=lambda: _matview(COUNTED_ROWS), stp_queue=lambda: _queue([])).get(
             "/dashboard"
         ).text
     )
-    assert "uninsured_sighting_daily" in html
+    assert "uninsured_sighting_daily" not in html
     assert "CAM-01" in html
     assert "CAM-02" in html
     assert "2026-07-01" in html
@@ -194,9 +194,21 @@ def test_staleness_marker_is_visible_without_a_table_scroll() -> None:
     assert marker_at != -1
     assert table_at == -1 or marker_at < table_at
     assert "4000" in html
-    assert "lag" in html.lower() or "12" in html
+    assert "age" in html.lower() or "12" in html
     lowered = html.lower()
-    assert "high-water" in lowered or "high water" in lowered or "watermark" in lowered
+    assert "latest event" in lowered
+
+
+def test_count_freshness_terms_have_plain_language_help() -> None:
+    html = _visible(
+        _client(matview=lambda: _matview(COUNTED_ROWS), stp_queue=lambda: _queue([]))
+        .get("/dashboard")
+        .text
+    )
+    marker = html[html.find('id="staleness"') : html.find('class="dash-head"')]
+    assert 'aria-label="What does Count freshness mean?"' in marker
+    assert "High-water mark is the newest source event included" in marker
+    assert "Lag is how long ago that refresh finished" in marker
 
 
 def test_unread_hot_view_is_not_zero_uninsured() -> None:
@@ -310,7 +322,9 @@ def test_queue_exposes_the_complete_evidence_before_actions() -> None:
     assert "2026-09-03" in html
     assert "Confidence" in html
     assert "0.00" in html
-    assert "complete §15 envelope" in html.lower()
+    assert "complete evidence record" in html.lower()
+    assert "§" not in html
+    assert "SETU-" not in html
     assert "SYNTHETIC OWNER" not in html
     evidence = client.get(
         "/api/dashboard/evidence",
@@ -502,7 +516,7 @@ def test_failed_action_keeps_independent_dashboard_data_visible() -> None:
     visible = _visible(response.text)
     assert "CAM-01" in visible
     assert FIXTURE_NEVER_INSURED in visible
-    assert "STP action" in visible
+    assert "Review action" in visible
     assert "Hot view did not respond" not in visible
     assert "STP queue did not respond" not in visible
 

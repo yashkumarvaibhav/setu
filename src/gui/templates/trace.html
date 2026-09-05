@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
+{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
 
 {% block main_attrs %} data-density="compact"{% endblock %}
 
 {% block content %}
 <div class="container view-trace">
   <header class="trace-head">
-    <p class="eyebrow">Federation trace · §19.3 · F08</p>
+    <p class="eyebrow">Federation trace</p>
     <h1>{% if canonical %}<span class="tnum">{{ canonical }}</span>{% else %}Federation trace{% endif %}</h1>
-    {% if query_label %}<p class="hint">Query {{ query_label }} — one global request, five isolated wrappers, no SQL from the mediator.</p>{% endif %}
+    {% if query_label %}<p class="hint">Query {{ query_label }} — one request across five isolated registries. Setu sends API requests, never database queries.</p>{% endif %}
   </header>
 
-  <nav class="trace-queries" aria-label="Demonstrable queries">
+  <nav class="trace-queries" aria-label="Available queries">
     {% for item in query_links %}
     <a class="{{ item.active }}" href="{{ item.href }}" {% if item.active %}aria-current="page"{% endif %} title="{{ item.hint }}">{{ item.title }}</a>
     {% endfor %}
@@ -20,7 +20,7 @@
   {% if kind == "idle" %}
     <div class="state-empty" role="status">
       <h2>Pick a query, or open a trace from a vehicle</h2>
-      <p>Q1 needs a plate. Q3 is the prune: insurance is not asked, and that is not a missing answer.</p>
+      <p>Q1 needs a plate. Q3 skips insurance because it is not needed; skipped is different from no response.</p>
       <form class="trace-q1" method="get" action="/trace">
         <input type="hidden" name="query" value="Q1">
         <div class="field">
@@ -37,7 +37,7 @@
   {% elif kind == "unavailable" %}
     {{ unavailable_state(unavailable_source, message, retry_href=retry_href) }}
   {% elif kind == "loading" %}
-    {{ loading_state("Unfolding the global query") }}
+    {{ loading_state("Preparing registry requests") }}
   {% elif kind == "trace" %}
 
     {% if degraded %}
@@ -47,19 +47,22 @@
     {% endif %}
 
     <section class="trace-step" id="trace-global" aria-labelledby="trace-global-h">
-      <h2 id="trace-global-h">1. Global query</h2>
-      <p class="lede">The <span class="tnum">§10.1</span> object. Reformulation unfolds GAV views; the mediator never sends SQL.</p>
+      <h2 id="trace-global-h">1. Global request</h2>
+      <p class="lede">The request as Setu understood it, before choosing which registries to contact.</p>
       <dl class="trace-meta">
         <div><dt>Label</dt><dd class="tnum">{{ query.label }}</dd></div>
-        <div><dt>:asof</dt><dd class="tnum">{{ query.asof }}</dd></div>
+        <div><dt>As of</dt><dd class="tnum">{{ query.asof }}</dd></div>
         <div><dt>Predicate</dt><dd class="tnum">{{ query.predicate or "none" }}</dd></div>
         <div><dt>Relations</dt><dd>{{ query.relations|join(", ") }}</dd></div>
       </dl>
     </section>
 
     <section class="trace-step" id="trace-unfold" aria-labelledby="trace-unfold-h">
-      <h2 id="trace-unfold-h">2. Unfolding</h2>
-      <p>Each global relation is replaced by its GAV definition (<span class="tnum">C§5.1</span>).</p>
+      <div class="heading-with-help">
+        <h2 id="trace-unfold-h">2. Registry selection</h2>
+        {{ definition_help("help-trace-registry-selection", "Registry selection", "This step replaces each requested result type with the registry relations that can provide it before any registry is called.") }}
+      </div>
+      <p>Setu identifies the registry relations that can answer the request.</p>
       <ol class="trace-unfold">
         {% for step in unfolding %}
         <li data-kind="{{ step.kind }}">
@@ -71,15 +74,18 @@
     </section>
 
     <section class="trace-step" id="trace-literals" aria-labelledby="trace-literals-h">
-      <h2 id="trace-literals-h">3. Source-side literals</h2>
-      <p>One <span class="tnum">vrn</span> predicate inverted into five wrapper spellings. Predicate inversion is what makes pushdown legal.</p>
+      <div class="heading-with-help">
+        <h2 id="trace-literals-h">3. Values sent to registries</h2>
+        {{ definition_help("help-trace-registry-values", "Values sent to registries", "These are the exact values sent after Setu formats the registration for each registry.") }}
+      </div>
+      <p>Each registry receives the registration in the format it expects.</p>
       <div class="tbl-wrap">
         <table class="tbl" data-role="literals">
           <thead>
             <tr>
               <th scope="col">Source</th>
               <th scope="col">Target</th>
-              <th scope="col">Literal received</th>
+              <th scope="col">Value received</th>
               <th scope="col">Format</th>
             </tr>
           </thead>
@@ -88,7 +94,7 @@
             <tr data-source="{{ row.source_id }}">
               <td data-label="Source">{{ row.source_id }}</td>
               <td data-label="Target" class="tnum">{{ row.target }}</td>
-              <td data-label="Literal received" class="tnum">{{ row.literal }}</td>
+              <td data-label="Value received" class="tnum">{{ row.literal }}</td>
               <td data-label="Format">{{ row.plate_format }}</td>
             </tr>
             {% endfor %}
@@ -98,8 +104,8 @@
     </section>
 
     <section class="trace-step" id="trace-subqueries" aria-labelledby="trace-subqueries-h">
-      <h2 id="trace-subqueries-h">4. Per-source subqueries</h2>
-      <p>Wrapper <span class="tnum">GET /query</span> requests. Not SQL.</p>
+      <h2 id="trace-subqueries-h">4. Registry requests</h2>
+      <p>The API request sent to each selected registry.</p>
       <div class="tbl-wrap">
         <table class="tbl" data-role="subqueries">
           <thead>
@@ -129,10 +135,10 @@
     </section>
 
     <section class="trace-step" id="trace-plan" aria-labelledby="trace-plan-h">
-      <h2 id="trace-plan-h">5. Plan and execution</h2>
-      <p>Pruned, blocked, empty and failed are four facts. A timeout is not an empty table.</p>
+      <h2 id="trace-plan-h">5. Registry responses</h2>
+      <p>Not asked, blocked, answered with no match and no response remain distinct outcomes.</p>
       {% if execution.wall_ms is not none %}
-      <p class="tnum">Wall <span class="tnum">{{ execution.wall_ms }}</span> ms — independent sources run concurrently.</p>
+      <p class="tnum">Completed in <span class="tnum">{{ execution.wall_ms }}</span> ms. Independent registries are contacted at the same time.</p>
       {% endif %}
       <div class="tbl-wrap">
         <table class="tbl" data-role="execution">
@@ -163,9 +169,12 @@
     </section>
 
     <section class="trace-step" id="trace-normalize" aria-labelledby="trace-normalize-h">
-      <h2 id="trace-normalize-h">6. Normalization · §11</h2>
+      <div class="heading-with-help">
+        <h2 id="trace-normalize-h">6. Standardization</h2>
+        {{ definition_help("help-trace-standardization", "Standardization", "Standardization puts differently formatted registry values into one comparable form without changing the source records.") }}
+      </div>
       {% if not normalization.present %}
-        {{ empty_state("No §11 chain on this query", normalization.empty_reason) }}
+        {{ empty_state("No standardization needed", normalization.empty_reason) }}
       {% else %}
       <div class="tbl-wrap">
         <table class="tbl" data-role="normalization">
@@ -173,7 +182,7 @@
             <tr>
               <th scope="col">Source</th>
               <th scope="col">Attribute</th>
-              <th scope="col">Op</th>
+              <th scope="col">Operation</th>
               <th scope="col">Input</th>
               <th scope="col">Output</th>
             </tr>
@@ -195,11 +204,14 @@
     </section>
 
     <section class="trace-step" id="trace-resolve" aria-labelledby="trace-resolve-h">
-      <h2 id="trace-resolve-h">7. Resolution · §12</h2>
+      <div class="heading-with-help">
+        <h2 id="trace-resolve-h">7. Vehicle identity</h2>
+        {{ definition_help("help-trace-vehicle-identity", "Vehicle identity", "Setu checks whether records from different registries refer to the same vehicle and shows uncertainty when they do not.") }}
+      </div>
       {% if not resolution.present %}
         {{ empty_state("No identity step on this query", resolution.empty_reason) }}
       {% else %}
-        {% if resolution.outcome %}{{ status_chip("healthy" if resolution.outcome == "RESOLVED" else "degraded", resolution.outcome) }}{% endif %}
+        {% if resolution.outcome %}{{ status_chip("healthy" if resolution.outcome == "RESOLVED" else "degraded", resolution.outcome|replace("_", " ")|title) }}{% endif %}
         <dl class="trace-meta">
           <div><dt>Path</dt><dd>{{ resolution.path }}</dd></div>
           <div><dt>Observed</dt><dd class="tnum">{{ resolution.observed }}</dd></div>
@@ -214,9 +226,12 @@
     </section>
 
     <section class="trace-step" id="trace-fuse" aria-labelledby="trace-fuse-h">
-      <h2 id="trace-fuse-h">8. Fusion · §13</h2>
+      <div class="heading-with-help">
+        <h2 id="trace-fuse-h">8. Combined result</h2>
+        {{ definition_help("help-trace-combined-result", "Combined result", "Setu combines matching registry records while keeping disagreements and alternative values visible.") }}
+      </div>
       {% if not fusion.present %}
-        {{ empty_state("No fusion on this query", fusion.empty_reason) }}
+        {{ empty_state("No records to combine", fusion.empty_reason) }}
       {% else %}
         {% if fusion.cover %}<p>Cover standing: <span class="tnum">{{ fusion.cover }}</span></p>{% endif %}
         {% if fusion.conflicts %}
@@ -264,9 +279,9 @@
     </section>
 
     <section class="trace-step" id="trace-mapped" aria-labelledby="trace-mapped-h">
-      <h2 id="trace-mapped-h">9. Mapped values · §8 → display</h2>
+      <h2 id="trace-mapped-h">9. Field sources</h2>
       {% if not mapped_values %}
-        {{ empty_state("No mapped 360 fields", "This query did not assemble envelopes, so there is no correspondence chain to walk.") }}
+        {{ empty_state("No result fields", "This request did not assemble a vehicle result, so there are no field sources to show.") }}
       {% else %}
       <div class="tbl-wrap">
         <table class="tbl" data-role="mapped">
@@ -276,7 +291,7 @@
               <th scope="col">Value</th>
               <th scope="col">Rule</th>
               <th scope="col">Correspondence</th>
-              <th scope="col">Accepted by</th>
+              <th scope="col">Approved by</th>
             </tr>
           </thead>
           <tbody>
@@ -288,7 +303,7 @@
               <td data-label="Correspondence">
                 <a class="trace-corr" href="{{ item.href }}">{{ item.correspondence_id }}</a>
               </td>
-              <td data-label="Accepted by">{{ item.accepted_by }}</td>
+              <td data-label="Approved by">{{ item.accepted_by }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -304,12 +319,12 @@
     {% endif %}
 
   {% else %}
-    {{ empty_state("No trace loaded", "Search a plate on the 360, or pick Q3 to see a prune.") }}
+    {{ empty_state("No trace loaded", "Search for a vehicle, or choose one of the available queries.") }}
   {% endif %}
 </div>
 
-<template id="tpl-trace-loading">{{ loading_state("Unfolding the global query") }}</template>
+<template id="tpl-trace-loading">{{ loading_state("Preparing registry requests") }}</template>
 <template id="tpl-trace-empty">{{ empty_state("No policies on record", "The insurance registry answered. It holds nothing for this plate.") }}</template>
-<template id="tpl-trace-unavailable">{{ unavailable_state("Insurance registry", "The source did not answer. This is not an empty policy list.", retry_href="#") }}</template>
+<template id="tpl-trace-unavailable">{{ unavailable_state("Insurance registry", "The registry did not answer. This is not an empty policy list.", retry_href="/trace") }}</template>
 <template id="tpl-trace-error">{{ error_state("This trace could not be shown", "Reload. This is not an empty plan.") }}</template>
 {% endblock %}

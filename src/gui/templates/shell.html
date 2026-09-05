@@ -1,110 +1,66 @@
 {% extends "base.html" %}
-{% from "macros.html" import status_chip, source_chip, empty_state, unavailable_state, error_state, loading_state, stat_tile %}
+{% from "macros.html" import definition_help, source_chip, status_chip %}
 
 {% block content %}
 <div class="container view-shell">
   <header class="hero">
-    <p class="eyebrow">UI reference · static examples</p>
-    <h1>Interface examples</h1>
-    <p class="lede">Every later screen reuses these components. This page does not query any registry or show current service health.</p>
+    <p class="eyebrow">Status guide</p>
+    <h1>How Setu labels results</h1>
+    <p class="lede">Use this guide when a verdict or registry response needs clarification. These labels appear throughout Setu.</p>
   </header>
 
-  <aside class="example-notice" role="note">
-    {{ status_chip("advisory", "Examples only") }}
-    <p><strong>Not live registry status.</strong> The values and states below are static specimens showing how real results are labelled.</p>
-  </aside>
-
   <section class="section" aria-labelledby="verdicts-heading">
-    <h2 id="verdicts-heading">Verdicts</h2>
-    <p class="hint">Icon, word, and colour. Expired and not covered are different facts.</p>
-    <div class="chip-row">
-      {{ status_chip("insured", "Insured") }}
-      {{ status_chip("expired", "Expired") }}
-      {{ status_chip("not-covered", "Not covered") }}
-      {{ status_chip("uninsured", "Uninsured") }}
-      {{ status_chip("stolen", "Stolen or scrapped") }}
-      {{ status_chip("insufficient", "Insufficient evidence") }}
-    </div>
+    <h2 id="verdicts-heading">Vehicle verdicts</h2>
+    <p class="hint">A verdict is based on the selected date and the registry evidence available for that request.</p>
+    <ul class="status-legend">
+      <li class="status-legend__item">
+        {{ status_chip("insured", "Insured") }}
+        {{ definition_help("help-verdict-insured", "Insured", "An active policy covers the vehicle on the selected date.") }}
+      </li>
+      <li class="status-legend__item">
+        {{ status_chip("expired", "Expired") }}
+        {{ definition_help("help-verdict-expired", "Expired", "Policies exist, but none is active and at least one has lapsed.") }}
+      </li>
+      <li class="status-legend__item">
+        {{ status_chip("not-covered", "Not covered") }}
+        {{ definition_help("help-verdict-not-covered", "Not covered", "Policies exist, but all are cancelled or have not started. This is not an expiry.") }}
+      </li>
+      <li class="status-legend__item">
+        {{ status_chip("uninsured", "Uninsured") }}
+        {{ definition_help("help-verdict-uninsured", "Uninsured", "The insurance registry answered and has no policy for this vehicle.") }}
+      </li>
+      <li class="status-legend__item">
+        {{ status_chip("stolen", "Stolen or scrapped") }}
+        {{ definition_help("help-verdict-stolen", "Stolen or scrapped", "An unresolved theft or scrappage record takes priority over insurance status.") }}
+      </li>
+      <li class="status-legend__item">
+        {{ status_chip("insufficient", "Insufficient evidence") }}
+        {{ definition_help("help-verdict-insufficient", "Insufficient evidence", "The vehicle identity could not be resolved, or a required registry did not answer. Setu will not enforce automatically.") }}
+      </li>
+    </ul>
   </section>
 
   <section class="section" aria-labelledby="sources-heading">
-    <h2 id="sources-heading">Example source states</h2>
-    <p class="hint">Static examples, not current service health. Four states, four labels: silence is not emptiness.</p>
-    <div class="chip-row">
-      {{ source_chip("source-a", "answered", 41) }}
-      {{ source_chip("source-b", "empty", 38) }}
-      {{ source_chip("source-c", "pruned") }}
-      {{ source_chip("source-d", "no-response") }}
-    </div>
-  </section>
-
-  <div data-density="compact">
-    <section class="section" aria-labelledby="tiles-heading">
-      <h2 id="tiles-heading">Example count tiles</h2>
-      <div class="tiles">
-        {{ stat_tile("Sightings today", "128", "n = 128 · synthetic window") }}
-        {{ stat_tile("Median latency", "41 ms", "five wrappers") }}
-        {{ stat_tile("Completeness", "0.80", "4 of 5 asked sources answered") }}
-        {{ stat_tile("Open cases", "0", "empty is good news") }}
-      </div>
-    </section>
-
-    <section class="section" aria-labelledby="table-heading">
-      <h2 id="table-heading">Example match-review table</h2>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead>
-            <tr>
-              <th scope="col">Plate</th>
-              <th scope="col">Retrieved</th>
-              <th scope="col">Rows</th>
-              <th scope="col">Latency</th>
-              <th scope="col">Confidence</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td data-label="Plate" class="tnum">ZZ0AAA0001</td>
-              <td data-label="Retrieved" class="tnum">2026-09-04</td>
-              <td data-label="Rows" class="tnum">12</td>
-              <td data-label="Latency" class="tnum">44 ms</td>
-              <td data-label="Confidence" class="tnum">0.94</td>
-            </tr>
-            <tr>
-              <td data-label="Plate" class="tnum">ZZ0AAA0009</td>
-              <td data-label="Retrieved" class="tnum">2026-09-04</td>
-              <td data-label="Rows" class="tnum">6</td>
-              <td data-label="Latency" class="tnum">117 ms</td>
-              <td data-label="Confidence" class="tnum">0.71</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-
-  <section class="section" aria-labelledby="states-heading">
-    <h2 id="states-heading">Four response-state examples</h2>
-    <p class="hint">Static component examples—not live registry status. Real screens show these only in response to an actual request.</p>
-    <div class="state-grid">
-      <article class="state-example">
-        <p class="eyebrow">Example · loading</p>
-        <p class="hint">Shown only while a real request is in flight.</p>
-        {{ loading_state("Example request in progress", example=true) }}
-      </article>
-      <article class="state-example">
-        <p class="eyebrow">Example · empty answer</p>
-        {{ empty_state("No records returned", "The example source answered. It holds nothing for this request.", example=true) }}
-      </article>
-      <article class="state-example">
-        <p class="eyebrow">Example · unavailable source</p>
-        {{ unavailable_state("Example registry", "This specimen shows how a real non-response differs from an empty answer.", retry_href=none, example=true) }}
-      </article>
-      <article class="state-example">
-        <p class="eyebrow">Example · invalid request</p>
-        {{ error_state("The plate is not well-formed", "Use an Indian registration such as DL8CAB1234, with or without spaces.", example=true) }}
-      </article>
-    </div>
+    <h2 id="sources-heading">Registry responses</h2>
+    <p class="hint">A registry that answered with no match is different from one that did not answer.</p>
+    <ul class="status-legend status-legend--sources">
+      <li class="status-legend__item">
+        {{ source_chip("Registry", "answered") }}
+        {{ definition_help("help-source-answered", "Answered", "The registry answered and returned one or more matching records.") }}
+      </li>
+      <li class="status-legend__item">
+        {{ source_chip("Registry", "empty") }}
+        {{ definition_help("help-source-empty", "Answered, nothing found", "The registry answered successfully but holds no matching record.") }}
+      </li>
+      <li class="status-legend__item">
+        {{ source_chip("Registry", "pruned") }}
+        {{ definition_help("help-source-pruned", "Pruned", "Setu determined that this registry was not needed, so it was not asked.") }}
+      </li>
+      <li class="status-legend__item">
+        {{ source_chip("Registry", "no-response") }}
+        {{ definition_help("help-source-no-response", "No response", "The registry was asked but did not answer. Its absence is not treated as an empty result.") }}
+      </li>
+    </ul>
   </section>
 </div>
 {% endblock %}

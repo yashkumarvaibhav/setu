@@ -57,7 +57,7 @@ alone: a verdict chip carries an icon *and* a text label.
 ### What each screen is for
 
 **S1 Search (`§19.1`).** One field. Any of the five plate spellings, any case.
-The canonical form appears *before* the registries answer, so `§11.1` is visible
+The UI labels the canonical value as the **standard plate** and shows it *before* the registries answer, so `§11.1` is visible
 rather than magic. Typing `zz 0a aa 0001` must show `ZZ0AAA0001` in the header.
 
 States, all designed: idle (the screenshots above) · loading (five source chips
@@ -89,7 +89,7 @@ too. Open `/trace/ZZ0AAA0001` and find `anpr` receiving `ZZ 0A AA 0001` while
 `theft` receives `zz0aaa0001`.
 
 **S4 Schema match review (`§19.4`).** Precision **1.000**, recall **0.667**
-against the 60-pair gold set, plus the `SETU-0023` normalization delta
+against the 60-pair gold set, plus the `SETU-0023` standardization gain
 `0.000 → 0.992`, above the queue. Four bounded bands: proposed / needs review /
 rejected / accepted. The rejected `H13` false friends with reasons are as much
 of the demonstration as the acceptances. Re-run:
@@ -288,7 +288,7 @@ session).
 3. Confirm every screenshot above has a light and a dark counterpart.
 4. Open [`../README.md`](../README.md). The four names and roll numbers match
    the table at the top of this file.
-5. Search `zz 0a aa 0001`. Canonical `ZZ0AAA0001` appears before results.
+5. Search `zz 0a aa 0001`. **Standard plate** `ZZ0AAA0001` appears before results.
    Verdict **Insured**.
 6. Open the trace. Five literals, five spellings.
 7. `bin/setu stop insurance`, reload. Verdict **Insufficient evidence**. No new

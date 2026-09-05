@@ -15,7 +15,7 @@
     rto: "RTO",
     theft: "Theft",
     morth: "MoRTH",
-    mediator: "Mediator"
+    mediator: "Setu"
   };
 
   function canonVrn(raw) {
@@ -33,7 +33,7 @@
     el.replaceChildren();
     var eye = document.createElement("span");
     eye.className = "eyebrow";
-    eye.textContent = "Canonical plate";
+    eye.textContent = "Standard plate";
     el.appendChild(eye);
     el.appendChild(document.createTextNode(" " + canon));
   }
@@ -91,7 +91,10 @@
       var chip = chipFromPalette(item.state || "pending");
       if (!chip) return;
       var name = chip.querySelector(".source-chip__name");
-      if (name) name.textContent = item.source_id;
+      if (name) {
+        var key = String(item.source_id || "").toLowerCase();
+        name.textContent = SOURCE_TITLE[key] || String(item.source_id || "").toUpperCase();
+      }
       var latency = chip.querySelector(".source-chip__latency");
       if (item.latency_ms == null) {
         if (latency) latency.remove();

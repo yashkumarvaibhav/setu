@@ -7,6 +7,7 @@ empty table.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from gui.plate import MALFORMED_MESSAGE, ParsedPlate
@@ -97,7 +98,7 @@ def unavailable_trace_context(
             "query_label": query_label,
             "message": message,
             "title": "Federation trace — Setu",
-            "unavailable_source": "Mediator",
+            "unavailable_source": "Setu",
             "query_links": _query_links(query_label, canonical),
             "retry_href": _retry_href(query_label, canonical),
         }
@@ -127,7 +128,9 @@ def context_from_document(
                 "kind": kind if kind in {"malformed", "error", "unavailable"} else "error",
                 "canonical": held_canon,
                 "query_label": label,
-                "message": str(doc.get("message") or "The mediator did not return a trace."),
+                "message": _public_text(
+                    str(doc.get("message") or "Setu could not load this trace.")
+                ),
                 "query_links": _query_links(label, held_canon),
                 "retry_href": _retry_href(label, held_canon),
                 "title": f"Trace {label} — Setu",
@@ -160,40 +163,44 @@ def context_from_document(
             "query_label": label,
             "degraded": bool(doc.get("degraded")),
             "query": query,
-            "unfolding": _list(doc.get("unfolding")),
+            "unfolding": _public_value(_list(doc.get("unfolding"))),
             "literals": _list(doc.get("literals")),
             "subqueries": _list(doc.get("subqueries")),
             "plan_sources": _list(plan.get("sources")),
             "plan_calls": _list(plan.get("calls")),
             "execution": {
                 "wall_ms": execution.get("wall_ms"),
-                "sources": _list(execution.get("sources")),
+                "sources": _public_value(_list(execution.get("sources"))),
             },
             "normalization": {
                 "present": bool(normalization.get("present")),
-                "empty_reason": str(normalization.get("empty_reason") or ""),
-                "steps": _list(normalization.get("steps")),
+                "empty_reason": _public_text(
+                    str(normalization.get("empty_reason") or "")
+                ),
+                "steps": _public_value(_list(normalization.get("steps"))),
             },
             "resolution": {
                 "present": bool(resolution.get("present")),
-                "empty_reason": str(resolution.get("empty_reason") or ""),
+                "empty_reason": _public_text(str(resolution.get("empty_reason") or "")),
                 "outcome": resolution.get("outcome"),
-                "path": resolution.get("path"),
-                "reason": str(resolution.get("reason") or ""),
+                "path": _public_value(resolution.get("path")),
+                "reason": _public_text(str(resolution.get("reason") or "")),
                 "observed": resolution.get("observed"),
                 "resolved_vrn": resolution.get("resolved_vrn"),
                 "candidates": _list(resolution.get("candidates")),
-                "corroboration": str(resolution.get("corroboration") or ""),
+                "corroboration": _public_text(
+                    str(resolution.get("corroboration") or "")
+                ),
                 "anchor_outcome": resolution.get("anchor_outcome"),
             },
             "fusion": {
                 "present": bool(fusion.get("present")),
-                "empty_reason": str(fusion.get("empty_reason") or ""),
-                "contested": _list(fusion.get("contested")),
-                "conflicts": conflicts,
+                "empty_reason": _public_text(str(fusion.get("empty_reason") or "")),
+                "contested": _public_value(_list(fusion.get("contested"))),
+                "conflicts": _public_value(conflicts),
                 "cover": fusion.get("cover"),
             },
-            "mapped_values": _list(doc.get("mapped_values")),
+            "mapped_values": _public_value(_list(doc.get("mapped_values"))),
             "query_links": _query_links(label, held_canon),
             "title": _title(label, held_canon),
             "banner": _banner(resolution, fusion, doc),
@@ -236,6 +243,28 @@ def _list(raw: object) -> list[Any]:
 
 def _as_dict(raw: object) -> dict[str, Any]:
     return dict(raw) if isinstance(raw, dict) else {}
+
+
+def _public_value(raw: Any) -> Any:
+    if isinstance(raw, str):
+        return _public_text(raw)
+    if isinstance(raw, list):
+        return [_public_value(item) for item in raw]
+    if isinstance(raw, dict):
+        return {key: _public_value(value) for key, value in raw.items()}
+    return raw
+
+
+def _public_text(value: str) -> str:
+    text = re.sub(
+        r"\s*\([^)]*(?:C?§\d|F\d|SETU-\d)[^)]*\)",
+        "",
+        value,
+    )
+    text = re.sub(r"(?:C?§\d+(?:\.\d+)?|\bF\d+\b|\bSETU-\d+\b)", "", text)
+    text = re.sub(r"\bmediator\b", "Setu", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bGAV\b", "registry mapping", text)
+    return re.sub(r"\s{2,}", " ", text).strip(" ·—")
 
 
 def _banner(

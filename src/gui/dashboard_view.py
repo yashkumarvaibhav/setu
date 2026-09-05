@@ -6,6 +6,7 @@ The 360 view never reads this document (`§18.3`).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 from urllib.parse import urlencode
@@ -42,8 +43,8 @@ def idle_dashboard_context() -> dict[str, Any]:
         "queue_kind": "idle",
         "counts_message": "",
         "queue_message": "",
-        "counts_unavailable_source": "Hot view",
-        "queue_unavailable_source": "STP queue",
+        "counts_unavailable_source": "Count summary",
+        "queue_unavailable_source": "Review queue",
         "staleness": None,
         "tiles": [],
         "rows": [],
@@ -83,17 +84,17 @@ def context_from_documents(
     ctx["filters"] = held_filters
     ctx["notice"] = notice
     ctx["action_kind"] = action_kind
-    ctx["action_message"] = action_message
+    ctx["action_message"] = _public_text(action_message)
 
     if matview_error:
         ctx["counts_kind"] = "unavailable"
-        ctx["counts_message"] = matview_error
-        ctx["counts_unavailable_source"] = "Hot view"
+        ctx["counts_message"] = _public_text(matview_error)
+        ctx["counts_unavailable_source"] = "Count summary"
         ctx["staleness"] = _staleness(None)
         ctx["tiles"] = _tiles(built=False, uninsured=0, vehicles=0, days=0, open_count=0)
     elif matview is None:
         ctx["counts_kind"] = "error"
-        ctx["counts_message"] = "The hot view response was not an object."
+        ctx["counts_message"] = "The count summary returned an unreadable response."
         ctx["staleness"] = _staleness(None)
         ctx["tiles"] = _tiles(built=False, uninsured=0, vehicles=0, days=0, open_count=0)
     else:
@@ -102,8 +103,8 @@ def context_from_documents(
     open_count = 0
     if queue_error:
         ctx["queue_kind"] = "unavailable"
-        ctx["queue_message"] = queue_error
-        ctx["queue_unavailable_source"] = "STP queue"
+        ctx["queue_message"] = _public_text(queue_error)
+        ctx["queue_unavailable_source"] = "Review queue"
     elif queue is None:
         ctx["queue_kind"] = "error"
         ctx["queue_message"] = "The review queue response was not an object."
@@ -152,10 +153,10 @@ def _apply_matview(
     if staleness["kind"] == "unread":
         ctx["counts_kind"] = "unread"
         ctx["counts_message"] = (
-            "The hot view has not been built. This is not zero uninsured sightings, "
-            "and it is not an empty registry."
+            "The count summary has not been built. This does not mean there are zero "
+            "uninsured sightings."
         )
-        ctx["counts_unavailable_source"] = "Hot view"
+        ctx["counts_unavailable_source"] = "Count summary"
         ctx["tiles"] = _tiles(built=False, uninsured=0, vehicles=0, days=0, open_count=0)
         ctx["rows"] = []
         return
@@ -291,6 +292,7 @@ def _queue_item(item: Mapping[str, Any]) -> dict[str, Any]:
     window = str(item.get("sighting_window") or "")
     verdict = str(item.get("verdict") or "")
     reason = str(item.get("reason") or "")
+    public_reason = _public_text(reason)
     stored_status = str(item.get("status") or "OPEN").upper()
     display_status = stored_status
     if stored_status == "OPEN" and _is_blocked(reason):
@@ -309,7 +311,7 @@ def _queue_item(item: Mapping[str, Any]) -> dict[str, Any]:
         "verdict_status": verdict_chip[0],
         "verdict_label": verdict_chip[1],
         "identity_outcome": str(item.get("identity_outcome") or ""),
-        "reason": reason,
+        "reason": public_reason,
         "sighting_window": window,
         "queued_at": str(item.get("queued_at") or ""),
         "status": stored_status,
@@ -346,6 +348,21 @@ def _is_blocked(reason: str) -> bool:
     return "morth did not answer" in lowered or "action blocked" in lowered or (
         "morth wrapper is not reachable" in lowered
     )
+
+
+def _public_text(value: str) -> str:
+    text = re.sub(
+        r"\s*\([^)]*(?:C?§\d|F\d|SETU-\d)[^)]*\)",
+        "",
+        value,
+    )
+    text = re.sub(r"(?:C?§\d+(?:\.\d+)?|\bF\d+\b|\bSETU-\d+\b)", "", text)
+    text = re.sub(r"\bmediator\b", "Setu", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bSTP\b", "review", text)
+    text = re.sub(r"\bhot view\b", "count summary", text, flags=re.IGNORECASE)
+    text = text.replace("morth wrapper", "MoRTH registry")
+    text = text.replace("INSUFFICIENT_EVIDENCE", "Insufficient evidence")
+    return re.sub(r"\s{2,}", " ", text).strip(" ·—")
 
 
 def _failed_sources(evidence: object) -> list[str]:
@@ -399,7 +416,8 @@ def _staleness(status: Mapping[str, Any] | None) -> dict[str, Any]:
             "last_cycle_at": "—",
             "lag": "—",
             "summary": (
-                "The hot view has not been built. These are not zero uninsured counts."
+                "The count summary has not been built. This does not mean there are zero "
+                "uninsured vehicles."
             ),
         }
     last = status.get("last_cycle_at")
@@ -414,7 +432,8 @@ def _staleness(status: Mapping[str, Any] | None) -> dict[str, Any]:
             "last_cycle_at": "—",
             "lag": "—",
             "summary": (
-                "The hot view has not been built. These are not zero uninsured counts."
+                "The count summary has not been built. This does not mean there are zero "
+                "uninsured vehicles."
             ),
         }
     lag_value = float(lag) if isinstance(lag, (int, float)) else None
@@ -477,25 +496,25 @@ def _tiles(
             "key": "uninsured",
             "eyebrow": "Uninsured",
             "figure": figure(uninsured),
-            "hint": "sum of UNINSURED in the filtered window" if built else "not a count of zero",
+            "hint": "vehicles marked Uninsured in this window" if built else "not a count of zero",
         },
         {
             "key": "vehicles",
             "eyebrow": "Vehicles counted",
             "figure": figure(vehicles),
-            "hint": "all verdicts in the filtered window" if built else "hot view unread",
+            "hint": "all verdicts in the filtered window" if built else "count summary unread",
         },
         {
             "key": "days",
             "eyebrow": "Days in view",
             "figure": figure(days),
-            "hint": "distinct days after filters" if built else "hot view unread",
+            "hint": "days after filters" if built else "count summary unread",
         },
         {
             "key": "queue",
             "eyebrow": "Open queue",
             "figure": str(open_count),
-            "hint": "items the rules table refused to auto-file",
+            "hint": "items waiting for a person",
         },
     ]
 

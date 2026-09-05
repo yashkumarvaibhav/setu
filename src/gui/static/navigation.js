@@ -34,23 +34,73 @@
     if (event.persisted) idle();
   });
 
-  function placeProvenance(event) {
-    var provenance = event.target.closest && event.target.closest(".prov");
-    if (!provenance || window.matchMedia("(max-width: 768px)").matches) return;
-    provenance.classList.remove("is-above", "is-left");
+  function placePopup(event) {
+    var popup = event.target.closest && event.target.closest(".prov, .definition-help");
+    if (!popup || window.matchMedia("(max-width: 768px)").matches) return;
+    popup.classList.remove("is-above", "is-left");
     window.requestAnimationFrame(function () {
-      var tip = provenance.querySelector(".prov__tip");
+      var tip = popup.querySelector(".prov__tip, .definition-help__card");
       if (!tip) return;
       var bounds = tip.getBoundingClientRect();
       if (bounds.right > window.innerWidth - 8) {
-        provenance.classList.add("is-left");
+        popup.classList.add("is-left");
       }
       if (bounds.bottom > window.innerHeight - 8) {
-        provenance.classList.add("is-above");
+        popup.classList.add("is-above");
       }
     });
   }
 
-  document.addEventListener("focusin", placeProvenance);
-  document.addEventListener("pointerover", placeProvenance);
+  function closeDefinitionHelp(except) {
+    document.querySelectorAll(".definition-help.is-open").forEach(function (help) {
+      if (help === except) return;
+      help.classList.remove("is-open");
+      var button = help.querySelector(".definition-help__trigger");
+      if (button) button.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    var trigger = event.target.closest && event.target.closest(".definition-help__trigger");
+    if (!trigger) {
+      closeDefinitionHelp(null);
+      return;
+    }
+    var help = trigger.closest(".definition-help");
+    if (!help) return;
+    var opening = !help.classList.contains("is-open");
+    closeDefinitionHelp(help);
+    help.classList.toggle("is-open", opening);
+    help.classList.toggle("is-dismissed", !opening);
+    trigger.setAttribute("aria-expanded", opening ? "true" : "false");
+    placePopup(event);
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    document.querySelectorAll(".definition-help").forEach(function (help) {
+      help.classList.remove("is-open");
+      help.classList.add("is-dismissed");
+      var trigger = help.querySelector(".definition-help__trigger");
+      if (trigger) trigger.setAttribute("aria-expanded", "false");
+    });
+  });
+
+  document.addEventListener("focusout", function (event) {
+    var help = event.target.closest && event.target.closest(".definition-help");
+    if (!help || (event.relatedTarget && help.contains(event.relatedTarget))) return;
+    help.classList.remove("is-open", "is-dismissed");
+    var trigger = help.querySelector(".definition-help__trigger");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+  });
+
+  document.addEventListener("pointerout", function (event) {
+    var help = event.target.closest && event.target.closest(".definition-help");
+    if (!help || (event.relatedTarget && help.contains(event.relatedTarget))) return;
+    if (help.contains(document.activeElement)) return;
+    help.classList.remove("is-dismissed");
+  });
+
+  document.addEventListener("focusin", placePopup);
+  document.addEventListener("pointerover", placePopup);
 })();

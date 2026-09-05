@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, status_chip, source_chip %}
+{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, status_chip, source_chip %}
 
 {% macro queue_fields(item) -%}
 <input type="hidden" name="vrn" value="{{ item.vrn }}">
@@ -16,21 +16,24 @@
   <div id="staleness" class="dash-staleness" data-kind="{{ staleness.kind }}" role="status">
     {{ status_chip(staleness.chip, staleness.label) }}
     <div class="dash-staleness__copy">
-      <p class="eyebrow">Hot view · §18.3</p>
+      <div class="heading-with-help">
+        <p class="eyebrow">Count freshness</p>
+        {{ definition_help("help-count-freshness", "Count freshness", "High-water mark is the newest source event included in these counts. Lag is how long ago that refresh finished.") }}
+      </div>
       <p>{{ staleness.summary }}</p>
       <p class="hint">
-        High-water mark <span class="tnum">{{ staleness.high_water_mark }}</span>
-        · last cycle <span class="tnum">{{ staleness.last_cycle_at }}</span>
-        · lag <span class="tnum">{{ staleness.lag }}</span>
+        Latest event <span class="tnum">{{ staleness.high_water_mark }}</span>
+        · refreshed <span class="tnum">{{ staleness.last_cycle_at }}</span>
+        · age <span class="tnum">{{ staleness.lag }}</span>
       </p>
     </div>
   </div>
   {% endif %}
 
   <header class="dash-head">
-    <p class="eyebrow">Enforcement dashboard · §19.5 · C§2.3 / C§2.4</p>
+    <p class="eyebrow">Enforcement dashboard</p>
     <h1>Sightings and cases needing review</h1>
-    <p class="lede">Counts come from <span class="tnum">uninsured_sighting_daily</span> and help spot patterns. File or dismiss a case only after reviewing the live evidence in the queue below.</p>
+    <p class="lede">Summary counts help spot patterns. File or dismiss a case only after reviewing the current evidence in the queue below.</p>
   </header>
 
   {% if notice %}
@@ -38,7 +41,7 @@
   {% endif %}
 
   {% if action_kind == "unavailable" %}
-    {{ unavailable_state("STP action", action_message, retry_href="/dashboard#queue") }}
+    {{ unavailable_state("Review action", action_message, retry_href="/dashboard#queue") }}
   {% elif action_kind == "error" %}
     {{ error_state("The queue action was not completed", action_message) }}
   {% endif %}
@@ -95,9 +98,9 @@
     {% if counts_kind == "unread" or counts_kind == "unavailable" %}
       {{ unavailable_state(counts_unavailable_source, counts_message, retry_href="/dashboard") }}
     {% elif counts_kind == "error" %}
-      {{ error_state("The hot view could not load", counts_message) }}
+      {{ error_state("The count summary could not load", counts_message) }}
     {% elif counts_kind == "loading" %}
-      {{ loading_state("Loading the hot view") }}
+      {{ loading_state("Loading the count summary") }}
     {% elif counts_kind == "empty" %}
       {{ empty_state("No uninsured sightings in this window", counts_message) }}
     {% elif counts_kind == "ready" or counts_kind == "stale" %}
@@ -137,7 +140,7 @@
 
   <section class="dash-section" id="queue" aria-labelledby="queue-h">
     <h2 id="queue-h">Review queue</h2>
-    <p class="hint">Every item the §17.1 table refused to auto-file. File and dismiss are recorded. Queue, filed and blocked are different states.</p>
+    <p class="hint">Every item here needs a person to review it. File and dismiss are recorded; queued, filed and blocked are different states.</p>
 
     {% if queue_kind == "unavailable" %}
       {{ unavailable_state(queue_unavailable_source, queue_message, retry_href="/dashboard") }}
@@ -196,12 +199,12 @@
                       <div><dt>As of</dt><dd class="tnum">{{ item.evidence_summary.asof }}</dd></div>
                       <div><dt>Mapping set</dt><dd class="tnum">{{ item.evidence_summary.mapping_set_version }}</dd></div>
                     </dl>
-                    <p class="hint" data-role="evidence-status">Open this panel to load the complete §15 envelope.</p>
+                    <p class="hint" data-role="evidence-status">Open this panel to load the complete evidence record.</p>
                     <pre class="evidence-json" tabindex="0" hidden></pre>
                     <a class="evidence-link" href="{{ item.evidence_href }}" target="_blank" rel="noopener">Open evidence JSON in a new tab</a>
                   </details>
                 {% else %}
-                  <span class="hint">No §15 envelope — not an empty answer.</span>
+                  <span class="hint">No evidence record is available. This is not an empty answer.</span>
                 {% endif %}
               </td>
               <td data-label="Window"><span class="tnum">{{ item.sighting_window }}</span></td>
@@ -262,7 +265,7 @@
 
 <template id="tpl-dash-loading">{{ loading_state("Loading the dashboard") }}</template>
 <template id="tpl-dash-empty">{{ empty_state("No uninsured sightings in this window", "That is good news, not a failed refresh.") }}</template>
-<template id="tpl-dash-unavailable">{{ unavailable_state("Hot view", "The source did not answer. This is not zero uninsured.", retry_href="/dashboard") }}</template>
+<template id="tpl-dash-unavailable">{{ unavailable_state("Count summary", "The latest counts could not be loaded. This does not mean there are zero uninsured vehicles.", retry_href="/dashboard") }}</template>
 <template id="tpl-dash-error">{{ error_state("The dashboard could not be shown", "Reload. This is not an empty count.") }}</template>
 {% endblock %}
 

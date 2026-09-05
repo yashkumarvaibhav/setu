@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
+{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
 
 {% macro pair_fields(row) -%}
 <input type="hidden" name="source_id" value="{{ row.source_id }}">
@@ -50,7 +50,7 @@
   <td data-label="Ssim" class="tnum">{{ row.ssim }}</td>
   <td data-label="Isim" class="tnum">{% if row.isim_omitted %}omitted{% else %}{{ row.isim }}{% endif %}</td>
   <td data-label="Wsim" class="tnum">{{ row.wsim }}</td>
-  <td data-label="Constraint">
+  <td data-label="Safety check">
     {{ status_chip(row.constraint_status, row.constraint_label) }}
     {% if row.constraint_reasons %}
     <p class="hint">{{ row.constraint_reasons|join(" · ") }}</p>
@@ -73,9 +73,9 @@
 {% block content %}
 <div class="container view-review">
   <header class="review-head">
-    <p class="eyebrow">Schema match review · §19.4 · F36</p>
+    <p class="eyebrow">Schema matching · Human review</p>
     <h1>Correspondence review</h1>
-    <p class="lede">The matcher proposes; a person decides. Only accepted pairings compile. This screen shows recorded scores — it does not run a second matcher.</p>
+    <p class="lede">Setu suggests how registry fields correspond. Review each suggestion before it can affect results.</p>
   </header>
 
   {% if notice %}
@@ -96,8 +96,11 @@
   {% elif kind == "queue" %}
 
     <section class="review-metrics" aria-labelledby="review-metrics-h">
-      <h2 id="review-metrics-h">Matcher trust</h2>
-      <p class="hint">Precision and recall are measured against the gold set. A missing number was not measured — it is not zero.</p>
+      <div class="heading-with-help">
+        <h2 id="review-metrics-h">Matcher trust</h2>
+        {{ definition_help("help-matcher-scores", "Matcher scores", "Precision is the share of proposed pairings that are correct. Recall is the share of known correct pairings Setu found. Lsim compares names, Ssim compares data types and Isim compares sample values. Wsim combines them into the final score.", "What do Matcher scores mean?") }}
+      </div>
+      <p class="hint">Precision and recall are measured against a labelled reference set. A missing number means it was not measured; it does not mean zero.</p>
       <div class="tiles">
         <div class="tile">
           <span class="eyebrow">Precision</span>
@@ -108,12 +111,12 @@
           <strong class="tnum">{{ recall }}</strong>
         </div>
         <div class="tile">
-          <span class="eyebrow">Normalization delta</span>
+          <span class="eyebrow">Standardization gain</span>
           <strong class="tnum">{{ delta_raw }} → {{ delta_normalized }}</strong>
-          <span class="tile__hint">gain {{ delta_gain }} · SETU-0023 probe set</span>
+          <span class="tile__hint">gain {{ delta_gain }} on the reference set</span>
         </div>
         <div class="tile">
-          <span class="eyebrow">Published weights</span>
+          <span class="eyebrow">Combined score</span>
           {% if weights %}
           <strong class="tnum">Wsim</strong>
           <span class="tile__hint tnum">{{ weights.w_L }}·Lsim + {{ weights.w_S }}·Ssim + {{ weights.w_I }}·Isim · θ {{ weights.propose }} · reject &lt; {{ weights.reject }}</span>
@@ -166,7 +169,7 @@
         <div class="review-f36__target">
           <p class="eyebrow">Target</p>
           <p class="tnum">{{ shared_key.target }}</p>
-          <p class="hint">GAV attribute — no stored instances on the mediated side.</p>
+          <p class="hint">Shared result field; Setu does not store a duplicate record.</p>
         </div>
       </div>
     </section>
@@ -187,14 +190,14 @@
       {% endif %}
       {% if section.id == "rejected" %}
         {% if h13_source_pairs %}
-        <div class="review-h13" role="region" aria-label="H13 false friends">
-          <h3>H13 false friends</h3>
-          <p class="hint">The rejections are as much of the demonstration as the acceptances. Three columns called status, none equivalent.</p>
+        <div class="review-h13" role="region" aria-label="Blocked look-alike fields">
+          <h3>Blocked look-alike fields</h3>
+          <p class="hint">These fields have similar names but different meanings, so Setu keeps them separate.</p>
           <ul>
             {% for pair in h13_source_pairs %}
             <li>
               <span class="tnum">{{ pair.pairing }}</span>
-              {{ status_chip("offline", "H13 false friend") }}
+              {{ status_chip("offline", "blocked look-alike") }}
               <p class="hint">{{ pair.reason }}</p>
             </li>
             {% endfor %}
@@ -203,7 +206,7 @@
         {% endif %}
       {% endif %}
       {% if not section.rows %}
-        {{ empty_state("Nothing in this band", "The matcher did not leave pairs here. That is a band result, not a silent source.") }}
+        {{ empty_state("Nothing in this group", "The matcher did not leave any pairings here.") }}
       {% else %}
       <div class="tbl-wrap">
         <table class="tbl review-queue">
@@ -215,7 +218,7 @@
               <th scope="col">Ssim</th>
               <th scope="col">Isim</th>
               <th scope="col">Wsim</th>
-              <th scope="col">Constraint</th>
+              <th scope="col">Safety check</th>
               <th scope="col">Samples</th>
               <th scope="col">State</th>
               <th scope="col">Actions</th>
@@ -239,8 +242,8 @@
 </div>
 
 <template id="tpl-review-loading">{{ loading_state("Loading the correspondence queue") }}</template>
-<template id="tpl-review-empty">{{ empty_state("No correspondences yet", "The matcher has not published a queue. That is not a failed registry.") }}</template>
-<template id="tpl-review-unavailable">{{ unavailable_state("Matcher queue", "The source did not answer. This is not an empty correspondence list.", retry_href="/review") }}</template>
+<template id="tpl-review-empty">{{ empty_state("No correspondences yet", "The matcher has not published any field pairings yet.") }}</template>
+<template id="tpl-review-unavailable">{{ unavailable_state("Matcher queue", "Setu could not load the field pairings. No empty queue was inferred.", retry_href="/review") }}</template>
 <template id="tpl-review-error">{{ error_state("This queue could not be shown", "Reload. This is not an empty review.") }}</template>
 {% endblock %}
 
