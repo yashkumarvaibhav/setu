@@ -26,6 +26,8 @@ def idle_dashboard_context() -> dict[str, Any]:
         "page": "dashboard",
         "title": "Enforcement dashboard — Setu",
         "notice": "",
+        "action_kind": "",
+        "action_message": "",
         "filters": {
             "camera": "",
             "day_from": "",
@@ -64,6 +66,8 @@ def context_from_documents(
     notice: str = "",
     matview_error: str | None = None,
     queue_error: str | None = None,
+    action_kind: str = "",
+    action_message: str = "",
 ) -> dict[str, Any]:
     ctx = idle_dashboard_context()
     held_filters = {
@@ -74,6 +78,8 @@ def context_from_documents(
     }
     ctx["filters"] = held_filters
     ctx["notice"] = notice
+    ctx["action_kind"] = action_kind
+    ctx["action_message"] = action_message
 
     if matview_error:
         ctx["counts_kind"] = "unavailable"

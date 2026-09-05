@@ -12,9 +12,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
-from gui.app import MediatorUnreachable, create_app
+import gui.app as gui_app
+from gui.app import MediatorUnreachable, create_app, http_match_action
 from sources.generator import FIXTURE_CLEAN_INSURED
 
 GUI = Path(__file__).resolve().parents[2] / "src" / "gui"
@@ -375,6 +378,23 @@ def test_accept_persists_and_survives_a_matcher_re_run() -> None:
     assert acc != -1
     assert "plate_text" in again[acc:]
     assert "operator" in again[acc:]
+
+
+def test_stale_review_action_404_is_not_reported_as_an_outage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_client = httpx.Client
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"detail": "correspondence no longer exists"})
+
+    monkeypatch.setattr(
+        gui_app.httpx,
+        "Client",
+        lambda *args, **kwargs: real_client(transport=httpx.MockTransport(handler)),
+    )
+    with pytest.raises(KeyError, match="no longer exists"):
+        http_match_action("accept", {}, base_url="http://mediator.test")
 
 
 def test_queue_is_keyboard_operable() -> None:

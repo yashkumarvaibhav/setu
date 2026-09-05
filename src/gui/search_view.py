@@ -66,6 +66,20 @@ def error_context(parsed: ParsedPlate, query: str, message: str) -> dict[str, An
     return ctx
 
 
+def unavailable_context(parsed: ParsedPlate, query: str, message: str) -> dict[str, Any]:
+    ctx = idle_context()
+    ctx.update(
+        {
+            "query": query,
+            "canonical": parsed.canonical,
+            "state": "unavailable",
+            "message": message,
+            "unavailable_source": "Mediator",
+        }
+    )
+    return ctx
+
+
 def source_chips(doc: dict[str, Any]) -> list[dict[str, Any]]:
     """Five chips in `§4` order. Missing ids stay pending, never silently empty."""
     return _source_chips(doc)

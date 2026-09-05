@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import tomllib
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -30,9 +31,9 @@ from gui import dashboard_view, review_view, trace_view, vehicle_view
 from gui.plate import MALFORMED_MESSAGE, parse_plate
 from gui.search_view import (
     context_from_document,
-    error_context,
     idle_context,
     malformed_context,
+    unavailable_context,
 )
 
 PACKAGE = Path(__file__).resolve().parent
@@ -80,10 +81,7 @@ def http_lookup(canon: str, *, base_url: str) -> dict[str, Any]:
         raise MediatorUnreachable(
             "The mediator did not respond. This is not an empty registry."
         ) from exc
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise MediatorUnreachable("The mediator lookup was not an object.")
-    return payload
+    return _response_object(response, "The mediator lookup")
 
 
 def http_trace(query: str, vrn: str, *, base_url: str) -> dict[str, Any]:
@@ -100,10 +98,7 @@ def http_trace(query: str, vrn: str, *, base_url: str) -> dict[str, Any]:
         raise MediatorUnreachable(
             "The mediator did not respond with a trace. This is not an empty plan."
         ) from exc
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise MediatorUnreachable("The mediator trace was not an object.")
-    return payload
+    return _response_object(response, "The mediator trace")
 
 
 def _http_detail(response: httpx.Response) -> str:
@@ -118,6 +113,17 @@ def _http_detail(response: httpx.Response) -> str:
     return "The trace request was refused."
 
 
+def _response_object(response: httpx.Response, label: str) -> dict[str, Any]:
+    """Decode one mediator response without letting malformed JSON cross the GUI boundary."""
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise MediatorUnreachable(f"{label} was not valid JSON.") from exc
+    if not isinstance(payload, dict):
+        raise MediatorUnreachable(f"{label} was not an object.")
+    return payload
+
+
 def http_queue(*, base_url: str) -> dict[str, Any]:
     try:
         with httpx.Client(timeout=30.0) as client:
@@ -128,10 +134,7 @@ def http_queue(*, base_url: str) -> dict[str, Any]:
             "The mediator did not respond with a match queue. "
             "This is not an empty correspondence list."
         ) from exc
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise MediatorUnreachable("The mediator match queue was not an object.")
-    return payload
+    return _response_object(response, "The mediator match queue")
 
 
 def http_match_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[str, Any]:
@@ -141,15 +144,14 @@ def http_match_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict
             response = client.post(f"{base_url}{path}", json=body)
             if response.status_code == 400:
                 raise ValueError(_http_detail(response))
+            if response.status_code == 404:
+                raise KeyError(_http_detail(response))
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
             "The mediator did not record the review decision. This is not an empty queue."
         ) from exc
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise MediatorUnreachable("The mediator review response was not an object.")
-    return payload
+    return _response_object(response, "The mediator review response")
 
 
 def http_match_run(*, base_url: str) -> dict[str, Any]:
@@ -161,10 +163,7 @@ def http_match_run(*, base_url: str) -> dict[str, Any]:
         raise MediatorUnreachable(
             "The mediator did not re-run the matcher. Existing decisions were not discarded."
         ) from exc
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise MediatorUnreachable("The matcher re-run was not an object.")
-    return payload
+    return _response_object(response, "The matcher re-run")
 
 
 def http_matview(*, base_url: str) -> dict[str, Any]:
@@ -176,10 +175,7 @@ def http_matview(*, base_url: str) -> dict[str, Any]:
         raise MediatorUnreachable(
             "The mediator did not respond with the hot view. This is not zero uninsured."
         ) from exc
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise MediatorUnreachable("The hot view was not an object.")
-    return payload
+    return _response_object(response, "The hot view")
 
 
 def http_stp_queue(*, base_url: str) -> dict[str, Any]:
@@ -191,10 +187,7 @@ def http_stp_queue(*, base_url: str) -> dict[str, Any]:
         raise MediatorUnreachable(
             "The mediator did not respond with the STP queue. This is not an empty review."
         ) from exc
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise MediatorUnreachable("The STP queue was not an object.")
-    return payload
+    return _response_object(response, "The STP queue")
 
 
 def http_stp_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[str, Any]:
@@ -211,10 +204,7 @@ def http_stp_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[s
         raise MediatorUnreachable(
             "The mediator did not record the STP decision. The queue was not changed."
         ) from exc
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise MediatorUnreachable("The STP action response was not an object.")
-    return payload
+    return _response_object(response, "The STP action response")
 
 
 def create_app(
@@ -287,7 +277,7 @@ def create_app(
         except MediatorUnreachable as exc:
             return JSONResponse(
                 {
-                    "kind": "error",
+                    "kind": "unavailable",
                     "canonical": parsed.canonical,
                     "message": str(exc),
                 },
@@ -311,7 +301,7 @@ def create_app(
             return templates.TemplateResponse(
                 request,
                 "vehicle.html",
-                vehicle_view.error_vehicle_context(parsed.canonical, str(exc)),
+                vehicle_view.unavailable_vehicle_context(parsed.canonical, str(exc)),
                 status_code=502,
             )
         return templates.TemplateResponse(
@@ -491,7 +481,15 @@ def create_app(
             "verdict": verdict,
             "actor": actor or "operator",
         }
-        return _dashboard_action(request, templates, held_stp_action, "file", body)
+        return _dashboard_action(
+            request,
+            templates,
+            held_matview,
+            held_stp_queue,
+            held_stp_action,
+            "file",
+            body,
+        )
 
     @app.post("/dashboard/dismiss")
     def dashboard_dismiss(
@@ -507,7 +505,15 @@ def create_app(
             "verdict": verdict,
             "actor": actor or "operator",
         }
-        return _dashboard_action(request, templates, held_stp_action, "dismiss", body)
+        return _dashboard_action(
+            request,
+            templates,
+            held_matview,
+            held_stp_queue,
+            held_stp_action,
+            "dismiss",
+            body,
+        )
 
     @app.get("/shell")
     def shell(request: Request) -> Response:
@@ -533,7 +539,7 @@ def _page_context(q: str, lookup: LookupFn) -> dict[str, Any]:
     try:
         document = lookup(parsed.canonical)
     except MediatorUnreachable as exc:
-        return error_context(parsed, q, str(exc))
+        return unavailable_context(parsed, q, str(exc))
     return context_from_document(document, query=q, canonical=parsed.canonical)
 
 
@@ -657,7 +663,18 @@ def _dashboard_page(
     held_stp_queue: StpQueueFn,
     filters: dict[str, str],
     notice: str,
+    *,
+    action_kind: str = "",
+    action_message: str = "",
+    status_code: int = 200,
 ) -> Response:
+    filter_error = _dashboard_filter_error(filters)
+    if filter_error:
+        ctx = dashboard_view.error_dashboard_context(filter_error)
+        ctx["filters"] = filters
+        return templates.TemplateResponse(
+            request, "dashboard.html", ctx, status_code=400
+        )
     matview_doc: dict[str, Any] | None = None
     queue_doc: dict[str, Any] | None = None
     matview_error: str | None = None
@@ -677,13 +694,38 @@ def _dashboard_page(
         notice=_NOTICES.get(notice, notice),
         matview_error=matview_error,
         queue_error=queue_error,
+        action_kind=action_kind,
+        action_message=action_message,
     )
-    return templates.TemplateResponse(request, "dashboard.html", ctx)
+    return templates.TemplateResponse(
+        request, "dashboard.html", ctx, status_code=status_code
+    )
+
+
+def _dashboard_filter_error(filters: dict[str, str]) -> str | None:
+    parsed: dict[str, date] = {}
+    for key, label in (("day_from", "From"), ("day_to", "To")):
+        raw = filters.get(key, "").strip()
+        if not raw:
+            continue
+        try:
+            parsed[key] = date.fromisoformat(raw)
+        except ValueError:
+            return f"{label} must be a valid date in YYYY-MM-DD form."
+    if (
+        parsed.get("day_from")
+        and parsed.get("day_to")
+        and parsed["day_from"] > parsed["day_to"]
+    ):
+        return "From date must be on or before To date."
+    return None
 
 
 def _dashboard_action(
     request: Request,
     templates: Jinja2Templates,
+    held_matview: MatviewFn,
+    held_stp_queue: StpQueueFn,
     held_action: StpActionFn,
     verb: str,
     body: dict[str, Any],
@@ -691,19 +733,41 @@ def _dashboard_action(
     try:
         held_action(verb, body)
     except MediatorUnreachable as exc:
-        ctx = dashboard_view.context_from_documents(
-            None,
-            None,
-            matview_error=str(exc),
-            queue_error=str(exc),
+        return _dashboard_page(
+            request,
+            templates,
+            held_matview,
+            held_stp_queue,
+            {},
+            "",
+            action_kind="unavailable",
+            action_message=str(exc),
+            status_code=502,
         )
-        return templates.TemplateResponse(request, "dashboard.html", ctx, status_code=502)
     except KeyError as exc:
-        ctx = dashboard_view.error_dashboard_context(str(exc))
-        return templates.TemplateResponse(request, "dashboard.html", ctx, status_code=404)
+        return _dashboard_page(
+            request,
+            templates,
+            held_matview,
+            held_stp_queue,
+            {},
+            "",
+            action_kind="error",
+            action_message=str(exc),
+            status_code=404,
+        )
     except ValueError as exc:
-        ctx = dashboard_view.error_dashboard_context(str(exc))
-        return templates.TemplateResponse(request, "dashboard.html", ctx, status_code=400)
+        return _dashboard_page(
+            request,
+            templates,
+            held_matview,
+            held_stp_queue,
+            {},
+            "",
+            action_kind="error",
+            action_message=str(exc),
+            status_code=400,
+        )
     notice = {"file": "filed", "dismiss": "dismissed"}[verb]
     anchor = dashboard_view.pair_id(body)
     return RedirectResponse(f"/dashboard?notice={notice}#{anchor}", status_code=303)

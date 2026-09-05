@@ -425,6 +425,19 @@ def error_vehicle_context(canonical: str, message: str) -> dict[str, Any]:
     return ctx
 
 
+def unavailable_vehicle_context(canonical: str, message: str) -> dict[str, Any]:
+    ctx = idle_vehicle_context(canonical)
+    ctx.update(
+        {
+            "kind": "unavailable",
+            "message": message,
+            "unavailable_source": "Mediator",
+            "title": f"{canonical} — Setu" if canonical else "Vehicle 360 — Setu",
+        }
+    )
+    return ctx
+
+
 def context_from_document(doc: dict[str, Any], *, canonical: str) -> dict[str, Any]:
     ctx = idle_vehicle_context(canonical)
     kind = str(doc.get("kind") or "error")

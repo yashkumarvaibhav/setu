@@ -14,7 +14,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from gui.app import create_app
+from gui.app import MediatorUnreachable, create_app
 from sources.generator import (
     FIXTURE_CANCELLED_ONLY,
     FIXTURE_CLEAN_INSURED,
@@ -651,6 +651,18 @@ def test_malformed_vehicle_path_is_format_not_not_found() -> None:
     assert "well-formed" in html.lower() or "looks like" in html.lower()
     assert "No registry knows" not in html
     assert "Insured" not in html
+
+
+def test_mediator_outage_is_a_vehicle_unavailable_state() -> None:
+    def boom(_canonical: str) -> dict[str, Any]:
+        raise MediatorUnreachable("The mediator did not respond.")
+
+    response = _client(boom).get(f"/vehicle/{FIXTURE_CLEAN_INSURED}")
+    assert response.status_code == 502
+    visible = response.text.split("<template")[0]
+    assert "state-unavailable" in visible
+    assert "state-error" not in visible
+    assert "Mediator" in visible
 
 
 def test_skip_link_and_live_region_are_on_the_360() -> None:

@@ -37,6 +37,12 @@
   <p class="review-notice" aria-live="polite">{{ notice }}</p>
   {% endif %}
 
+  {% if action_kind == "unavailable" %}
+    {{ unavailable_state("STP action", action_message, retry_href="/dashboard#queue") }}
+  {% elif action_kind == "error" %}
+    {{ error_state("The queue action was not completed", action_message) }}
+  {% endif %}
+
   {% if tiles %}
   <div class="tiles" aria-label="Dashboard totals">
     {% for tile in tiles %}

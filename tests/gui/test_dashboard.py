@@ -386,6 +386,57 @@ def test_filters_restrict_camera_day_and_verdict() -> None:
     assert "INSUFFICIENT" not in table
 
 
+def test_invalid_or_reversed_dates_are_request_errors_not_empty_success() -> None:
+    calls: list[str] = []
+
+    def matview() -> dict[str, Any]:
+        calls.append("matview")
+        return _matview(COUNTED_ROWS)
+
+    client = _client(matview=matview, stp_queue=lambda: _queue([]))
+    for params, message in (
+        ({"day_from": "2026-99-01"}, "valid date"),
+        (
+            {"day_from": "2026-07-03", "day_to": "2026-07-01"},
+            "on or before",
+        ),
+    ):
+        response = client.get("/dashboard", params=params)
+        assert response.status_code == 400
+        visible = _visible(response.text)
+        assert "state-error" in visible
+        assert message in visible
+        assert "good news" not in visible.lower()
+    assert calls == []
+
+
+def test_failed_action_keeps_independent_dashboard_data_visible() -> None:
+    item = _item(FIXTURE_NEVER_INSURED)
+
+    def action(_verb: str, _body: dict[str, Any]) -> dict[str, Any]:
+        raise MediatorUnreachable("The mediator did not record the STP decision.")
+
+    response = _client(
+        matview=lambda: _matview(COUNTED_ROWS),
+        stp_queue=lambda: _queue([item]),
+        stp_action=action,
+    ).post(
+        "/dashboard/file",
+        data={
+            "vrn": FIXTURE_NEVER_INSURED,
+            "sighting_window": "2026-07-01/2026-07-01",
+            "verdict": "INSUFFICIENT_EVIDENCE",
+        },
+    )
+    assert response.status_code == 502
+    visible = _visible(response.text)
+    assert "CAM-01" in visible
+    assert FIXTURE_NEVER_INSURED in visible
+    assert "STP action" in visible
+    assert "Hot view did not respond" not in visible
+    assert "STP queue did not respond" not in visible
+
+
 def test_queue_unavailable_is_not_an_empty_success() -> None:
     def boom() -> dict[str, Any]:
         raise MediatorUnreachable("The mediator did not respond with the STP queue.")

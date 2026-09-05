@@ -12,9 +12,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
-from gui.app import create_app
+from gui.app import MediatorUnreachable, _response_object, create_app
 from gui.plate import canon_vrn, parse_plate
 from sources.generator import FIXTURE_CLEAN_INSURED, Plate
 
@@ -281,6 +283,30 @@ def test_api_search_returns_the_injected_document() -> None:
     assert body["canonical"] == FIXTURE_CLEAN_INSURED
     assert body["kind"] == "found"
     assert body["verdict"] == "INSURED"
+
+
+def test_mediator_outage_is_unavailable_not_an_invalid_request() -> None:
+    def boom(_canonical: str) -> dict[str, Any]:
+        raise MediatorUnreachable("The mediator did not respond.")
+
+    client = _client(boom)
+    html = _results(client.get("/", params={"q": FIXTURE_CLEAN_INSURED}).text)
+    assert "state-unavailable" in html
+    assert "state-error" not in html
+    api = client.get("/api/search", params={"q": FIXTURE_CLEAN_INSURED})
+    assert api.status_code == 502
+    assert api.json()["kind"] == "unavailable"
+
+
+@pytest.mark.parametrize("content", [b"not-json", b"[]", b"null"])
+def test_invalid_mediator_payload_is_a_guarded_boundary_error(content: bytes) -> None:
+    response = httpx.Response(
+        200,
+        content=content,
+        request=httpx.Request("GET", "http://mediator.test/lookup"),
+    )
+    with pytest.raises(MediatorUnreachable):
+        _response_object(response, "The mediator lookup")
 
 
 def test_search_page_has_no_raw_hex() -> None:
