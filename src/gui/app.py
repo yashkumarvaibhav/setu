@@ -331,6 +331,7 @@ def create_app(
     @app.get("/review")
     def review(
         request: Request,
+        band: str = "",
         correspondence: str = "",
         source: str = "",
         relation: str = "",
@@ -359,6 +360,7 @@ def create_app(
             },
             notice,
             {
+                "band": band,
                 "proposed_page": proposed_page,
                 "needs_review_page": needs_review_page,
                 "rejected_page": rejected_page,

@@ -346,15 +346,15 @@ def test_dashboard_count_rows_are_paginated_without_changing_totals() -> None:
     client = _client(matview=lambda: _matview(rows), stp_queue=lambda: _queue([]))
     first = _visible(client.get("/dashboard").text)
     first_table = first[first.find('id="counts-table"') : first.find("</table>")]
-    assert "Showing 1-50 of 120 rows" in first
+    assert "Showing 1-20 of 120 rows" in first
     assert "CAM-000" in first_table
-    assert "CAM-049" in first_table
-    assert "CAM-050" not in first_table
+    assert "CAM-019" in first_table
+    assert "CAM-020" not in first_table
     assert 'href="/dashboard?counts_page=2#counts"' in first
     second = _visible(client.get("/dashboard", params={"counts_page": "2"}).text)
     second_table = second[second.find('id="counts-table"') : second.find("</table>")]
-    assert "Showing 51-100 of 120 rows" in second
-    assert "CAM-050" in second_table
+    assert "Showing 21-40 of 120 rows" in second
+    assert "CAM-020" in second_table
     assert "CAM-000" not in second_table
     assert 'data-tile="uninsured"' in second
     assert ">120<" in second or ">120</" in second

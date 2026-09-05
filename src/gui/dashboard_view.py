@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from gui.search_view import VERDICT_CHIP
 
 STALE_AFTER_SECONDS = 3600
-COUNT_PAGE_SIZE = 50
+COUNT_PAGE_SIZE = 20
 
 QUEUE_STATUS_CHIP: dict[str, tuple[str, str]] = {
     "OPEN": ("advisory", "queued"),
@@ -425,14 +425,16 @@ def _staleness(status: Mapping[str, Any] | None) -> dict[str, Any]:
         label = "stale"
         summary = (
             f"Counts are { _lag_label(lag_value) } old — older than one hour. "
-            "Do not file from this table. Vehicle 360 still federates live."
+            "Do not use these counts to file a case. Review queue actions below use "
+            "retained live evidence."
         )
     else:
         kind = "fresh"
         chip = "healthy"
         label = "fresh"
         summary = (
-            "Hot view of uninsured_sighting_daily. Vehicle 360 never reads these counts."
+            "Summary counts are current. Vehicle 360 and case decisions use live "
+            "federated evidence."
         )
     return {
         "kind": kind,

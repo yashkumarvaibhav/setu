@@ -250,7 +250,7 @@ def test_shared_key_group_has_lines_and_a_text_equivalent() -> None:
 
 
 def test_h13_false_friends_appear_in_rejected_with_reasons() -> None:
-    html = _client(lambda: _queue_doc()).get("/review").text
+    html = _client(lambda: _queue_doc()).get("/review", params={"band": "rejected"}).text
     assert "theft.recovery_status" in html
     assert "insurance.pol_status" in html
     assert "↔" in html
@@ -288,7 +288,9 @@ def test_unmeasured_metrics_are_omitted_not_zero() -> None:
 
 
 def test_isim_none_is_omitted_not_zero() -> None:
-    html = _client(lambda: _queue_doc()).get("/review").text
+    html = _client(lambda: _queue_doc()).get(
+        "/review", params={"band": "needs-review"}
+    ).text
     assert "make" in html
     row_at = html.find("rto.registration.make")
     assert row_at != -1
@@ -298,14 +300,24 @@ def test_isim_none_is_omitted_not_zero() -> None:
     assert "isim\">0.000" not in chunk.lower()
 
 
-def test_three_review_states_are_separate_sections() -> None:
-    html = _client(lambda: _queue_doc()).get("/review").text
+def test_review_bands_are_separate_bounded_views() -> None:
+    client = _client(lambda: _queue_doc())
+    html = client.get("/review").text
     assert 'id="proposed"' in html
-    assert 'id="needs-review"' in html
-    assert 'id="rejected"' in html
-    assert "Proposed" in html
-    assert "Needs review" in html or "needs review" in html.lower()
-    assert "Rejected" in html
+    assert 'id="needs-review"' not in html
+    assert 'id="rejected"' not in html
+    assert 'href="/review?band=proposed#proposed"' in html
+    assert 'href="/review?band=needs-review#needs-review"' in html
+    assert 'href="/review?band=rejected#rejected"' in html
+    assert 'aria-current="page"' in html
+
+    needs_review = client.get("/review", params={"band": "needs-review"}).text
+    assert 'id="needs-review"' in needs_review
+    assert 'id="proposed"' not in needs_review
+
+    rejected = client.get("/review", params={"band": "rejected"}).text
+    assert 'id="rejected"' in rejected
+    assert 'id="proposed"' not in rejected
 
 
 def test_accept_and_reject_are_labelled_actions_not_colour_alone() -> None:
@@ -324,12 +336,11 @@ def test_recorded_review_state_does_not_offer_the_same_transition_again() -> Non
     document = _queue_doc()
     accepted = {**document["proposed"].pop(0), "state": "ACCEPTED"}
     document["accepted"] = [accepted]
-    html = _client(lambda: document).get("/review").text
-    accepted_at = html.find('id="accepted"')
-    rejected_at = html.find('id="rejected"')
-    assert accepted_at != -1 and rejected_at != -1
-    accepted = html[accepted_at:]
-    rejected = html[rejected_at:accepted_at]
+    client = _client(lambda: document)
+    accepted = client.get("/review", params={"band": "accepted"}).text
+    rejected = client.get("/review", params={"band": "rejected"}).text
+    assert 'id="accepted"' in accepted
+    assert 'id="rejected"' in rejected
     assert "Accept pairing" not in accepted
     assert "Reject pairing" in accepted
     assert "Reject pairing" not in rejected
@@ -391,7 +402,7 @@ def test_accept_persists_and_survives_a_matcher_re_run() -> None:
     rerun = client.post("/review/run", follow_redirects=True)
     assert rerun.status_code == 200
     assert any(verb == "run" for verb, _ in calls)
-    again = rerun.text
+    again = client.get("/review", params={"band": "accepted"}).text
     acc = again.find('id="accepted"')
     assert acc != -1
     assert "plate_text" in again[acc:]
@@ -423,9 +434,9 @@ def test_queue_is_keyboard_operable() -> None:
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
     assert "outline: 2px solid var(--accent)" in css
     assert "var(--target-min)" in css
-    # Section jump links let Tab skip a 700-row table.
-    assert 'href="#proposed"' in html
-    assert 'href="#rejected"' in html
+    # Band links keep the default Tab sequence bounded instead of crossing every row.
+    assert 'href="/review?band=proposed#proposed"' in html
+    assert 'href="/review?band=rejected#rejected"' in html
 
 
 def test_large_review_bands_are_paginated_and_focus_opens_the_right_page() -> None:
@@ -439,24 +450,24 @@ def test_large_review_bands_are_paginated_and_focus_opens_the_right_page() -> No
     ]
     client = _client(lambda: _queue_doc(proposed=rows, include_shared=False))
     first = client.get("/review").text.split("<template")[0]
-    assert "Showing 1-25 of 61" in first
+    assert "Showing 1-10 of 61" in first
     assert "field_00" in first
-    assert "field_24" in first
-    assert "field_25" not in first
-    assert 'href="/review?proposed_page=2#proposed"' in first
+    assert "field_09" in first
+    assert "field_10" not in first
+    assert 'href="/review?band=proposed&amp;proposed_page=2#proposed"' in first
 
     second = client.get("/review", params={"proposed_page": "2"}).text.split(
         "<template"
     )[0]
-    assert "Showing 26-50 of 61" in second
-    assert "field_25" in second
+    assert "Showing 11-20 of 61" in second
+    assert "field_10" in second
     assert "field_00" not in second
 
     focused = client.get(
         "/review",
         params={"source": "anpr", "relation": "plate_reads", "attribute": "field_60"},
     ).text.split("<template")[0]
-    assert "Showing 51-61 of 61" in focused
+    assert "Showing 61-61 of 61" in focused
     assert "field_60" in focused
     assert 'data-focus="true"' in focused
 

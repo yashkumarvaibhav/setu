@@ -12,7 +12,14 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 from urllib.parse import urlencode
 
-REVIEW_PAGE_SIZE = 25
+REVIEW_PAGE_SIZE = 10
+
+REVIEW_BANDS: tuple[tuple[str, str, str], ...] = (
+    ("proposed", "Proposed", "PROPOSED"),
+    ("needs-review", "Needs review", "NEEDS_REVIEW"),
+    ("rejected", "Rejected", "REJECTED"),
+    ("accepted", "Accepted", "ACCEPTED"),
+)
 
 SHARED_KEY: tuple[tuple[str, str, str], ...] = (
     ("anpr", "plate_reads", "plate_text"),
@@ -105,6 +112,7 @@ def context_from_document(
         return ctx
     rows = [_row(item, held) for item in items]
     focus_id = next((row["id"] for row in rows if row["focus"]), "")
+    selected_band = _selected_band(rows, pages or {})
     ctx = idle_review_context()
     ctx.update(
         {
@@ -114,7 +122,7 @@ def context_from_document(
             "focus_id": focus_id,
             "shared_key": _shared_key_group(items, held),
             "h13_source_pairs": _h13_pairs(doc),
-            "sections": _sections(rows, pages or {}),
+            "sections": _sections(rows, pages or {}, selected_band),
         }
     )
     ctx.update(_metrics(doc))
@@ -316,16 +324,12 @@ def _shared_key_group(
 
 
 def _sections(
-    rows: Sequence[dict[str, Any]], pages: Mapping[str, object]
+    rows: Sequence[dict[str, Any]],
+    pages: Mapping[str, object],
+    selected_band: str,
 ) -> list[dict[str, Any]]:
-    order = (
-        ("proposed", "Proposed", "PROPOSED"),
-        ("needs-review", "Needs review", "NEEDS_REVIEW"),
-        ("rejected", "Rejected", "REJECTED"),
-        ("accepted", "Accepted", "ACCEPTED"),
-    )
     sections: list[dict[str, Any]] = []
-    for section_id, title, state in order:
+    for section_id, title, state in REVIEW_BANDS:
         held = [row for row in rows if row["state"] == state]
         page_key = f"{section_id.replace('-', '_')}_page"
         page_count = max(1, (len(held) + REVIEW_PAGE_SIZE - 1) // REVIEW_PAGE_SIZE)
@@ -342,6 +346,8 @@ def _sections(
                 "title": title,
                 "state": state,
                 "count": len(held),
+                "selected": section_id == selected_band,
+                "href": f"/review?{urlencode({'band': section_id})}#{section_id}",
                 "rows": held[start:end],
                 "page": page,
                 "page_count": page_count,
@@ -360,6 +366,25 @@ def _sections(
     return sections
 
 
+def _selected_band(
+    rows: Sequence[dict[str, Any]], pages: Mapping[str, object]
+) -> str:
+    focused_state = next((str(row["state"]) for row in rows if row["focus"]), "")
+    for section_id, _title, state in REVIEW_BANDS:
+        if state == focused_state:
+            return section_id
+
+    requested = str(pages.get("band") or "").strip().lower()
+    valid = {section_id for section_id, _title, _state in REVIEW_BANDS}
+    if requested in valid:
+        return requested
+
+    for section_id, _title, state in REVIEW_BANDS:
+        if any(row["state"] == state for row in rows):
+            return section_id
+    return "proposed"
+
+
 def _positive_int(value: object) -> int:
     try:
         held = int(str(value))
@@ -369,7 +394,7 @@ def _positive_int(value: object) -> int:
 
 
 def _review_page_href(page_key: str, section_id: str, target: int) -> str:
-    return f"/review?{urlencode({page_key: target})}#{section_id}"
+    return f"/review?{urlencode({'band': section_id, page_key: target})}#{section_id}"
 
 
 def _matches_focus(item: Mapping[str, Any], focus: Mapping[str, str]) -> bool:
