@@ -164,12 +164,12 @@
               {{ status_chip(item.status_chip, item.status_label) }}
             </div>
 
-            <dl class="rcard__fact">
+            <dl class="rcard__fact rcard__fact--wide">
               <dt>Why it was not auto-filed</dt>
               <dd>{{ item.reason }}</dd>
             </dl>
 
-            <dl class="rcard__fact">
+            <dl class="rcard__fact rcard__fact--wide">
               <dt>Evidence</dt>
               <dd>
                 {% if item.envelope_present %}

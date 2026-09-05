@@ -423,8 +423,8 @@ def test_narrow_table_cells_have_visible_header_labels() -> None:
     assert table_cells
     assert all("data-label=" in line for line in table_cells)
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
-    assert "container-type: inline-size" in css
-    assert "@container (max-width: 52rem)" in css
+    assert "container-name: tblwrap" in css
+    assert "@container tblwrap (max-width: 52rem)" in css
     assert ".tbl td::before" in css
 
 

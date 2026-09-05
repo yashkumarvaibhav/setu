@@ -54,36 +54,39 @@
       <p class="rcard__name tnum" id="{{ row.id }}-name">{{ row.source_label }}</p>
       <p class="rcard__arrow">{{ icon_maps_to() }}<span class="rcard__label">corresponds to</span></p>
       <p class="rcard__name rcard__name--sub tnum">{{ row.target_label }}</p>
-      <p class="hint">{{ row.target_note }}</p>
     </div>
+    <dl class="rcard__scores">
+      <div><dt>Lsim</dt><dd class="tnum">{{ row.lsim }}</dd></div>
+      <div><dt>Ssim</dt><dd class="tnum">{{ row.ssim }}</dd></div>
+      <div><dt>Isim</dt><dd class="tnum">{% if row.isim_omitted %}omitted{% else %}{{ row.isim }}{% endif %}</dd></div>
+    </dl>
     <p class="rcard__figure">
       <strong class="tnum">{{ row.wsim }}</strong>
       <span class="rcard__label">Wsim</span>
     </p>
   </header>
 
-  <dl class="rcard__scores">
-    <div><dt>Lsim</dt><dd class="tnum">{{ row.lsim }}</dd></div>
-    <div><dt>Ssim</dt><dd class="tnum">{{ row.ssim }}</dd></div>
-    <div><dt>Isim</dt><dd class="tnum">{% if row.isim_omitted %}omitted{% else %}{{ row.isim }}{% endif %}</dd></div>
-  </dl>
-
   <div class="rcard__body">
     <div class="rcard__chips">
       {{ status_chip(row.state_status, row.state_label) }}
       {{ status_chip(row.constraint_status, row.constraint_label) }}
     </div>
-    {% if row.constraint_reasons or row.actor %}
-    <p class="hint">
-      {%- if row.constraint_reasons %}{{ row.constraint_reasons|join(" · ") }}{% endif -%}
-      {%- if row.constraint_reasons and row.actor %} · {% endif -%}
-      {%- if row.actor %}{{ row.actor }}{% if row.decided_at %} · <span class="tnum">{{ row.decided_at }}</span>{% endif %}{% endif -%}
-    </p>
+    {% if row.constraint_reasons %}
+    <dl class="rcard__fact">
+      <dt>Safety check</dt>
+      <dd>{{ row.constraint_reasons|join(" · ") }}</dd>
+    </dl>
     {% endif %}
     <dl class="rcard__fact">
       <dt>Sample values</dt>
       <dd class="tnum">{{ row.samples|join(", ") }}</dd>
     </dl>
+    {% if row.actor %}
+    <dl class="rcard__fact">
+      <dt>Decided by</dt>
+      <dd>{{ row.actor }}{% if row.decided_at %} · <span class="tnum">{{ row.decided_at }}</span>{% endif %}</dd>
+    </dl>
+    {% endif %}
   </div>
 
   {{ pair_actions(row) }}
@@ -203,6 +206,7 @@
     {% if section.selected %}
     <section class="review-section" id="{{ section.id }}" aria-labelledby="{{ section.id }}-h">
       <h2 id="{{ section.id }}-h">{{ section.title }} <span class="tnum">{{ section.count }}</span></h2>
+      <p class="hint">Each target is a shared result field; Setu stores no duplicate record.</p>
       {% if section.page_count > 1 %}
       <nav class="pagination" aria-label="{{ section.title }} pages">
         <p class="pagination__summary tnum">Showing {{ section.start }}-{{ section.end }} of {{ section.count }} · page {{ section.page }} of {{ section.page_count }}</p>

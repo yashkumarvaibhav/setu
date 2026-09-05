@@ -487,10 +487,6 @@ main:focus-visible {
   white-space: normal;
 }
 
-.rcard__chips .source-chip {
-  flex-wrap: wrap;
-}
-
 .source-chip__latency,
 .tnum,
 .tbl td {
@@ -549,6 +545,9 @@ main:focus-visible {
   --rcards-min: 26rem;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(var(--rcards-min), 100%), 1fr));
+  /* Each card is its own height. Stretching them to match the tallest in the row
+     put a band of dead space above the shorter one's footer. */
+  align-items: start;
   gap: var(--space-4);
   margin-top: var(--space-4);
 }
@@ -560,6 +559,10 @@ main:focus-visible {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--raised);
+  /* The card is its own layout container: what it can show side by side depends
+     on the width the card has, not the width of the window. */
+  container-type: inline-size;
+  container-name: rcard;
 }
 
 .rcard.is-focus {
@@ -568,25 +571,40 @@ main:focus-visible {
 }
 
 .rcard__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "identity figure"
+    "scores   scores";
+  align-items: start;
   gap: var(--space-3);
-  padding: var(--pad-card);
-  padding-bottom: var(--space-3);
+  padding: var(--space-4) var(--pad-card) var(--space-3);
+  border-bottom: 1px solid var(--line);
 }
 
 .rcard__identity {
+  grid-area: identity;
   min-width: 0;
   display: grid;
   gap: var(--space-1);
 }
 
+/* Given room, the scores sit beside the pairing instead of under it. Stacked,
+   they made a card twice as tall as its content needed. */
+@container rcard (min-width: 30rem) {
+  .rcard__head {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "identity scores figure";
+    align-items: center;
+  }
+}
+
 .rcard__name {
   margin: 0;
   color: var(--ink);
-  font-size: 0.92rem;
+  font-size: 1rem;
   font-weight: 700;
+  line-height: 1.35;
   overflow-wrap: break-word;
 }
 
@@ -605,6 +623,7 @@ main:focus-visible {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  margin: 0;
   color: var(--faint);
 }
 
@@ -613,24 +632,29 @@ main:focus-visible {
 }
 
 .rcard__figure {
-  flex-shrink: 0;
+  grid-area: figure;
+  margin: 0;
   display: grid;
   justify-items: end;
-  gap: 2px;
+  gap: 0;
   text-align: right;
 }
 
 .rcard__figure strong {
-  font: 500 1.5rem/1 var(--font-serif);
+  font: 500 1.65rem/1 var(--font-serif);
   color: var(--accent);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 .rcard__scores {
+  grid-area: scores;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  margin: 0 var(--pad-card) var(--space-3);
+  /* A floor per column: beside the pairing the strip is sized by its content,
+     and 1fr tracks there collapse until the numbers overlap. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(4.75rem, 1fr);
+  margin: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -647,37 +671,56 @@ main:focus-visible {
 
 .rcard__scores dt {
   color: var(--faint);
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .rcard__scores dd {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   color: var(--ink);
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 
+/* Facts pair up when the card is wide enough for two of them; auto-fit collapses
+   the empty track, so a lone fact still gets the whole width. */
 .rcard__body {
   flex: 1;
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
   align-content: start;
   gap: var(--space-3);
-  padding: 0 var(--pad-card) var(--space-4);
+  padding: var(--space-3) var(--pad-card);
 }
 
+.rcard__chips,
+.rcard__fact--wide {
+  grid-column: 1 / -1;
+}
+
+/* The grid gap is the spacing here; a paragraph's own margin adds to it. */
+.rcard__body > p,
+.rcard__identity > p {
+  margin: 0;
+}
+
+/* A <dl>'s own 1em block margin adds to the body's grid gap. */
 .rcard__fact {
+  margin: 0;
   display: grid;
-  gap: var(--space-1);
+  /* start, or a fact stretched to match its taller neighbour opens a gap between
+     its own label and value. */
+  align-content: start;
+  gap: 2px;
   min-width: 0;
 }
 
 .rcard__fact > dt,
 .rcard__label {
   color: var(--faint);
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -687,7 +730,8 @@ main:focus-visible {
   margin: 0;
   min-width: 0;
   color: var(--body);
-  font-size: 0.83rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
   overflow-wrap: break-word;
 }
 
@@ -705,7 +749,7 @@ main:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--pad-card);
+  padding: var(--space-2) var(--pad-card);
   border-top: 1px solid var(--line);
   background: var(--sidebar);
   border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
@@ -784,9 +828,10 @@ main:focus-visible {
 
 .tbl-wrap {
   container-type: inline-size;
+  container-name: tblwrap;
 }
 
-@container (max-width: 52rem) {
+@container tblwrap (max-width: 52rem) {
   .tbl,
   .tbl tbody,
   .tbl tr,
@@ -842,10 +887,6 @@ main:focus-visible {
   .tbl .chip,
   .tbl .source-chip {
     white-space: normal;
-  }
-
-  .tbl .source-chip {
-    flex-wrap: wrap;
   }
 }
 
@@ -1670,6 +1711,14 @@ main:focus-visible {
   color: var(--accent);
   font-weight: 700;
   cursor: pointer;
+}
+
+/* The 44px touch target is taller than its line, and inside a card all of that
+   spare height lands under the last thing on it and reads as a gap. Pull it back
+   without shrinking the target. Not `display: flex` — that drops the disclosure
+   marker. */
+.rcard .evidence-detail summary {
+  margin-bottom: calc(1.6em - var(--target-min));
 }
 
 .evidence-link {
