@@ -215,15 +215,19 @@ def test_teardown_twice_and_foreign_docker_resources() -> None:
 
 def test_reset_twice_spares_correspondences_and_matview() -> None:
     corr = APP_ROOT / "var" / "correspondences" / "human-decision.txt"
+    review = APP_ROOT / "var" / "review" / "queue.json"
     matview = APP_ROOT / "var" / "matview.sqlite"
     corr.parent.mkdir(parents=True, exist_ok=True)
+    review.parent.mkdir(parents=True, exist_ok=True)
     corr.write_text("keep-me", encoding="utf-8")
+    review.write_text('{"items": []}\n', encoding="utf-8")
     matview.write_bytes(b"not-a-source-store")
     first = reset(APP_ROOT)
     assert all(item.outcome == "created" for item in first)
     second = reset(APP_ROOT)
     assert all(item.outcome == "created" for item in second)
     assert corr.read_text(encoding="utf-8") == "keep-me"
+    assert review.read_text(encoding="utf-8") == '{"items": []}\n'
     assert matview.read_bytes() == b"not-a-source-store"
     assert RESET_DESTROYS.startswith("reset destroys:")
     state = _logical_state()

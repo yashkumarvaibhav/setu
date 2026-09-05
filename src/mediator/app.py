@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from match.review import queue_document, run_into_store
 from match.store import CorrespondenceStore, PairKey, load_store
 from mediator.lookup import lookup_vehicle
+from mediator.review_queue import ReviewQueue
 from mediator.trace import lookup_trace
 
 
@@ -102,12 +103,17 @@ def create_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return _json(document)
 
+    @app.get("/stp/queue")
+    def stp_queue() -> Response:
+        """Vehicles the §17.1 table refused to auto-file (`§17.2`)."""
+        return _json(ReviewQueue(app.state.app_root).as_document())
+
     @app.get("/")
     def index() -> PlainTextResponse:
         return PlainTextResponse(
-            "Setu mediator. Operations: /health /lookup /trace /match/queue "
-            "/match/run /match/accept /match/reject /match/edit /match/accepted "
-            "/match/completeness /match/versions\n"
+            "Setu mediator. Operations: /health /lookup /trace /stp/queue "
+            "/match/queue /match/run /match/accept /match/reject /match/edit "
+            "/match/accepted /match/completeness /match/versions\n"
         )
 
     @app.get("/match/queue")

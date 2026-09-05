@@ -20,6 +20,7 @@ from mediator.evaluate import Evaluation, evaluate_query
 from mediator.execute import SourceReport, SourceState
 from mediator.normalize import canon_vrn
 from mediator.reformulate import q1_for_vrn
+from mediator.stp import apply_stp
 
 SOURCE_ORDER: tuple[str, ...] = ("anpr", "insurance", "rto", "theft", "morth")
 
@@ -77,7 +78,12 @@ def banner_payload(verdict: VerdictDocument | None) -> dict[str, Any] | None:
     }
 
 
-def search_document(evaluation: Evaluation, *, observed: str) -> dict[str, Any]:
+def search_document(
+    evaluation: Evaluation,
+    *,
+    observed: str,
+    stp: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     reports = {item.source_id: item for item in evaluation.executed.sources}
     sources: list[dict[str, Any]] = []
     for source_id in SOURCE_ORDER:
@@ -113,7 +119,7 @@ def search_document(evaluation: Evaluation, *, observed: str) -> dict[str, Any]:
         banner = banner_payload(evaluation.verdict)
         if evaluation.response is not None:
             q1 = evaluation.response.model_dump(mode="json")
-    return {
+    payload: dict[str, Any] = {
         "canonical": canonical,
         "kind": kind,
         "identity_outcome": identity,
@@ -122,6 +128,9 @@ def search_document(evaluation: Evaluation, *, observed: str) -> dict[str, Any]:
         "banner": banner,
         "q1": q1,
     }
+    if stp is not None:
+        payload["stp"] = stp
+    return payload
 
 
 def lookup_vehicle(
@@ -138,4 +147,13 @@ def lookup_vehicle(
     held_catalog = catalog if catalog is not None else SourceCatalog.from_app(app_root)
     held_desc = descriptors if descriptors is not None else load_wrapper_descriptors()
     evaluation = evaluate_query(q1_for_vrn(observed), held_catalog, held_desc)
-    return search_document(evaluation, observed=observed)
+    document = search_document(evaluation, observed=observed)
+    if document["kind"] == "found":
+        result = apply_stp(
+            verdict=evaluation.verdict,
+            response=evaluation.response,
+            app_root=app_root,
+            catalog=held_catalog,
+        )
+        document["stp"] = result.as_dict()
+    return document

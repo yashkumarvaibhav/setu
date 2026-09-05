@@ -281,11 +281,68 @@ class SourceCatalog:
 
     # ── internals ───────────────────────────────────────────────────────────────
 
+    def post_json(
+        self, source_id: str, path: str, body: Mapping[str, object]
+    ) -> SourceResult[dict[str, object]]:
+        """POST JSON to a wrapper, as the tri-state.
+
+        200/201 is a filed (or already-filed) case. 503 is the store not
+        answering — `NO_RESPONSE`, never an empty case (`§14.2`, `§17`). A
+        400 is a bad request the caller must not treat as success.
+        """
+        registration = self.registration(source_id)
+        started = time.monotonic()
+        try:
+            response = self._post(registration, path, body)
+        except httpx.TimeoutException as exc:
+            return self._no_response(registration, started, FailureReason.TIMEOUT, exc)
+        except httpx.HTTPError as exc:
+            return self._no_response(registration, started, FailureReason.TRANSPORT, exc)
+        if response.status_code in {200, 201}:
+            try:
+                payload = response.json()
+            except ValueError as exc:
+                return self._no_response(registration, started, FailureReason.PROTOCOL, exc)
+            if not isinstance(payload, dict):
+                return self._no_response(
+                    registration,
+                    started,
+                    FailureReason.PROTOCOL,
+                    RuntimeError("POST response is not a JSON object"),
+                )
+            return Answered(
+                source_id=source_id,
+                retrieved_at=datetime.now(UTC),
+                latency_ms=(time.monotonic() - started) * 1000.0,
+                payload=payload,
+            )
+        reason = (
+            FailureReason.SOURCE_ERROR
+            if response.status_code >= 500
+            else FailureReason.PROTOCOL
+        )
+        detail = response.text.strip().replace("\n", " ")[:200] or f"HTTP {response.status_code}"
+        return self._no_response(
+            registration,
+            started,
+            reason,
+            RuntimeError(f"HTTP {response.status_code}: {detail}"),
+        )
+
     def _get(self, registration: SourceRegistration, path: str) -> httpx.Response:
         url = registration.url(path)
         if self.client is not None:
             return self.client.get(url, timeout=registration.budget_s)
         return httpx.get(url, timeout=registration.budget_s)
+
+    def _post(
+        self, registration: SourceRegistration, path: str, body: Mapping[str, object]
+    ) -> httpx.Response:
+        url = registration.url(path)
+        payload = dict(body)
+        if self.client is not None:
+            return self.client.post(url, json=payload, timeout=registration.budget_s)
+        return httpx.post(url, json=payload, timeout=registration.budget_s)
 
     def _no_response(
         self,
