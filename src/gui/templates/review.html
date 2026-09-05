@@ -228,3 +228,14 @@
 <template id="tpl-review-unavailable">{{ unavailable_state("Matcher queue", "The source did not answer. This is not an empty correspondence list.", retry_href="/review") }}</template>
 <template id="tpl-review-error">{{ error_state("This queue could not be shown", "Reload. This is not an empty review.") }}</template>
 {% endblock %}
+
+{% block extra_scripts %}
+{% if focus_id %}
+<script>
+  (function () {
+    var el = document.getElementById({{ focus_id | tojson }});
+    if (el) el.scrollIntoView({ block: "center" });
+  })();
+</script>
+{% endif %}
+{% endblock %}

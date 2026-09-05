@@ -404,6 +404,8 @@ def test_focus_query_from_the_trace_highlights_the_correspondence() -> None:
     ).text
     assert "is-focus" in html or 'data-focus="true"' in html
     assert "MR-004" in html or "make" in html
+    assert "getElementById" in html
+    assert "scrollIntoView" in html
 
 
 def test_missing_shared_key_source_is_unavailable_not_empty() -> None:
