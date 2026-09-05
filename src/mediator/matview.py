@@ -6,9 +6,9 @@ inputs change. Rebuild-from-empty is the acceptance criterion.
 
 This is not a sixth source store. The mediator still holds no source credential
 and still reaches every registry only through wrapper HTTP (`§4.7`, `D-009`).
-The table lives in `var/matview.json` because importing `sqlite3` here is the
-credential grep `D-009` / `bin/check` uses to keep source engines out of the
-mediator (`D-035`).
+The table lives in `var/matview.json` because a database driver in this
+package is the credential grep `D-009` / `bin/check` uses to keep source
+engines out of the mediator (`D-035`).
 
 The 360 view never reads this table (`§18.3`). Freshness for a decision outranks
 dashboard latency (`§3.3`).
