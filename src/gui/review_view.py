@@ -20,7 +20,6 @@ SHARED_KEY: tuple[tuple[str, str, str], ...] = (
 )
 
 SHARED_TARGET = ("Vehicle", "vrn")
-SLOT_HEIGHT = 44
 
 STATE_CHIP: dict[str, tuple[str, str]] = {
     "PROPOSED": ("insufficient", "proposed"),
@@ -262,12 +261,10 @@ def _shared_key_group(
     members: list[dict[str, Any]] = []
     present: list[str] = []
     missing: list[str] = []
-    height = SLOT_HEIGHT * len(SHARED_KEY)
-    hub = height / 2
-    ys: list[float] = []
+    count = len(SHARED_KEY)
+    hub = 50.0
     for index, slot in enumerate(SHARED_KEY):
-        y = SLOT_HEIGHT * (index + 0.5)
-        ys.append(y)
+        y = 100.0 * (index + 0.5) / count
         label = f"{slot[0]}.{slot[1]}.{slot[2]}"
         held = by_slot.get(slot)
         if held is None:
@@ -308,9 +305,8 @@ def _shared_key_group(
         "target": "Vehicle.vrn",
         "members": members,
         "pairing_text": pairing,
-        "height": height,
+        "height": 100,
         "hub": hub,
-        "ys": ys,
         "width": 80,
     }
 
