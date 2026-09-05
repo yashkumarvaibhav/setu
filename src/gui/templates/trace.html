@@ -156,7 +156,7 @@
             {% for src in execution.sources %}
             <tr data-source="{{ src.source_id }}" data-plan-state="{{ src.chip_state }}">
               <td data-label="Source">{{ src.source_id }}</td>
-              <td data-label="State">{{ source_chip(src.source_id, src.chip_state, src.latency_ms) }}</td>
+              <td data-label="State">{{ source_chip(src.source_label or src.source_id, src.chip_state, src.latency_ms) }}</td>
               <td data-label="Outcome" class="tnum">{{ src.outcome or src.state }}</td>
               <td data-label="Latency" class="tnum">{% if src.latency_ms is not none %}{{ src.latency_ms }} ms{% else %}—{% endif %}</td>
               <td data-label="Rows" class="tnum">{% if src.row_count is not none %}{{ src.row_count }}{% else %}—{% endif %}</td>

@@ -579,6 +579,22 @@ def test_table_cells_keep_keyboard_provenance_and_mapping_rules() -> None:
     assert "Mapping rule" in sightings
 
 
+def test_operator_values_are_humane_not_raw_enums_or_iso() -> None:
+    html = _client(lambda c: _found(c, "INSURED")).get(
+        f"/vehicle/{FIXTURE_CLEAN_INSURED}"
+    ).text
+    insurance = _panel(html, "insurance")
+    assert "Comprehensive" in insurance
+    assert "COMPREHENSIVE" not in insurance
+    assert "Active" in insurance
+    assert "2026-09-04 12:00 UTC" in insurance
+    assert "2026-09-04T12:00:00" not in insurance
+    sightings = _panel(html, "sightings")
+    assert "2026-08-01 10:00 UTC" in sightings
+    assert "2026-08-01T10:00:00" not in sightings
+    assert "LMV" in sightings
+
+
 def test_long_sighting_history_is_disclosed_without_dropping_evidence() -> None:
     q1 = _q1_clean()
     q1["sightings"] = [

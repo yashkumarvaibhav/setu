@@ -6,12 +6,12 @@ The 360 view never reads this document (`§18.3`).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 from urllib.parse import urlencode
 
-from gui.search_view import VERDICT_CHIP
+from gui.format import human_utc, operator_text
+from gui.search_view import SOURCE_TITLE, VERDICT_CHIP
 
 STALE_AFTER_SECONDS = 3600
 COUNT_PAGE_SIZE = 20
@@ -84,11 +84,11 @@ def context_from_documents(
     ctx["filters"] = held_filters
     ctx["notice"] = notice
     ctx["action_kind"] = action_kind
-    ctx["action_message"] = _public_text(action_message)
+    ctx["action_message"] = operator_text(action_message)
 
     if matview_error:
         ctx["counts_kind"] = "unavailable"
-        ctx["counts_message"] = _public_text(matview_error)
+        ctx["counts_message"] = operator_text(matview_error)
         ctx["counts_unavailable_source"] = "Count summary"
         ctx["staleness"] = _staleness(None)
         ctx["tiles"] = _tiles(built=False, uninsured=0, vehicles=0, days=0, open_count=0)
@@ -103,7 +103,7 @@ def context_from_documents(
     open_count = 0
     if queue_error:
         ctx["queue_kind"] = "unavailable"
-        ctx["queue_message"] = _public_text(queue_error)
+        ctx["queue_message"] = operator_text(queue_error)
         ctx["queue_unavailable_source"] = "Review queue"
     elif queue is None:
         ctx["queue_kind"] = "error"
@@ -149,12 +149,18 @@ def _apply_matview(
     cameras = sorted({str(row.get("camera_id") or "") for row in rows if row.get("camera_id")})
     verdicts = sorted({str(row.get("verdict") or "") for row in rows if row.get("verdict")})
     ctx["cameras"] = cameras
-    ctx["verdicts"] = verdicts
+    ctx["verdicts"] = [
+        {
+            "value": verdict,
+            "label": VERDICT_CHIP.get(verdict, ("", verdict.replace("_", " ").title()))[1],
+        }
+        for verdict in verdicts
+    ]
     if staleness["kind"] == "unread":
         ctx["counts_kind"] = "unread"
         ctx["counts_message"] = (
-            "The count summary has not been built. This does not mean there are zero "
-            "uninsured sightings."
+            "The count summary has not been built. This does not mean there are "
+            "zero uninsured sightings."
         )
         ctx["counts_unavailable_source"] = "Count summary"
         ctx["tiles"] = _tiles(built=False, uninsured=0, vehicles=0, days=0, open_count=0)
@@ -242,7 +248,7 @@ def _apply_queue(ctx: dict[str, Any], document: Mapping[str, Any]) -> int:
     if not items:
         ctx["queue_kind"] = "empty"
         ctx["queue_message"] = (
-            "No vehicles waiting for a human. The common path filed or left them "
+            "No cases waiting for a person. The common path filed or left them "
             "alone — that is good news, not a missing queue."
         )
     else:
@@ -292,7 +298,7 @@ def _queue_item(item: Mapping[str, Any]) -> dict[str, Any]:
     window = str(item.get("sighting_window") or "")
     verdict = str(item.get("verdict") or "")
     reason = str(item.get("reason") or "")
-    public_reason = _public_text(reason)
+    public_reason = operator_text(reason)
     stored_status = str(item.get("status") or "OPEN").upper()
     display_status = stored_status
     if stored_status == "OPEN" and _is_blocked(reason):
@@ -319,17 +325,20 @@ def _queue_item(item: Mapping[str, Any]) -> dict[str, Any]:
         "status_chip": chip[0],
         "status_label": chip[1],
         "actor": item.get("actor") or "",
-        "decided_at": item.get("decided_at") or "",
+        "decided_at": human_utc(item.get("decided_at"), fallback=""),
         "case_ref": item.get("case_ref") or "",
         "open": stored_status == "OPEN",
-        "failed_sources": _failed_sources(evidence),
-        "empty_sources": _empty_sources(evidence),
-        "blocked_sources": _blocked_sources(evidence),
+        "failed_sources": _titles(_failed_sources(evidence)),
+        "empty_sources": _titles(_empty_sources(evidence)),
+        "blocked_sources": _titles(_blocked_sources(evidence)),
         "envelope_present": isinstance(evidence, Mapping),
         "evidence_summary": {
             "confidence": _number(verdict_doc.get("confidence")),
             "completeness": _number(verdict_doc.get("completeness")),
-            "asof": str(response.get("asof") or verdict_doc.get("asof") or "—"),
+            "asof": human_utc(
+                response.get("asof") or verdict_doc.get("asof"),
+                fallback="—",
+            ),
             "mapping_set_version": str(response.get("mapping_set_version") or "—"),
         },
         "evidence_href": "/api/dashboard/evidence?"
@@ -350,19 +359,8 @@ def _is_blocked(reason: str) -> bool:
     )
 
 
-def _public_text(value: str) -> str:
-    text = re.sub(
-        r"\s*\([^)]*(?:C?§\d|F\d|SETU-\d)[^)]*\)",
-        "",
-        value,
-    )
-    text = re.sub(r"(?:C?§\d+(?:\.\d+)?|\bF\d+\b|\bSETU-\d+\b)", "", text)
-    text = re.sub(r"\bmediator\b", "Setu", text, flags=re.IGNORECASE)
-    text = re.sub(r"\bSTP\b", "review", text)
-    text = re.sub(r"\bhot view\b", "count summary", text, flags=re.IGNORECASE)
-    text = text.replace("morth wrapper", "MoRTH registry")
-    text = text.replace("INSUFFICIENT_EVIDENCE", "Insufficient evidence")
-    return re.sub(r"\s{2,}", " ", text).strip(" ·—")
+def _titles(source_ids: list[str]) -> list[str]:
+    return [SOURCE_TITLE.get(source_id, source_id.upper()) for source_id in source_ids]
 
 
 def _failed_sources(evidence: object) -> list[str]:
@@ -407,61 +405,54 @@ def _response(evidence: object) -> Mapping[str, Any]:
 
 
 def _staleness(status: Mapping[str, Any] | None) -> dict[str, Any]:
+    unread = {
+        "kind": "unread",
+        "chip": "offline",
+        "label": "not built",
+        "summary": (
+            "The count summary has not been built. This does not mean there are "
+            "zero uninsured sightings."
+        ),
+    }
     if status is None:
-        return {
-            "kind": "unread",
-            "chip": "offline",
-            "label": "not built",
-            "high_water_mark": "—",
-            "last_cycle_at": "—",
-            "lag": "—",
-            "summary": (
-                "The count summary has not been built. This does not mean there are zero "
-                "uninsured vehicles."
-            ),
-        }
+        return unread
     last = status.get("last_cycle_at")
-    lag = status.get("lag_seconds")
-    water = status.get("high_water_mark")
     if last is None or str(last) == "":
-        return {
-            "kind": "unread",
-            "chip": "offline",
-            "label": "not built",
-            "high_water_mark": "—" if water in (None, 0) else str(water),
-            "last_cycle_at": "—",
-            "lag": "—",
-            "summary": (
-                "The count summary has not been built. This does not mean there are zero "
-                "uninsured vehicles."
-            ),
-        }
+        return unread
+    lag = status.get("lag_seconds")
     lag_value = float(lag) if isinstance(lag, (int, float)) else None
     stale = lag_value is not None and lag_value > STALE_AFTER_SECONDS
+    when = human_utc(last)
+    age = _lag_label(lag_value)
     if stale:
         kind = "stale"
         chip = "degraded"
-        label = "stale"
+        label = "outdated"
         summary = (
-            f"Counts are { _lag_label(lag_value) } old — older than one hour. "
-            "Do not use these counts to file a case. Review queue actions below use "
-            "retained live evidence."
+            f"Counts refreshed {age} ago ({when}) — older than one hour. "
+            "Do not file a case from these totals; the queue below uses saved "
+            "live evidence."
+        )
+    elif lag_value is None:
+        kind = "fresh"
+        chip = "healthy"
+        label = "current"
+        summary = (
+            f"Counts refreshed {when}. Queue actions use live evidence, not "
+            "these totals."
         )
     else:
         kind = "fresh"
         chip = "healthy"
-        label = "fresh"
+        label = "current"
         summary = (
-            "Summary counts are current. Vehicle 360 and case decisions use live "
-            "federated evidence."
+            f"Counts refreshed {age} ago ({when}). Queue actions use live "
+            "evidence, not these totals."
         )
     return {
         "kind": kind,
         "chip": chip,
         "label": label,
-        "high_water_mark": str(water) if water is not None else "—",
-        "last_cycle_at": str(last),
-        "lag": _lag_label(lag_value),
         "summary": summary,
     }
 
@@ -496,13 +487,15 @@ def _tiles(
             "key": "uninsured",
             "eyebrow": "Uninsured",
             "figure": figure(uninsured),
-            "hint": "vehicles marked Uninsured in this window" if built else "not a count of zero",
+            "hint": "Uninsured sightings in this window" if built else "not a count of zero",
         },
         {
             "key": "vehicles",
-            "eyebrow": "Vehicles counted",
+            "eyebrow": "Sighting total",
             "figure": figure(vehicles),
-            "hint": "all verdicts in the filtered window" if built else "count summary unread",
+            "hint": "sum of the filtered table, not distinct plates"
+            if built
+            else "count summary unread",
         },
         {
             "key": "days",

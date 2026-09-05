@@ -326,8 +326,10 @@ def test_pruned_failed_empty_and_blocked_are_visually_distinct() -> None:
     assert "blocked" in html
     assert "answered, nothing found" in html
     assert "no response" in html
-    assert "TIMEOUT" in html
+    assert "TIMEOUT" not in html
     assert "Degraded" in html
+    assert "timed out" in html.lower()
+    assert "MoRTH" in html or "morth" in html.lower()
 
 
 def test_q3_names_insurance_as_pruned() -> None:

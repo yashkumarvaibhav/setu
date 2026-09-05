@@ -989,7 +989,8 @@ main:focus-visible {
 
 .prov__value {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .prov__btn {
@@ -1355,7 +1356,7 @@ main:focus-visible {
 
 .evidence-summary dd {
   margin: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .evidence-json {
@@ -1538,7 +1539,7 @@ main:focus-visible {
   }
   .view-review .tnum,
   .view-review .hint {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .review-section,
   .review-f36 {
@@ -1596,7 +1597,8 @@ main:focus-visible {
   .view-shell .tbl td,
   .view-dash .tbl td {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
   .prov__tip {
     position: fixed;
@@ -1632,10 +1634,10 @@ main:focus-visible {
   top: var(--shell-topbar-height);
   z-index: 15;
   display: flex;
-  gap: var(--space-4);
-  align-items: flex-start;
+  gap: var(--space-3);
+  align-items: center;
   margin: 0 0 var(--space-4);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--raised);
@@ -1648,10 +1650,8 @@ main:focus-visible {
 
 .dash-staleness__copy {
   min-width: 0;
-}
-
-.dash-staleness__copy p {
   margin: 0;
+  color: var(--body);
 }
 
 .dash-head {
@@ -1704,6 +1704,8 @@ main:focus-visible {
 @media (max-width: 768px) {
   .dash-staleness {
     top: var(--shell-topbar-height);
+    flex-wrap: wrap;
+    align-items: flex-start;
   }
   .dash-section {
     scroll-margin-top: calc(var(--shell-topbar-height) + var(--space-3));

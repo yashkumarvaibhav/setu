@@ -281,6 +281,22 @@ def test_status_guide_has_no_fake_runtime_states(client: TestClient) -> None:
     assert "Retry" in production
 
 
+def test_policy_numbers_do_not_shatter_mid_token() -> None:
+    """`overflow-wrap: anywhere` lets a flex cell shrink to one character
+    and break policy numbers and dates. `break-word` keeps tokens intact
+    until the whole token cannot fit."""
+    css = (STATIC / "shell.css").read_text(encoding="utf-8")
+    assert "overflow-wrap: break-word" in css
+    anywhere_at = css.find(".evidence-json")
+    assert anywhere_at != -1
+    json_rule = css[anywhere_at : anywhere_at + 400]
+    assert "overflow-wrap: anywhere" in json_rule
+    before_json = css[:anywhere_at]
+    after_json = css[anywhere_at + 400 :]
+    assert "overflow-wrap: anywhere" not in before_json
+    assert "overflow-wrap: anywhere" not in after_json
+
+
 def test_status_legend_uses_one_integrated_hairline_surface() -> None:
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
     start = css.index(".status-legend {")

@@ -119,7 +119,7 @@
           <span class="eyebrow">Combined score</span>
           {% if weights %}
           <strong class="tnum">Wsim</strong>
-          <span class="tile__hint tnum">{{ weights.w_L }}·Lsim + {{ weights.w_S }}·Ssim + {{ weights.w_I }}·Isim · θ {{ weights.propose }} · reject &lt; {{ weights.reject }}</span>
+          <span class="tile__hint tnum">{{ weights.w_L }} Lsim + {{ weights.w_S }} Ssim + {{ weights.w_I }} Isim · propose at {{ weights.propose }} · reject below {{ weights.reject }}</span>
           {% else %}
           <strong>not measured</strong>
           {% endif %}
@@ -148,7 +148,7 @@
             {% for member in shared_key.members %}
             <li>
               {% if member.kind == "unavailable" %}
-                {{ source_chip(member.source_id, "no-response") }}
+                {{ source_chip(member.source_label or member.source_id, "no-response") }}
                 <span class="tnum">{{ member.label }}</span>
                 <p class="hint">{{ member.reason }}</p>
               {% else %}

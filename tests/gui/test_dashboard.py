@@ -181,6 +181,8 @@ def test_counts_match_the_summary_rows() -> None:
     # 4+2 uninsured, 3 insufficient, 1 expired
     assert "6" in html
     assert "tnum" in html
+    assert "Sighting total" in html
+    assert "Vehicles counted" not in html
 
 
 def test_staleness_marker_is_visible_without_a_table_scroll() -> None:
@@ -193,22 +195,30 @@ def test_staleness_marker_is_visible_without_a_table_scroll() -> None:
     table_at = html.find("tbl-wrap")
     assert marker_at != -1
     assert table_at == -1 or marker_at < table_at
-    assert "4000" in html
-    assert "age" in html.lower() or "12" in html
-    lowered = html.lower()
-    assert "latest event" in lowered
+    marker = html[marker_at : html.find('class="dash-head"')]
+    assert "Counts refreshed" in marker
+    assert "12s ago" in marker
+    assert "2026-09-05 00:00 UTC" in marker
+    assert "4000" not in marker
+    assert "Latest event" not in marker
+    assert "high-water" not in marker.lower()
+    assert "Count freshness" not in marker
+    assert "2026-09-05T00:00:00" not in marker
+    assert marker.count(" ago") == 1
 
 
-def test_count_freshness_terms_have_plain_language_help() -> None:
+def test_count_freshness_is_one_plain_language_line() -> None:
     html = _visible(
         _client(matview=lambda: _matview(COUNTED_ROWS), stp_queue=lambda: _queue([]))
         .get("/dashboard")
         .text
     )
     marker = html[html.find('id="staleness"') : html.find('class="dash-head"')]
-    assert 'aria-label="What does Count freshness mean?"' in marker
-    assert "High-water mark is the newest source event included" in marker
-    assert "Lag is how long ago that refresh finished" in marker
+    assert "Queue actions use live evidence" in marker
+    assert 'aria-label="What does Count freshness mean?"' not in marker
+    assert "High-water mark" not in marker
+    assert "Lag is how long" not in marker
+    assert "microsecond" not in marker.lower()
 
 
 def test_unread_hot_view_is_not_zero_uninsured() -> None:
@@ -252,9 +262,13 @@ def test_stale_beyond_threshold_is_loud() -> None:
         _client(matview=lambda: stale, stp_queue=lambda: _queue([])).get("/dashboard").text
     )
     banner = html[html.find('id="staleness"') : html.find('id="staleness"') + 1200]
-    assert "stale" in banner.lower()
+    assert "outdated" in banner.lower()
+    assert "older than one hour" in banner.lower()
+    assert "Do not file a case from these totals" in banner
     assert "CAM-01" in html
     assert "chip--status" in banner or "icon" in banner.lower() or "<svg" in banner
+    assert "Latest event" not in banner
+    assert "2026-09-04T22:00:00" not in banner
 
 
 def test_matview_unavailable_is_not_an_empty_table() -> None:
@@ -287,7 +301,7 @@ def test_queue_item_shows_why_it_was_not_auto_filed() -> None:
         _item(
             FIXTURE_EXPIRED_GT_1Y,
             reason=(
-                "morth wrapper is not reachable — action queued (§14.4, §17)"
+                "morth wrapper is not reachable (TRANSPORT) — action queued (§14.4, §17)"
             ),
             verdict="UNINSURED",
         ),
@@ -298,8 +312,13 @@ def test_queue_item_shows_why_it_was_not_auto_filed() -> None:
         ).text
     )
     assert FIXTURE_NEVER_INSURED in html
-    assert "insurance" in html.lower()
+    assert "Insurance registry" in html
     assert "never auto-filed" in html.lower() or "did not answer" in html.lower()
+    assert "(TIMEOUT)" not in html
+    assert "TIMEOUT" not in html.split("<template")[0]
+    assert "(TRANSPORT)" not in html
+    assert "unreachable" in html.lower()
+    assert "timed out" in html.lower()
     assert "File" in html
     assert "Dismiss" in html
     assert "queued" in html.lower()

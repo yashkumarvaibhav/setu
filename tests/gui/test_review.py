@@ -235,6 +235,10 @@ def test_review_renders_three_subscores_and_wsim() -> None:
     assert "plate_text" in html
     assert "Vehicle.vrn" in html
     assert "data-density=\"compact\"" in html
+    trust = html[html.find('id="review-metrics-h"') : html.find('class="review-run"')]
+    assert "θ" not in trust
+    assert "propose at" in trust
+    assert "reject below" in trust
 
 
 def test_shared_key_group_has_lines_and_a_text_equivalent() -> None:

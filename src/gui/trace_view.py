@@ -10,7 +10,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from gui.format import human_vocab, operator_text
 from gui.plate import MALFORMED_MESSAGE, ParsedPlate
+from gui.search_view import SOURCE_TITLE
 
 QUERY_LINKS: tuple[tuple[str, str, str], ...] = (
     ("Q1", "Q1 — Vehicle 360", "Vehicle 360 by plate"),
@@ -170,7 +172,7 @@ def context_from_document(
             "plan_calls": _list(plan.get("calls")),
             "execution": {
                 "wall_ms": execution.get("wall_ms"),
-                "sources": _public_value(_list(execution.get("sources"))),
+                "sources": _execution_sources(_list(execution.get("sources"))),
             },
             "normalization": {
                 "present": bool(normalization.get("present")),
@@ -198,7 +200,11 @@ def context_from_document(
                 "empty_reason": _public_text(str(fusion.get("empty_reason") or "")),
                 "contested": _public_value(_list(fusion.get("contested"))),
                 "conflicts": _public_value(conflicts),
-                "cover": fusion.get("cover"),
+                "cover": (
+                    human_vocab(fusion.get("cover"))
+                    if fusion.get("cover")
+                    else fusion.get("cover")
+                ),
             },
             "mapped_values": _public_value(_list(doc.get("mapped_values"))),
             "query_links": _query_links(label, held_canon),
@@ -304,14 +310,22 @@ def _literal_rows(raw: list[Any]) -> list[dict[str, Any]]:
     return rows
 
 
+def _execution_sources(raw: list[Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        held = _public_value(item)
+        source_id = str(held.get("source_id") or "")
+        held["source_label"] = SOURCE_TITLE.get(source_id, source_id.upper() or "Registry")
+        if held.get("outcome"):
+            held["outcome"] = human_vocab(held["outcome"])
+        out.append(held)
+    return out
+
+
 def _public_text(value: str) -> str:
-    text = re.sub(
-        r"\s*\([^)]*(?:C?§\d|F\d|SETU-\d)[^)]*\)",
-        "",
-        value,
-    )
-    text = re.sub(r"(?:C?§\d+(?:\.\d+)?|\bF\d+\b|\bSETU-\d+\b)", "", text)
-    text = re.sub(r"\bmediator\b", "Setu", text, flags=re.IGNORECASE)
+    text = operator_text(value)
     text = re.sub(r"\bGAV\b", "registry mapping", text)
     for internal, label in (
         ("HYPHENATED_UPPER", "hyphenated uppercase"),
@@ -320,7 +334,7 @@ def _public_text(value: str) -> str:
         ("COMPACT_LOWER", "compact lowercase"),
     ):
         text = text.replace(internal, label)
-    return re.sub(r"\s{2,}", " ", text).strip(" ·—")
+    return text
 
 
 def _banner(

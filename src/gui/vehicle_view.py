@@ -6,9 +6,9 @@ source chips plus the envelope: a silent source is `unavailable`, never `empty`.
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
+from gui.format import human_display, human_utc, operator_text
 from gui.plate import MALFORMED_MESSAGE, ParsedPlate
 from gui.search_view import SOURCE_TITLE, VERDICT_CHIP, VERDICT_HELP, source_chips
 
@@ -111,11 +111,7 @@ PANEL_COPY: dict[str, dict[str, str]] = {
 
 
 def _display(value: object) -> str:
-    if value is None:
-        return "—"
-    if isinstance(value, bool):
-        return "Yes" if value else "No"
-    return str(value)
+    return human_display(value)
 
 
 def _chain(raw: object) -> str:
@@ -168,7 +164,7 @@ def _field(
         "source_relation": str(env.get("source_relation") or ""),
         "source_attribute": str(env.get("source_attribute") or ""),
         "mapping_rule_id": str(env.get("mapping_rule_id") or ""),
-        "retrieved_at": str(env.get("retrieved_at") or ""),
+        "retrieved_at": human_utc(env.get("retrieved_at"), fallback=""),
         "transform_chain": _chain(env.get("transform_chain")),
         "contested": contested,
         "alternatives": alternatives,
@@ -421,8 +417,8 @@ def _banner_view(doc: dict[str, Any]) -> dict[str, Any]:
         verdict = str(raw.get("verdict") or "")
         confidence = raw.get("confidence")
         completeness = raw.get("completeness")
-        reason = _public_text(str(raw.get("reason") or ""))
-        hint = _public_text(str(raw.get("resolution_hint") or ""))
+        reason = operator_text(str(raw.get("reason") or ""))
+        hint = operator_text(str(raw.get("resolution_hint") or ""))
         days = raw.get("days_since_lapse")
         partial = bool(raw.get("partial"))
         reconstructed = bool(raw.get("partially_reconstructed"))
@@ -440,7 +436,14 @@ def _banner_view(doc: dict[str, Any]) -> dict[str, Any]:
     status, label = VERDICT_CHIP.get(verdict, ("", verdict.replace("_", " ").title()))
     conf_text = "" if confidence is None else f"{float(confidence):.2f}"
     comp_text = "" if completeness is None else f"{float(completeness):.2f}"
-    failed_names = [str(item) for item in failed] if isinstance(failed, list) else []
+    failed_names = (
+        [
+            SOURCE_TITLE.get(str(item), str(item).upper())
+            for item in failed
+        ]
+        if isinstance(failed, list)
+        else []
+    )
     return {
         "verdict": verdict,
         "status": status,
@@ -535,7 +538,7 @@ def context_from_document(doc: dict[str, Any], *, canonical: str) -> dict[str, A
         }
     )
     if kind == "error":
-        ctx["message"] = _public_text(
+        ctx["message"] = operator_text(
             str(doc.get("message") or "Setu could not load this vehicle.")
         )
         return ctx
@@ -579,12 +582,3 @@ def context_from_document(doc: dict[str, Any], *, canonical: str) -> dict[str, A
     return ctx
 
 
-def _public_text(value: str) -> str:
-    text = re.sub(
-        r"\s*\([^)]*(?:C?§\d|F\d|SETU-\d)[^)]*\)",
-        "",
-        value,
-    )
-    text = re.sub(r"(?:C?§\d+(?:\.\d+)?|\bF\d+\b|\bSETU-\d+\b)", "", text)
-    text = re.sub(r"\bmediator\b", "Setu", text, flags=re.IGNORECASE)
-    return re.sub(r"\s{2,}", " ", text).strip(" ·—")

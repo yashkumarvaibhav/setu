@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, status_chip, source_chip %}
+{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, status_chip, source_chip %}
 
 {% macro queue_fields(item) -%}
 <input type="hidden" name="vrn" value="{{ item.vrn }}">
@@ -15,18 +15,7 @@
   {% if staleness %}
   <div id="staleness" class="dash-staleness" data-kind="{{ staleness.kind }}" role="status">
     {{ status_chip(staleness.chip, staleness.label) }}
-    <div class="dash-staleness__copy">
-      <div class="heading-with-help definition-term">
-        <p class="eyebrow">Count freshness</p>
-        {{ definition_help("help-count-freshness", "Count freshness", "High-water mark is the newest source event included in these counts. Lag is how long ago that refresh finished.") }}
-      </div>
-      <p>{{ staleness.summary }}</p>
-      <p class="hint">
-        Latest event <span class="tnum">{{ staleness.high_water_mark }}</span>
-        · refreshed <span class="tnum">{{ staleness.last_cycle_at }}</span>
-        · age <span class="tnum">{{ staleness.lag }}</span>
-      </p>
-    </div>
+    <p class="dash-staleness__copy">{{ staleness.summary }}</p>
   </div>
   {% endif %}
 
@@ -88,7 +77,7 @@
         <select id="filter-verdict" name="verdict">
           <option value="">All verdicts</option>
           {% for verdict in verdicts %}
-          <option value="{{ verdict }}"{% if filters.verdict == verdict %} selected{% endif %}>{{ verdict }}</option>
+          <option value="{{ verdict.value }}"{% if filters.verdict == verdict.value %} selected{% endif %}>{{ verdict.label }}</option>
           {% endfor %}
         </select>
       </div>
@@ -120,7 +109,7 @@
               <th scope="col">Day</th>
               <th scope="col">Camera</th>
               <th scope="col">Verdict</th>
-              <th scope="col">Vehicles</th>
+              <th scope="col">Count</th>
             </tr>
           </thead>
           <tbody>
@@ -129,7 +118,7 @@
               <td data-label="Day"><span class="tnum">{{ row.day }}</span></td>
               <td data-label="Camera"><span class="tnum">{{ row.camera_id }}</span></td>
               <td data-label="Verdict">{{ status_chip(row.verdict_status, row.verdict_label) }}</td>
-              <td data-label="Vehicles"><span class="tnum">{{ row.vehicle_count }}</span></td>
+              <td data-label="Count"><span class="tnum">{{ row.vehicle_count }}</span></td>
             </tr>
             {% endfor %}
           </tbody>
@@ -149,7 +138,7 @@
     {% elif queue_kind == "loading" %}
       {{ loading_state("Loading the review queue") }}
     {% elif queue_kind == "empty" %}
-      {{ empty_state("No vehicles waiting", queue_message) }}
+      {{ empty_state("No cases waiting", queue_message) }}
     {% elif queue_kind == "queue" %}
 
       {% if not open_items %}

@@ -12,6 +12,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 from urllib.parse import urlencode
 
+from gui.format import human_utc
+from gui.search_view import SOURCE_TITLE
+
 REVIEW_PAGE_SIZE = 10
 
 REVIEW_BANDS: tuple[tuple[str, str, str], ...] = (
@@ -239,7 +242,7 @@ def _row(item: Mapping[str, Any], focus: Mapping[str, str]) -> dict[str, Any]:
         "constraint_label": constraint_label,
         "constraint_reasons": reasons,
         "actor": item.get("actor"),
-        "decided_at": item.get("decided_at"),
+        "decided_at": human_utc(item.get("decided_at"), fallback=""),
         "note": str(item.get("note") or ""),
         "focus": _matches_focus(item, focus),
         "store_row": True,
@@ -300,6 +303,7 @@ def _shared_key_group(
                     "kind": "unavailable",
                     "label": label,
                     "source_id": slot[0],
+                    "source_label": SOURCE_TITLE.get(slot[0], slot[0].upper()),
                     "y": y,
                     "reason": (
                         "This source did not answer the matcher. "
@@ -315,6 +319,7 @@ def _shared_key_group(
                 "kind": "member",
                 "label": label,
                 "source_id": slot[0],
+                "source_label": SOURCE_TITLE.get(slot[0], slot[0].upper()),
                 "y": y,
                 "reason": "",
                 "row": _row(held, focus),
