@@ -220,6 +220,7 @@ def test_reset_twice_spares_correspondences_and_matview() -> None:
     corr.parent.mkdir(parents=True, exist_ok=True)
     review.parent.mkdir(parents=True, exist_ok=True)
     previous_matview = matview.read_bytes() if matview.is_file() else None
+    previous_review = review.read_bytes() if review.is_file() else None
     corr.write_text("keep-me", encoding="utf-8")
     review.write_text('{"items": []}\n', encoding="utf-8")
     matview.write_bytes(b"not-a-source-store")
@@ -241,6 +242,10 @@ def test_reset_twice_spares_correspondences_and_matview() -> None:
             matview.unlink(missing_ok=True)
         else:
             matview.write_bytes(previous_matview)
+        if previous_review is None:
+            review.unlink(missing_ok=True)
+        else:
+            review.write_bytes(previous_review)
 
 
 def test_module_cli_reports_five_stores() -> None:
