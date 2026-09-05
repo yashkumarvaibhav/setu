@@ -1,13 +1,13 @@
-"""The GUI process (`SETU-0038`, `SETU-0039`, `SETU-0040`, `SETU-0041`, `§19`, `§19.6`).
+"""The GUI process (`SETU-0038` to `SETU-0042`, `§19`, `§19.6`).
 
-This application is the shell, search, Vehicle 360, and the federation trace.
-Brand-kit tokens, both themes, skip-link, focus rings, and the shared
-components that keep `§14.2` visible — empty and unavailable are different
-templates, not two captions on one box.
+This application is the shell, search, Vehicle 360, the federation trace, and
+schema match review. Brand-kit tokens, both themes, skip-link, focus rings,
+and the shared components that keep `§14.2` visible — empty and unavailable
+are different templates, not two captions on one box.
 
-It holds no database credential. Lookup and trace reach the mediator over HTTP
-(`ARCHITECTURE.md`); this module does not import `mediator`, `sources`, or a
-driver.
+It holds no database credential. Lookup, trace, and the match queue reach the
+mediator over HTTP (`ARCHITECTURE.md`); this module does not import
+`mediator`, `sources`, or a driver.
 """
 
 from __future__ import annotations
@@ -16,15 +16,15 @@ import os
 import tomllib
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from gui import trace_view, vehicle_view
+from gui import review_view, trace_view, vehicle_view
 from gui.plate import MALFORMED_MESSAGE, parse_plate
 from gui.search_view import (
     context_from_document,
@@ -39,6 +39,9 @@ TEMPLATES = PACKAGE / "templates"
 APP_ROOT = PACKAGE.parents[1]
 LookupFn = Callable[[str], dict[str, Any]]
 TraceFn = Callable[[str, str], dict[str, Any]]
+QueueFn = Callable[[], dict[str, Any]]
+MatchActionFn = Callable[[str, dict[str, Any]], dict[str, Any]]
+MatchRunFn = Callable[[], dict[str, Any]]
 
 
 class MediatorUnreachable(Exception):
@@ -110,10 +113,62 @@ def _http_detail(response: httpx.Response) -> str:
     return "The trace request was refused."
 
 
+def http_queue(*, base_url: str) -> dict[str, Any]:
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            response = client.get(f"{base_url}/match/queue")
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "The mediator did not respond with a match queue. "
+            "This is not an empty correspondence list."
+        ) from exc
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise MediatorUnreachable("The mediator match queue was not an object.")
+    return payload
+
+
+def http_match_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[str, Any]:
+    path = {"accept": "/match/accept", "reject": "/match/reject", "edit": "/match/edit"}[verb]
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            response = client.post(f"{base_url}{path}", json=body)
+            if response.status_code == 400:
+                raise ValueError(_http_detail(response))
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "The mediator did not record the review decision. This is not an empty queue."
+        ) from exc
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise MediatorUnreachable("The mediator review response was not an object.")
+    return payload
+
+
+def http_match_run(*, base_url: str) -> dict[str, Any]:
+    try:
+        with httpx.Client(timeout=120.0) as client:
+            response = client.post(f"{base_url}/match/run")
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "The mediator did not re-run the matcher. Existing decisions were not discarded."
+        ) from exc
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise MediatorUnreachable("The matcher re-run was not an object.")
+    return payload
+
+
 def create_app(
     *,
     lookup: LookupFn | None = None,
     trace: TraceFn | None = None,
+    queue: QueueFn | None = None,
+    match_action: MatchActionFn | None = None,
+    match_run: MatchRunFn | None = None,
     mediator_url: str | None = None,
 ) -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES))
@@ -129,6 +184,15 @@ def create_app(
     )
     held_trace: TraceFn = trace if trace is not None else (
         lambda query, vrn: http_trace(query, vrn, base_url=base)
+    )
+    held_queue: QueueFn = queue if queue is not None else (
+        lambda: http_queue(base_url=base)
+    )
+    held_action: MatchActionFn = match_action if match_action is not None else (
+        lambda verb, body: http_match_action(verb, body, base_url=base)
+    )
+    held_run: MatchRunFn = match_run if match_run is not None else (
+        lambda: http_match_run(base_url=base)
     )
 
     @app.get("/health")
@@ -206,6 +270,123 @@ def create_app(
         label = query.strip().upper() or "Q1"
         return _trace_page(request, templates, held_trace, label, vrn)
 
+    @app.get("/review")
+    def review(
+        request: Request,
+        correspondence: str = "",
+        source: str = "",
+        relation: str = "",
+        attribute: str = "",
+        global_relation: str = "",
+        global_attribute: str = "",
+        rule: str = "",
+        notice: str = "",
+    ) -> Response:
+        return _review_page(
+            request,
+            templates,
+            held_queue,
+            {
+                "correspondence": correspondence,
+                "source": source,
+                "relation": relation,
+                "attribute": attribute,
+                "global_relation": global_relation,
+                "global_attribute": global_attribute,
+                "rule": rule,
+            },
+            notice,
+        )
+
+    @app.post("/review/accept")
+    def review_accept(
+        request: Request,
+        source_id: Annotated[str, Form()],
+        source_relation: Annotated[str, Form()],
+        source_attribute: Annotated[str, Form()],
+        global_relation: Annotated[str, Form()],
+        global_attribute: Annotated[str, Form()],
+        actor: Annotated[str, Form()] = "operator",
+    ) -> Response:
+        body = {
+            "source_id": source_id,
+            "source_relation": source_relation,
+            "source_attribute": source_attribute,
+            "global_relation": global_relation,
+            "global_attribute": global_attribute,
+            "actor": actor or "operator",
+        }
+        return _review_action(request, templates, held_action, "accept", body)
+
+    @app.post("/review/reject")
+    def review_reject(
+        request: Request,
+        source_id: Annotated[str, Form()],
+        source_relation: Annotated[str, Form()],
+        source_attribute: Annotated[str, Form()],
+        global_relation: Annotated[str, Form()],
+        global_attribute: Annotated[str, Form()],
+        actor: Annotated[str, Form()] = "operator",
+    ) -> Response:
+        body = {
+            "source_id": source_id,
+            "source_relation": source_relation,
+            "source_attribute": source_attribute,
+            "global_relation": global_relation,
+            "global_attribute": global_attribute,
+            "actor": actor or "operator",
+        }
+        return _review_action(request, templates, held_action, "reject", body)
+
+    @app.post("/review/edit")
+    def review_edit(
+        request: Request,
+        source_id: Annotated[str, Form()],
+        source_relation: Annotated[str, Form()],
+        source_attribute: Annotated[str, Form()],
+        global_relation: Annotated[str, Form()],
+        global_attribute: Annotated[str, Form()],
+        actor: Annotated[str, Form()] = "operator",
+        new_global_relation: Annotated[str, Form()] = "",
+        new_global_attribute: Annotated[str, Form()] = "",
+        note: Annotated[str, Form()] = "",
+    ) -> Response:
+        body: dict[str, Any] = {
+            "source_id": source_id,
+            "source_relation": source_relation,
+            "source_attribute": source_attribute,
+            "global_relation": global_relation,
+            "global_attribute": global_attribute,
+            "actor": actor or "operator",
+        }
+        if new_global_relation:
+            body["new_global_relation"] = new_global_relation
+        if new_global_attribute:
+            body["new_global_attribute"] = new_global_attribute
+        if note:
+            body["note"] = note
+        return _review_action(request, templates, held_action, "edit", body)
+
+    @app.post("/review/run")
+    def review_run(request: Request) -> Response:
+        try:
+            held_run()
+        except MediatorUnreachable as exc:
+            return templates.TemplateResponse(
+                request,
+                "review.html",
+                review_view.unavailable_review_context(str(exc)),
+                status_code=502,
+            )
+        except ValueError as exc:
+            return templates.TemplateResponse(
+                request,
+                "review.html",
+                review_view.error_review_context(str(exc)),
+                status_code=400,
+            )
+        return RedirectResponse("/review?notice=rerun", status_code=303)
+
     @app.get("/shell")
     def shell(request: Request) -> Response:
         return templates.TemplateResponse(
@@ -276,3 +457,70 @@ def _trace_page(
             document, query_label=query_label, canonical=plate
         ),
     )
+
+
+_NOTICES: dict[str, str] = {
+    "accepted": "Decision recorded as accepted. A matcher re-run keeps human decisions.",
+    "rejected": "Decision recorded as rejected. A matcher re-run keeps human decisions.",
+    "edited": "Correspondence edited. The previous pairing is kept as a rejected decision.",
+    "rerun": "Matcher re-ran. Human accept and reject decisions were preserved.",
+}
+
+
+def _review_page(
+    request: Request,
+    templates: Jinja2Templates,
+    held_queue: QueueFn,
+    focus: dict[str, str],
+    notice: str,
+) -> Response:
+    try:
+        document = held_queue()
+    except MediatorUnreachable as exc:
+        return templates.TemplateResponse(
+            request,
+            "review.html",
+            review_view.unavailable_review_context(str(exc)),
+            status_code=502,
+        )
+    except ValueError as exc:
+        return templates.TemplateResponse(
+            request,
+            "review.html",
+            review_view.error_review_context(str(exc)),
+            status_code=400,
+        )
+    ctx = review_view.context_from_document(
+        document,
+        focus=focus,
+        notice=_NOTICES.get(notice, notice),
+    )
+    return templates.TemplateResponse(request, "review.html", ctx)
+
+
+def _review_action(
+    request: Request,
+    templates: Jinja2Templates,
+    held_action: MatchActionFn,
+    verb: str,
+    body: dict[str, Any],
+) -> Response:
+    try:
+        held_action(verb, body)
+    except MediatorUnreachable as exc:
+        return templates.TemplateResponse(
+            request,
+            "review.html",
+            review_view.unavailable_review_context(str(exc)),
+            status_code=502,
+        )
+    except (ValueError, KeyError) as exc:
+        return templates.TemplateResponse(
+            request,
+            "review.html",
+            review_view.error_review_context(str(exc)),
+            status_code=400,
+        )
+    notice = {"accept": "accepted", "reject": "rejected", "edit": "edited"}[verb]
+    anchor = review_view.pair_id(body)
+    return RedirectResponse(f"/review?notice={notice}#{anchor}", status_code=303)

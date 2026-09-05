@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
+
+{% macro pair_fields(row) -%}
+<input type="hidden" name="source_id" value="{{ row.source_id }}">
+<input type="hidden" name="source_relation" value="{{ row.source_relation }}">
+<input type="hidden" name="source_attribute" value="{{ row.source_attribute }}">
+<input type="hidden" name="global_relation" value="{{ row.global_relation }}">
+<input type="hidden" name="global_attribute" value="{{ row.global_attribute }}">
+<input type="hidden" name="actor" value="operator">
+{%- endmacro %}
+
+{% macro pair_actions(row) -%}
+<div class="review-actions">
+  <form method="post" action="/review/accept">
+    {{ pair_fields(row) }}
+    <button class="btn" type="submit">Accept</button>
+  </form>
+  <form method="post" action="/review/reject">
+    {{ pair_fields(row) }}
+    <button class="btn btn--danger" type="submit">Reject</button>
+  </form>
+  <details class="review-edit">
+    <summary>Edit</summary>
+    <form method="post" action="/review/edit" class="review-edit__form">
+      {{ pair_fields(row) }}
+      <div class="field">
+        <label for="edit-rel-{{ row.id }}">Global relation</label>
+        <input id="edit-rel-{{ row.id }}" name="new_global_relation" value="{{ row.global_relation }}" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="edit-attr-{{ row.id }}">Global attribute</label>
+        <input id="edit-attr-{{ row.id }}" name="new_global_attribute" value="{{ row.global_attribute }}" autocomplete="off">
+      </div>
+      <button class="btn btn--ghost" type="submit">Save edit</button>
+    </form>
+  </details>
+</div>
+{%- endmacro %}
+
+{% macro pair_row(row) -%}
+<tr id="{{ row.id }}"{% if row.focus %} class="is-focus" data-focus="true"{% endif %}>
+  <td data-label="Source"><span class="tnum">{{ row.source_label }}</span></td>
+  <td data-label="Target"><span class="tnum">{{ row.target_label }}</span></td>
+  <td data-label="Lsim" class="tnum">{{ row.lsim }}</td>
+  <td data-label="Ssim" class="tnum">{{ row.ssim }}</td>
+  <td data-label="Isim" class="tnum">{% if row.isim_omitted %}omitted{% else %}{{ row.isim }}{% endif %}</td>
+  <td data-label="Wsim" class="tnum">{{ row.wsim }}</td>
+  <td data-label="Constraint">
+    {{ status_chip(row.constraint_status, row.constraint_label) }}
+    {% if row.constraint_reasons %}
+    <p class="hint">{{ row.constraint_reasons|join(" · ") }}</p>
+    {% endif %}
+  </td>
+  <td data-label="Samples">
+    <span class="tnum">{{ row.samples|join(", ") }}</span>
+    <p class="hint">{{ row.target_note }}</p>
+  </td>
+  <td data-label="State">
+    {{ status_chip(row.state_status, row.state_label) }}
+    {% if row.actor %}<p class="hint">{{ row.actor }}{% if row.decided_at %} · <span class="tnum">{{ row.decided_at }}</span>{% endif %}</p>{% endif %}
+  </td>
+  <td data-label="Actions">{{ pair_actions(row) }}</td>
+</tr>
+{%- endmacro %}
+
+{% block main_attrs %} data-density="compact"{% endblock %}
+
+{% block content %}
+<div class="container view-review">
+  <header class="review-head">
+    <p class="eyebrow">Schema match review · §19.4 · F36</p>
+    <h1>Correspondence review</h1>
+    <p class="lede">The matcher proposes; a person decides. Only accepted pairings compile. This screen shows recorded scores — it does not run a second matcher.</p>
+  </header>
+
+  {% if notice %}
+  <p class="review-notice" aria-live="polite">{{ notice }}</p>
+  {% endif %}
+  {% if rule %}
+  <p class="hint">Opened from mapping rule <span class="tnum">{{ rule }}</span>.</p>
+  {% endif %}
+
+  {% if kind == "empty" %}
+    {{ empty_state("No correspondences yet", message) }}
+  {% elif kind == "error" %}
+    {{ error_state("The review queue could not load", message) }}
+  {% elif kind == "unavailable" %}
+    {{ unavailable_state(unavailable_source, message, retry_href="/review") }}
+  {% elif kind == "loading" %}
+    {{ loading_state("Loading the correspondence queue") }}
+  {% elif kind == "queue" %}
+
+    <section class="review-metrics" aria-labelledby="review-metrics-h">
+      <h2 id="review-metrics-h">Matcher trust</h2>
+      <p class="hint">Precision and recall are measured against the gold set. A missing number was not measured — it is not zero.</p>
+      <div class="tiles">
+        <div class="tile">
+          <span class="eyebrow">Precision</span>
+          <strong class="tnum">{{ precision }}</strong>
+        </div>
+        <div class="tile">
+          <span class="eyebrow">Recall</span>
+          <strong class="tnum">{{ recall }}</strong>
+        </div>
+        <div class="tile">
+          <span class="eyebrow">Normalization delta</span>
+          <strong class="tnum">{{ delta_raw }} → {{ delta_normalized }}</strong>
+          <span class="tile__hint">gain {{ delta_gain }} · SETU-0023 probe set</span>
+        </div>
+        <div class="tile">
+          <span class="eyebrow">Published weights</span>
+          {% if weights %}
+          <strong class="tnum">Wsim</strong>
+          <span class="tile__hint tnum">{{ weights.w_L }}·Lsim + {{ weights.w_S }}·Ssim + {{ weights.w_I }}·Isim · θ {{ weights.propose }} · reject &lt; {{ weights.reject }}</span>
+          {% else %}
+          <strong>not measured</strong>
+          {% endif %}
+        </div>
+      </div>
+      <form method="post" action="/review/run" class="review-run">
+        <button class="btn btn--ghost" type="submit">Re-run matcher</button>
+      </form>
+    </section>
+
+    <nav class="review-jump" aria-label="Queue sections">
+      <a href="#shared-key">Shared key</a>
+      {% for section in sections %}
+      <a href="#{{ section.id }}">{{ section.title }} <span class="tnum">{{ section.count }}</span></a>
+      {% endfor %}
+    </nav>
+
+    {% if shared_key %}
+    <section class="review-f36" id="shared-key" aria-labelledby="shared-key-h">
+      <h2 id="shared-key-h">Five-way shared key</h2>
+          <p class="hint">{{ shared_key.pairing_text }}</p>
+      <div class="review-f36__grid">
+        <div class="review-f36__sources">
+          <p class="eyebrow">Source</p>
+          <ul>
+            {% for member in shared_key.members %}
+            <li>
+              {% if member.kind == "unavailable" %}
+                {{ source_chip(member.source_id, "no-response") }}
+                <span class="tnum">{{ member.label }}</span>
+                <p class="hint">{{ member.reason }}</p>
+              {% else %}
+                {{ status_chip(member.row.state_status, member.row.state_label) }}
+                <span class="tnum">{{ member.label }}</span>
+                <p class="hint tnum">Lsim {{ member.row.lsim }} · Ssim {{ member.row.ssim }} · Isim {{ member.row.isim }} · Wsim {{ member.row.wsim }}</p>
+                <p class="hint">Samples {{ member.row.samples|join(", ") }}</p>
+              {% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        <svg class="review-lines" aria-hidden="true" width="{{ shared_key.width }}" height="{{ shared_key.height }}" viewBox="0 0 {{ shared_key.width }} {{ shared_key.height }}" preserveAspectRatio="none">
+          {% for member in shared_key.members %}
+          <path d="M0 {{ member.y }} C 40 {{ member.y }}, 40 {{ shared_key.hub }}, 80 {{ shared_key.hub }}" />
+          {% endfor %}
+        </svg>
+        <div class="review-f36__target">
+          <p class="eyebrow">Target</p>
+          <p class="tnum">{{ shared_key.target }}</p>
+          <p class="hint">GAV attribute — no stored instances on the mediated side.</p>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    {% for section in sections %}
+    <section class="review-section" id="{{ section.id }}" aria-labelledby="{{ section.id }}-h">
+      <h2 id="{{ section.id }}-h">{{ section.title }} <span class="tnum">{{ section.count }}</span></h2>
+      {% if section.id == "rejected" %}
+        {% if h13_source_pairs %}
+        <div class="review-h13" role="region" aria-label="H13 false friends">
+          <h3>H13 false friends</h3>
+          <p class="hint">The rejections are as much of the demonstration as the acceptances. Three columns called status, none equivalent.</p>
+          <ul>
+            {% for pair in h13_source_pairs %}
+            <li>
+              <span class="tnum">{{ pair.pairing }}</span>
+              {{ status_chip("offline", "H13 false friend") }}
+              <p class="hint">{{ pair.reason }}</p>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      {% endif %}
+      {% if not section.rows %}
+        {{ empty_state("Nothing in this band", "The matcher did not leave pairs here. That is a band result, not a silent source.") }}
+      {% else %}
+      <div class="tbl-wrap">
+        <table class="tbl review-queue">
+          <thead>
+            <tr>
+              <th scope="col">Source</th>
+              <th scope="col">Target</th>
+              <th scope="col">Lsim</th>
+              <th scope="col">Ssim</th>
+              <th scope="col">Isim</th>
+              <th scope="col">Wsim</th>
+              <th scope="col">Constraint</th>
+              <th scope="col">Samples</th>
+              <th scope="col">State</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in section.rows %}
+            {{ pair_row(row) }}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </section>
+    {% endfor %}
+
+  {% else %}
+    {{ empty_state("No correspondences loaded", "Open review from the trace, or wait for the matcher queue.") }}
+  {% endif %}
+</div>
+
+<template id="tpl-review-loading">{{ loading_state("Loading the correspondence queue") }}</template>
+<template id="tpl-review-empty">{{ empty_state("No correspondences yet", "The matcher has not published a queue. That is not a failed registry.") }}</template>
+<template id="tpl-review-unavailable">{{ unavailable_state("Matcher queue", "The source did not answer. This is not an empty correspondence list.", retry_href="/review") }}</template>
+<template id="tpl-review-error">{{ error_state("This queue could not be shown", "Reload. This is not an empty review.") }}</template>
+{% endblock %}

@@ -21,6 +21,8 @@ from typing import Any, Final
 from common.profile import AttributeProfile
 from mediator.normalize import canon_vrn
 
+from .config import default_config
+from .gate import SOURCE_FALSE_FRIENDS
 from .global_schema import MEDIATED_SCHEMA
 from .isim import isim
 from .store import (
@@ -227,6 +229,7 @@ def queue_document(store: CorrespondenceStore) -> dict[str, Any]:
         "rejected": [item.to_dict() for item in store.in_state(ReviewState.REJECTED)],
         "accepted": [item.to_dict() for item in store.in_state(ReviewState.ACCEPTED)],
     }
+    config = default_config()
     return {
         "precision": None if metrics is None else metrics.precision,
         "recall": None if metrics is None else metrics.recall,
@@ -235,5 +238,30 @@ def queue_document(store: CorrespondenceStore) -> dict[str, Any]:
         "completeness": completeness.to_dict(),
         "accepted_version": accepted.content_hash,
         "diff": None if last_diff is None else last_diff.to_dict(),
+        "weights": {
+            "w_L": config.w_L,
+            "w_S": config.w_S,
+            "w_I": config.w_I,
+            "propose": config.propose,
+            "reject": config.reject,
+        },
+        "h13_source_pairs": _h13_source_pairs(),
         **sections,
     }
+
+
+def _h13_source_pairs() -> list[dict[str, str]]:
+    """Recorded `H13` source-to-source false friends (`§5`, `C§9`). Not a rescore."""
+    reason = (
+        "H13 false-friend rule: three columns called status, none equivalent (C§9)"
+    )
+    return [
+        {
+            "left": f"{left[0]}.{left[1]}.{left[2]}",
+            "right": f"{right[0]}.{right[1]}.{right[2]}",
+            "left_short": f"{left[0]}.{left[2]}",
+            "right_short": f"{right[0]}.{right[2]}",
+            "reason": reason,
+        }
+        for left, right in SOURCE_FALSE_FRIENDS
+    ]
