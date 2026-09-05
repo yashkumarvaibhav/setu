@@ -35,7 +35,10 @@ SHARED_KEY: tuple[tuple[str, str, str], ...] = (
 SHARED_TARGET = ("Vehicle", "vrn")
 
 STATE_CHIP: dict[str, tuple[str, str]] = {
-    "PROPOSED": ("insufficient", "proposed"),
+    # "proposed" is where the matcher left it, not a claim about the evidence,
+    # so it takes the neutral tone rather than the advisory blue that
+    # INSUFFICIENT_EVIDENCE owns.
+    "PROPOSED": ("neutral", "proposed"),
     "NEEDS_REVIEW": ("degraded", "needs review"),
     "REJECTED": ("offline", "rejected"),
     "ACCEPTED": ("healthy", "accepted"),

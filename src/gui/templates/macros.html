@@ -33,6 +33,13 @@
 <svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M6 1.5 9.5 3v3.2c0 2.2-1.6 3.8-3.5 4.3C4.1 9.99 2.5 8.4 2.5 6.2V3L6 1.5z"/></svg>
 {%- endmacro %}
 
+{# `uninsured` and `stolen` are both danger-toned, so they must not also share a
+   mark — colour plus icon would then be identical and only the text would carry
+   the difference. The barred circle reads "this record bars the vehicle". #}
+{% macro icon_barred() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="6" cy="6" r="4"/><path d="M3.6 6h4.8"/></svg>
+{%- endmacro %}
+
 {% macro icon_alert() -%}
 <svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 2.2 10.4 10H1.6L6 2.2z"/><path d="M6 5.2v2.2M6 8.8v.2"/></svg>
 {%- endmacro %}
@@ -63,10 +70,10 @@
   {%- elif status == "expired" -%}{{ icon_clock() }}
   {%- elif status == "not-covered" -%}{{ icon_slash() }}
   {%- elif status == "uninsured" -%}{{ icon_alert() }}
-  {%- elif status == "stolen" -%}{{ icon_alert() }}
+  {%- elif status == "stolen" -%}{{ icon_barred() }}
   {%- elif status == "insufficient" -%}{{ icon_info() }}
   {%- elif status == "healthy" -%}{{ icon_check() }}
-  {%- elif status == "degraded" -%}{{ icon_warn() }}
+  {%- elif status == "degraded" -%}{{ icon_alert() }}
   {%- elif status == "offline" -%}{{ icon_silent() }}
   {%- else -%}{{ icon_info() }}
   {%- endif -%}

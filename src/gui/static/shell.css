@@ -376,104 +376,107 @@ main:focus-visible {
   max-width: 100%;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-hover);
-  padding: 5px 11px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
+/* ── Chips ──────────────────────────────────────────────────────────────────
+   One component, three roles, one tint formula. A status chip, a workflow chip
+   and a source chip standing in the same row are the same object at the same
+   height with the same icon slot — only the tone differs. Each [data-status]
+   sets --chip-tone and nothing else; the border, fill and text colour are
+   computed once, so no variant can drift and an unrecognised status falls back
+   to the neutral tone instead of borrowing the teal that means "act here".
 
-.chip--status {
-  background: transparent;
-  border: 1px solid;
-}
+   --chip-fill and --chip-edge are theme-dependent (tokens.css): the 8% fill
+   that reads on white disappears on --raised in the dark theme.
 
-.chip--status[data-status="insured"],
-.chip--status[data-status="healthy"] {
-  border-color: color-mix(in srgb, var(--success) 40%, transparent);
-  color: var(--success);
-  background: color-mix(in srgb, var(--success) 8%, transparent);
-}
+   Colour never carries the meaning alone — every chip pairs its tone with an
+   icon and a text label. */
 
-.chip--status[data-status="expired"],
-.chip--status[data-status="degraded"] {
-  border-color: color-mix(in srgb, var(--warning) 40%, transparent);
-  color: var(--warning);
-  background: color-mix(in srgb, var(--warning) 8%, transparent);
-}
-
-.chip--status[data-status="not-covered"] {
-  border-color: color-mix(in srgb, var(--warning) 40%, transparent);
-  color: var(--warning);
-  background: color-mix(in srgb, var(--warning) 8%, transparent);
-}
-
-.chip--status[data-status="uninsured"],
-.chip--status[data-status="stolen"],
-.chip--status[data-status="offline"] {
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 8%, transparent);
-}
-
-.chip--status[data-status="insufficient"] {
-  border-color: color-mix(in srgb, var(--info) 40%, transparent);
-  color: var(--info);
-  background: color-mix(in srgb, var(--info) 8%, transparent);
-}
-
-.chip__icon,
-.source-chip .chip__icon {
-  flex-shrink: 0;
-}
-
+.chip,
 .source-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  border: 1px solid var(--line);
+  gap: var(--chip-gap);
+  min-height: var(--chip-height);
+  padding: 0 var(--chip-pad-x);
+  border: 1px solid transparent;
   border-radius: 999px;
-  padding: 5px 11px;
-  font-size: 0.72rem;
+  font-size: var(--chip-size);
   font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
-.source-chip[data-source-state="answered"] {
-  border-color: color-mix(in srgb, var(--success) 40%, transparent);
-  color: var(--success);
-  background: color-mix(in srgb, var(--success) 8%, transparent);
+.chip {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
 }
 
-.source-chip[data-source-state="empty"] {
-  border-color: var(--line);
-  color: var(--muted);
-  background: var(--sidebar);
+.chip--status,
+.source-chip {
+  --chip-tone: var(--muted);
+  border-color: color-mix(in srgb, var(--chip-tone) var(--chip-edge), transparent);
+  background: color-mix(in srgb, var(--chip-tone) var(--chip-fill), transparent);
+  color: var(--chip-tone);
 }
 
-.source-chip[data-source-state="pruned"] {
-  border-color: color-mix(in srgb, var(--info) 40%, transparent);
-  color: var(--info);
-  background: color-mix(in srgb, var(--info) 8%, transparent);
+.chip--status[data-status="insured"],
+.chip--status[data-status="healthy"] { --chip-tone: var(--success); }
+
+.chip--status[data-status="expired"],
+.chip--status[data-status="not-covered"],
+.chip--status[data-status="degraded"] { --chip-tone: var(--warning); }
+
+.chip--status[data-status="uninsured"],
+.chip--status[data-status="stolen"],
+.chip--status[data-status="offline"] { --chip-tone: var(--danger); }
+
+.chip--status[data-status="insufficient"],
+.chip--status[data-status="advisory"] { --chip-tone: var(--info); }
+
+.chip--status[data-status="neutral"] { --chip-tone: var(--muted); }
+
+.chip__icon {
+  flex-shrink: 0;
+  width: var(--chip-icon);
+  height: var(--chip-icon);
 }
 
-.source-chip[data-source-state="blocked"] {
-  border-color: color-mix(in srgb, var(--warning) 40%, transparent);
-  color: var(--warning);
-  background: color-mix(in srgb, var(--warning) 8%, transparent);
+/* The source chip is the same pill carrying two facts: which registry, and what
+   it did. A hairline separates them, because "Insurance registry no response"
+   read as one run-on phrase. */
+.source-chip {
+  gap: 0;
+  padding: 0;
 }
 
-.source-chip[data-source-state="no-response"] {
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 8%, transparent);
+.source-chip .chip__icon {
+  margin-left: var(--chip-pad-x);
 }
+
+.source-chip__name {
+  padding: 0 var(--chip-pad-x) 0 var(--chip-gap);
+  color: var(--ink);
+}
+
+.source-chip__state,
+.source-chip__latency {
+  display: inline-flex;
+  align-self: stretch;
+  align-items: center;
+  padding: 0 var(--chip-pad-x);
+  border-left: 1px solid color-mix(in srgb, var(--chip-tone) var(--chip-edge), transparent);
+}
+
+.source-chip__latency {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.source-chip[data-source-state="answered"] { --chip-tone: var(--success); }
+.source-chip[data-source-state="empty"] { --chip-tone: var(--muted); }
+.source-chip[data-source-state="pruned"] { --chip-tone: var(--info); }
+.source-chip[data-source-state="blocked"] { --chip-tone: var(--warning); }
+.source-chip[data-source-state="no-response"] { --chip-tone: var(--danger); }
 
 .source-chip__latency,
 .tnum,
@@ -615,6 +618,23 @@ main:focus-visible {
   border-radius: 0;
   background: transparent;
   font-size: 0.82rem;
+}
+
+/* In the legend a chip is an inert label, so it also loses the source chip's
+   internal divider — there is no dense row here for it to organise. */
+.status-legend .status-legend__term > .source-chip > span {
+  padding: 0;
+  border-left: 0;
+}
+
+.status-legend .status-legend__term > .source-chip .chip__icon {
+  margin-left: 0;
+}
+
+.status-legend .status-legend__term > .source-chip > .source-chip__state::before {
+  content: "·";
+  margin-inline: 0.4em;
+  color: var(--faint);
 }
 
 .status-legend__item:nth-child(3n),
@@ -945,11 +965,6 @@ main:focus-visible {
   margin-bottom: var(--space-1);
 }
 
-.source-chip[data-source-state="pending"] {
-  color: var(--muted);
-  border-color: var(--line);
-}
-
 .state-found {
   display: grid;
   gap: var(--space-3);
@@ -1272,11 +1287,6 @@ main:focus-visible {
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.chip--status[data-status="advisory"] {
-  border-color: color-mix(in srgb, var(--info) 40%, transparent);
-  color: var(--info);
 }
 
 .view-review {

@@ -16,11 +16,15 @@ from gui.search_view import SOURCE_TITLE, VERDICT_CHIP
 STALE_AFTER_SECONDS = 3600
 COUNT_PAGE_SIZE = 20
 
+# Workflow states take the neutral tone. Green, amber, red and blue say what the
+# evidence shows; "queued" and "dismissed" say only where an item sits in the
+# operator's own process, and colouring them like outcomes made a dismissal read
+# as a warning and a queued item as an advisory.
 QUEUE_STATUS_CHIP: dict[str, tuple[str, str]] = {
-    "OPEN": ("advisory", "queued"),
+    "OPEN": ("neutral", "queued"),
     "BLOCKED": ("degraded", "blocked"),
     "FILED": ("healthy", "filed"),
-    "DISMISSED": ("expired", "dismissed"),
+    "DISMISSED": ("neutral", "dismissed"),
 }
 
 

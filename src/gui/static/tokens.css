@@ -101,6 +101,13 @@
   --danger: #8d2a2a;
   --info: #3b6fb0;
 
+  /* Chip tint formula — one recipe for every status and source chip, so the
+     whole family reads as one object. Fill and edge are percentages mixed with
+     the chip's own status colour; they are theme-dependent because an 8% fill
+     that reads on white disappears on --raised in the dark theme. */
+  --chip-fill: 8%;
+  --chip-edge: 38%;
+
   /* Elevation — soft and rare */
   --shadow-sm: 0 1px 2px rgba(51, 51, 51, 0.06);
   --shadow: 0 8px 24px rgba(51, 51, 51, 0.08);
@@ -145,6 +152,8 @@
   --warning: #e0a35a;
   --danger: #e06b6b;
   --info: #6ea8e0;
+  --chip-fill: 16%;
+  --chip-edge: 46%;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
@@ -172,6 +181,8 @@
     --warning: #e0a35a;
     --danger: #e06b6b;
     --info: #6ea8e0;
+    --chip-fill: 16%;
+    --chip-edge: 46%;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
@@ -260,6 +271,14 @@
   --pad-card: 24px;
   --pad-control: 10px 17px;
   --gap-section: 96px;
+
+  /* Chips keep one height across the whole family so a row of them sits on a
+     single optical line. They stay fully round at both densities (§3). */
+  --chip-height: 24px;
+  --chip-pad-x: 10px;
+  --chip-gap: 6px;
+  --chip-size: 0.72rem;
+  --chip-icon: 12px;
 }
 
 [data-density="compact"] {
@@ -277,6 +296,12 @@
   --pad-card: 16px;
   --pad-control: 8px 13px;
   --gap-section: 44px;
+
+  --chip-height: 22px;
+  --chip-pad-x: 8px;
+  --chip-gap: 5px;
+  --chip-size: 0.7rem;
+  --chip-icon: 11px;
 }
 
 
