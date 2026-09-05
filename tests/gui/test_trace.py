@@ -382,6 +382,23 @@ def test_unavailable_trace_is_not_empty() -> None:
     assert "No policies on record" not in visible
 
 
+def test_unavailable_named_query_retry_preserves_the_query() -> None:
+    def boom(_q: str, _v: str) -> dict[str, Any]:
+        raise MediatorUnreachable("The mediator did not respond with a trace.")
+
+    html = _client(boom).get("/trace", params={"query": "Q3"}).text
+    assert 'href="/trace?query=Q3"' in html
+
+
+def test_trace_mobile_cells_have_visible_header_labels() -> None:
+    template = (TEMPLATES / "trace.html").read_text(encoding="utf-8")
+    table_cells = [line for line in template.splitlines() if "<td" in line]
+    assert table_cells
+    assert all("data-label=" in line for line in table_cells)
+    css = (STATIC / "shell.css").read_text(encoding="utf-8")
+    assert ".view-trace .tbl td::before" in css
+
+
 def test_four_data_states_are_designed_in_templates() -> None:
     html = _client(lambda _q, _v: _q1_doc()).get(f"/trace/{FIXTURE_CLEAN_INSURED}").text
     assert "tpl-trace-loading" in html
@@ -404,7 +421,7 @@ def test_no_raw_hex_and_brand_is_not_on_text() -> None:
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
     assert "color: var(--brand)" not in css
     assert "outline: 2px solid var(--brand)" not in css
-    assert "overflow-x: hidden" in css
+    assert "overflow-x: clip" in css
 
 
 def test_360_still_links_to_the_trace() -> None:

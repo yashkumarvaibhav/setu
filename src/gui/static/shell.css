@@ -503,9 +503,32 @@ main:focus-visible {
     border-bottom: 1px solid var(--line);
   }
   .nav {
-    flex-wrap: wrap;
+    height: var(--shell-mobile-nav-height);
+    min-height: var(--shell-mobile-nav-height);
+    flex-wrap: nowrap;
     gap: var(--space-2);
-    padding-block: var(--space-2);
+    padding: 0 var(--content-gutter-narrow);
+  }
+  .nav-brand,
+  .theme-toggle {
+    flex: none;
+  }
+  .nav-wordmark small {
+    display: none;
+  }
+  .nav-links {
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+  }
+  .nav-links a {
+    flex: 0 0 auto;
+    padding-inline: var(--space-2);
+  }
+  .theme-toggle {
+    margin-left: 0;
   }
   .container {
     width: min(var(--content-max), calc(100% - 32px));
@@ -1175,22 +1198,27 @@ main:focus-visible {
     padding-top: 0;
   }
   .view-360 .tbl thead,
-  .view-trace .tbl thead {
+  .view-trace .tbl thead,
+  .view-shell .tbl thead {
     display: none;
   }
   .view-360 .tbl tr,
-  .view-trace .tbl tr {
+  .view-trace .tbl tr,
+  .view-shell .tbl tr {
     display: block;
     border-bottom: 1px solid var(--line);
   }
   .view-360 .tbl td,
-  .view-trace .tbl td {
+  .view-trace .tbl td,
+  .view-shell .tbl td {
     display: flex;
     justify-content: space-between;
     gap: var(--space-3);
     border-bottom: 0;
   }
-  .view-360 .tbl td::before {
+  .view-360 .tbl td::before,
+  .view-trace .tbl td::before,
+  .view-shell .tbl td::before {
     content: attr(data-label);
     color: var(--faint);
     font-size: 0.66rem;
@@ -1204,7 +1232,7 @@ main:focus-visible {
 }
 
 .view-dash {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
 
@@ -1268,6 +1296,9 @@ main:focus-visible {
 }
 
 .dash-plate {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
   color: var(--accent);
   font-weight: 700;
   text-decoration: underline;
@@ -1279,6 +1310,9 @@ main:focus-visible {
 }
 
 @media (max-width: 768px) {
+  .dash-staleness {
+    top: var(--shell-mobile-nav-height);
+  }
   .dash-filters {
     grid-template-columns: 1fr;
   }

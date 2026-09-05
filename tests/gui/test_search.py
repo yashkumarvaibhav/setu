@@ -264,6 +264,16 @@ def test_loading_state_is_in_the_page_and_announced() -> None:
     assert "Querying five registries" in js or "Querying five registries" in html
 
 
+def test_ajax_search_replaces_stale_state_and_keeps_retry_query() -> None:
+    html = _client().get("/").text
+    js = (STATIC / "search.js").read_text(encoding="utf-8")
+    assert 'id="tpl-idle"' in html
+    assert "stripExisting();\n    root.replaceChildren();" in js
+    assert 'retry.href = "/?q=" + encodeURIComponent(attemptedQuery || canon)' in js
+    assert 'sourceTitle + " did not respond"' in js
+    assert "clearCanonical();" in js
+
+
 def test_search_js_paints_canonical_before_fetch() -> None:
     js = (STATIC / "search.js").read_text(encoding="utf-8")
     paint = js.find("search-canonical")

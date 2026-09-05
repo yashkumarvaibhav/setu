@@ -53,6 +53,7 @@ def idle_trace_context() -> dict[str, Any]:
         "mapped_values": [],
         "query_links": _query_links("", ""),
         "unavailable_source": "A registry",
+        "retry_href": "/trace",
         "banner": {"status": "", "label": ""},
     }
 
@@ -98,9 +99,16 @@ def unavailable_trace_context(
             "title": "Federation trace — Setu",
             "unavailable_source": "Mediator",
             "query_links": _query_links(query_label, canonical),
+            "retry_href": _retry_href(query_label, canonical),
         }
     )
     return ctx
+
+
+def _retry_href(query_label: str, canonical: str) -> str:
+    if query_label == "Q1" and canonical:
+        return f"/trace/{canonical}?query=Q1"
+    return f"/trace?query={query_label}"
 
 
 def context_from_document(
@@ -121,6 +129,7 @@ def context_from_document(
                 "query_label": label,
                 "message": str(doc.get("message") or "The mediator did not return a trace."),
                 "query_links": _query_links(label, held_canon),
+                "retry_href": _retry_href(label, held_canon),
                 "title": f"Trace {label} — Setu",
             }
         )

@@ -113,6 +113,32 @@ def test_skip_link_is_the_first_focusable_element(client: TestClient) -> None:
     assert "Skip to content" in body[first.start() : first.start() + 200]
 
 
+def test_mobile_navigation_uses_the_declared_single_row_height() -> None:
+    css = (STATIC / "shell.css").read_text(encoding="utf-8")
+    assert "height: var(--shell-mobile-nav-height)" in css
+    assert "flex-wrap: nowrap" in css
+    assert "overflow-x: auto" in css
+
+
+def test_shell_table_is_labelled_for_mobile_and_latency_unit_is_correct(
+    client: TestClient,
+) -> None:
+    html = client.get("/shell").text
+    assert "41 ms" in html
+    assert "41s" not in html
+    assert html.count("data-label=") >= 10
+    css = (STATIC / "shell.css").read_text(encoding="utf-8")
+    assert ".view-shell .tbl td::before" in css
+
+
+def test_favicon_is_linked_and_served(client: TestClient) -> None:
+    html = client.get("/").text
+    assert 'rel="icon" href="/static/favicon.svg"' in html
+    favicon = client.get("/static/favicon.svg")
+    assert favicon.status_code == 200
+    assert favicon.headers["content-type"].startswith("image/svg+xml")
+
+
 def test_theme_toggle_is_present_and_names_the_action_it_offers(
     client: TestClient,
 ) -> None:

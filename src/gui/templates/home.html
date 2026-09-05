@@ -80,6 +80,9 @@
     {{ source_chip("morth", "pending") }}
   </div>
 </template>
+<template id="tpl-idle">
+  {{ empty_state("No vehicle loaded", "Search a plate to open a Vehicle 360. Idle is not a failed registry, and it is not an empty answer.") }}
+</template>
 <template id="tpl-malformed">
   {{ error_state("The plate is not well-formed", "A plate looks like DL8CAB1234 — two letters, an RTO code, a series and four digits. Spaces and hyphens are fine. This is not a missing vehicle.") }}
 </template>
@@ -90,7 +93,7 @@
   </div>
 </template>
 <template id="tpl-unavailable">
-  {{ unavailable_state("A registry", "The source did not answer. This is not an empty result and it is not proof that no vehicle exists. Retry, or treat the answer as incomplete.") }}
+  {{ unavailable_state("A registry", "The source did not answer. This is not an empty result and it is not proof that no vehicle exists. Retry, or treat the answer as incomplete.", retry_href="#") }}
 </template>
 <template id="tpl-found">
   <div class="state-found" role="status">

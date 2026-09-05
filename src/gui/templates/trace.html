@@ -35,7 +35,7 @@
   {% elif kind == "error" %}
     {{ error_state("The trace could not run", message) }}
   {% elif kind == "unavailable" %}
-    {{ unavailable_state(unavailable_source, message, retry_href="/trace/" ~ canonical if canonical else "/trace") }}
+    {{ unavailable_state(unavailable_source, message, retry_href=retry_href) }}
   {% elif kind == "loading" %}
     {{ loading_state("Unfolding the global query") }}
   {% elif kind == "trace" %}
@@ -86,10 +86,10 @@
           <tbody>
             {% for row in literals %}
             <tr data-source="{{ row.source_id }}">
-              <td>{{ row.source_id }}</td>
-              <td class="tnum">{{ row.target }}</td>
-              <td class="tnum">{{ row.literal }}</td>
-              <td>{{ row.plate_format }}</td>
+              <td data-label="Source">{{ row.source_id }}</td>
+              <td data-label="Target" class="tnum">{{ row.target }}</td>
+              <td data-label="Literal received" class="tnum">{{ row.literal }}</td>
+              <td data-label="Format">{{ row.plate_format }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -112,9 +112,9 @@
           <tbody>
             {% for row in subqueries %}
             <tr data-source="{{ row.source_id }}">
-              <td>{{ row.source_id }}</td>
-              <td class="tnum">{{ row.relation }}</td>
-              <td class="tnum">
+              <td data-label="Source">{{ row.source_id }}</td>
+              <td data-label="Relation" class="tnum">{{ row.relation }}</td>
+              <td data-label="Predicates" class="tnum">
                 {% if row.predicates %}
                   {% for pred in row.predicates %}{{ pred.display }}{% if not loop.last %}; {% endif %}{% endfor %}
                 {% else %}
@@ -149,12 +149,12 @@
           <tbody>
             {% for src in execution.sources %}
             <tr data-source="{{ src.source_id }}" data-plan-state="{{ src.chip_state }}">
-              <td>{{ src.source_id }}</td>
-              <td>{{ source_chip(src.source_id, src.chip_state, src.latency_ms) }}</td>
-              <td class="tnum">{{ src.outcome or src.state }}</td>
-              <td class="tnum">{% if src.latency_ms is not none %}{{ src.latency_ms }} ms{% else %}—{% endif %}</td>
-              <td class="tnum">{% if src.row_count is not none %}{{ src.row_count }}{% else %}—{% endif %}</td>
-              <td>{% if src.error %}{{ src.error }}: {{ src.reason }}{% else %}{{ src.reason }}{% endif %}</td>
+              <td data-label="Source">{{ src.source_id }}</td>
+              <td data-label="State">{{ source_chip(src.source_id, src.chip_state, src.latency_ms) }}</td>
+              <td data-label="Outcome" class="tnum">{{ src.outcome or src.state }}</td>
+              <td data-label="Latency" class="tnum">{% if src.latency_ms is not none %}{{ src.latency_ms }} ms{% else %}—{% endif %}</td>
+              <td data-label="Rows" class="tnum">{% if src.row_count is not none %}{{ src.row_count }}{% else %}—{% endif %}</td>
+              <td data-label="Why">{% if src.error %}{{ src.error }}: {{ src.reason }}{% else %}{{ src.reason }}{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -181,11 +181,11 @@
           <tbody>
             {% for step in normalization.steps %}
             <tr>
-              <td>{{ step.source_id }}</td>
-              <td class="tnum">{{ step.attribute }}</td>
-              <td>{{ step.op }}{% if step.detail %} ({{ step.detail }}){% endif %}</td>
-              <td class="tnum">{{ step.input }}</td>
-              <td class="tnum">{{ step.output }}</td>
+              <td data-label="Source">{{ step.source_id }}</td>
+              <td data-label="Attribute" class="tnum">{{ step.attribute }}</td>
+              <td data-label="Operation">{{ step.op }}{% if step.detail %} ({{ step.detail }}){% endif %}</td>
+              <td data-label="Input" class="tnum">{{ step.input }}</td>
+              <td data-label="Output" class="tnum">{{ step.output }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -247,9 +247,9 @@
             <tbody>
               {% for item in fusion.contested %}
               <tr>
-                <td>{{ item.name }}</td>
-                <td class="tnum">{{ item.value }}</td>
-                <td>
+                <td data-label="Field">{{ item.name }}</td>
+                <td data-label="Display" class="tnum">{{ item.value }}</td>
+                <td data-label="Candidates">
                   {% for cand in item.candidates %}
                   <span class="tnum">{{ cand.value }}</span> from {{ cand.source_id }}{% if not loop.last %}; {% endif %}
                   {% endfor %}
@@ -282,13 +282,13 @@
           <tbody>
             {% for item in mapped_values %}
             <tr data-rule="{{ item.mapping_rule_id }}">
-              <td>{{ item.label }}</td>
-              <td class="tnum">{{ item.value }}</td>
-              <td class="tnum">{{ item.mapping_rule_id }}</td>
-              <td>
+              <td data-label="Field">{{ item.label }}</td>
+              <td data-label="Value" class="tnum">{{ item.value }}</td>
+              <td data-label="Rule" class="tnum">{{ item.mapping_rule_id }}</td>
+              <td data-label="Correspondence">
                 <a class="trace-corr" href="{{ item.href }}">{{ item.correspondence_id }}</a>
               </td>
-              <td>{{ item.accepted_by }}</td>
+              <td data-label="Accepted by">{{ item.accepted_by }}</td>
             </tr>
             {% endfor %}
           </tbody>

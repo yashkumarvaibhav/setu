@@ -2,7 +2,7 @@
 {% from "macros.html" import status_chip, source_chip, empty_state, unavailable_state, error_state, loading_state, stat_tile %}
 
 {% block content %}
-<div class="container">
+<div class="container view-shell">
   <header class="hero">
     <p class="eyebrow">Shared vocabulary</p>
     <h1>Shell components</h1>
@@ -38,7 +38,7 @@
       <h2 id="tiles-heading">Counts</h2>
       <div class="tiles">
         {{ stat_tile("Sightings today", "128", "n = 128 · synthetic window") }}
-        {{ stat_tile("Median latency", "41s", "five wrappers") }}
+        {{ stat_tile("Median latency", "41 ms", "five wrappers") }}
         {{ stat_tile("Completeness", "0.80", "4 of 5 asked sources answered") }}
         {{ stat_tile("Open cases", "0", "empty is good news") }}
       </div>
@@ -59,18 +59,18 @@
           </thead>
           <tbody>
             <tr>
-              <td class="tnum">ZZ0AAA0001</td>
-              <td class="tnum">2026-09-04</td>
-              <td class="tnum">12</td>
-              <td class="tnum">44 ms</td>
-              <td class="tnum">0.94</td>
+              <td data-label="Plate" class="tnum">ZZ0AAA0001</td>
+              <td data-label="Retrieved" class="tnum">2026-09-04</td>
+              <td data-label="Rows" class="tnum">12</td>
+              <td data-label="Latency" class="tnum">44 ms</td>
+              <td data-label="Confidence" class="tnum">0.94</td>
             </tr>
             <tr>
-              <td class="tnum">ZZ0AAA0009</td>
-              <td class="tnum">2026-09-04</td>
-              <td class="tnum">6</td>
-              <td class="tnum">117 ms</td>
-              <td class="tnum">0.71</td>
+              <td data-label="Plate" class="tnum">ZZ0AAA0009</td>
+              <td data-label="Retrieved" class="tnum">2026-09-04</td>
+              <td data-label="Rows" class="tnum">6</td>
+              <td data-label="Latency" class="tnum">117 ms</td>
+              <td data-label="Confidence" class="tnum">0.71</td>
             </tr>
           </tbody>
         </table>

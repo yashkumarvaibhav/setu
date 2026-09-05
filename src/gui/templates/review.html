@@ -39,7 +39,7 @@
 {%- endmacro %}
 
 {% macro pair_row(row) -%}
-<tr id="{{ row.id }}"{% if row.focus %} class="is-focus" data-focus="true"{% endif %}>
+<tr id="{{ row.id }}"{% if row.focus %} class="is-focus" data-focus="true" tabindex="-1"{% endif %}>
   <td data-label="Source"><span class="tnum">{{ row.source_label }}</span></td>
   <td data-label="Target"><span class="tnum">{{ row.target_label }}</span></td>
   <td data-label="Lsim" class="tnum">{{ row.lsim }}</td>
@@ -234,7 +234,10 @@
 <script>
   (function () {
     var el = document.getElementById({{ focus_id | tojson }});
-    if (el) el.scrollIntoView({ block: "center" });
+    if (el) {
+      el.scrollIntoView({ block: "center" });
+      el.focus({ preventScroll: true });
+    }
   })();
 </script>
 {% endif %}

@@ -9,6 +9,14 @@
     STOLEN_OR_SCRAPPED: "stolen",
     INSUFFICIENT_EVIDENCE: "insufficient"
   };
+  var SOURCE_TITLE = {
+    anpr: "ANPR",
+    insurance: "Insurance",
+    rto: "RTO",
+    theft: "Theft",
+    morth: "MoRTH",
+    mediator: "Mediator"
+  };
 
   function canonVrn(raw) {
     return String(raw).replace(/[^0-9a-z]/gi, "").toUpperCase();
@@ -28,6 +36,13 @@
     eye.textContent = "Canonical plate";
     el.appendChild(eye);
     el.appendChild(document.createTextNode(" " + canon));
+  }
+
+  function clearCanonical() {
+    var el = document.getElementById("search-canonical");
+    if (!el) return;
+    el.replaceChildren();
+    el.classList.add("is-idle");
   }
 
   function announce(text) {
@@ -99,11 +114,32 @@
   function showLoading() {
     var root = resultsRoot();
     if (!root) return;
+    stripExisting();
     root.replaceChildren();
     var frag = cloneTemplate("tpl-loading");
     if (frag) root.appendChild(frag);
     root.setAttribute("aria-busy", "true");
     announce("Querying five registries");
+  }
+
+  function showIdle() {
+    var root = resultsRoot();
+    if (!root) return;
+    stripExisting();
+    root.replaceChildren();
+    var frag = cloneTemplate("tpl-idle");
+    if (frag) root.appendChild(frag);
+    root.removeAttribute("aria-busy");
+    announce("Search cleared");
+  }
+
+  function unavailableSource(doc) {
+    var sources = doc && Array.isArray(doc.sources) ? doc.sources : [];
+    var silent = sources.find(function (item) {
+      return item && item.state === "no-response";
+    });
+    var key = silent && silent.source_id ? String(silent.source_id).toLowerCase() : "mediator";
+    return SOURCE_TITLE[key] || key.toUpperCase();
   }
 
   function showMalformed() {
@@ -125,7 +161,7 @@
     return match ? match.cloneNode(true) : null;
   }
 
-  function showDocument(doc) {
+  function showDocument(doc, attemptedQuery) {
     var root = resultsRoot();
     if (!root) return;
     root.removeAttribute("aria-busy");
@@ -146,7 +182,12 @@
     if (kind === "unavailable") {
       var silent = cloneTemplate("tpl-unavailable");
       if (silent) root.appendChild(silent);
-      announce("A registry did not respond");
+      var sourceTitle = unavailableSource(doc);
+      var heading = root.querySelector("h2");
+      var retry = root.querySelector("a.btn");
+      if (heading) heading.textContent = sourceTitle + " did not respond";
+      if (retry) retry.href = "/?q=" + encodeURIComponent(attemptedQuery || canon);
+      announce(sourceTitle + " did not respond");
       return;
     }
     if (kind === "found") {
@@ -223,10 +264,10 @@
           showMalformed();
           return;
         }
-        showDocument(result.body);
+        showDocument(result.body, raw);
       })
       .catch(function () {
-        showDocument({ kind: "error", canonical: canon });
+        showDocument({ kind: "unavailable", canonical: canon }, raw);
       });
   }
 
@@ -236,7 +277,12 @@
     if (!form || !input) return;
     input.addEventListener("input", function () {
       var canon = canonVrn(input.value);
-      if (canon) paintCanonical(canon);
+      if (canon) {
+        paintCanonical(canon);
+      } else {
+        clearCanonical();
+        showIdle();
+      }
     });
     form.addEventListener("submit", function (event) {
       event.preventDefault();
