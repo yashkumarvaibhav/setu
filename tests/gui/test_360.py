@@ -518,6 +518,21 @@ def test_overlapping_policies_mark_cover_contested_and_list_both() -> None:
     assert "is-contested" in insurance or "contested" in insurance
 
 
+def test_table_cells_keep_keyboard_provenance_and_mapping_rules() -> None:
+    html = _client(lambda c: _found(c, "INSURED")).get(
+        f"/vehicle/{FIXTURE_CLEAN_INSURED}"
+    ).text
+    insurance = _panel(html, "insurance")
+    assert "MR-010" in insurance
+    assert "policy_no" in insurance
+    assert 'role="tooltip"' in insurance
+    assert "provenance" in insurance
+    assert insurance.count('class="prov__btn"') >= 6
+    sightings = _panel(html, "sightings")
+    assert 'role="tooltip"' in sightings
+    assert "Mapping rule" in sightings
+
+
 def test_stopped_theft_is_unavailable_on_adverse_not_empty() -> None:
     html = _client(
         lambda c: _found(

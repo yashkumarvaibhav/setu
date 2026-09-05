@@ -6,6 +6,7 @@ The 360 view never reads this document (`§18.3`).
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -261,6 +262,10 @@ def _queue_item(item: Mapping[str, Any]) -> dict[str, Any]:
     chip = QUEUE_STATUS_CHIP.get(display_status, QUEUE_STATUS_CHIP["OPEN"])
     verdict_chip = VERDICT_CHIP.get(verdict, ("advisory", verdict.replace("_", " ").title()))
     evidence = item.get("evidence")
+    evidence_doc = evidence if isinstance(evidence, Mapping) else {}
+    response = _response(evidence_doc)
+    verdict_evidence = evidence_doc.get("verdict")
+    verdict_doc = verdict_evidence if isinstance(verdict_evidence, Mapping) else {}
     return {
         "id": _item_dom_id(vrn, window, verdict),
         "vrn": vrn,
@@ -283,7 +288,24 @@ def _queue_item(item: Mapping[str, Any]) -> dict[str, Any]:
         "empty_sources": _empty_sources(evidence),
         "blocked_sources": _blocked_sources(evidence),
         "envelope_present": isinstance(evidence, Mapping),
+        "evidence_summary": {
+            "confidence": _number(verdict_doc.get("confidence")),
+            "completeness": _number(verdict_doc.get("completeness")),
+            "asof": str(response.get("asof") or verdict_doc.get("asof") or "—"),
+            "mapping_set_version": str(response.get("mapping_set_version") or "—"),
+        },
+        "evidence_json": (
+            json.dumps(evidence_doc, indent=2, sort_keys=True, ensure_ascii=False)
+            if evidence_doc
+            else ""
+        ),
     }
+
+
+def _number(value: object) -> str:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return f"{float(value):.2f}"
+    return "—"
 
 
 def _is_blocked(reason: str) -> bool:

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field %}
+{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field, provenance_value %}
 
 {% block main_attrs %} data-density="compact"{% endblock %}
 
@@ -91,7 +91,13 @@
                 {% for row in panel.table.rows %}
                 <tr>
                   {% for cell in row.cells %}
-                  <td class="tnum" data-label="{{ cell.label }}">{{ cell.value }}</td>
+                  <td class="tnum" data-label="{{ cell.label }}">
+                    {% if cell.has_provenance %}
+                      {{ provenance_value(cell) }}
+                    {% else %}
+                      {{ cell.display }}
+                    {% endif %}
+                  </td>
                   {% endfor %}
                 </tr>
                 {% endfor %}

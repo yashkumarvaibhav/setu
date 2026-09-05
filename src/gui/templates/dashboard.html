@@ -172,8 +172,19 @@
                     {{ source_chip(source_id, "blocked") }}
                   {% endfor %}
                   {% if not item.failed_sources and not item.empty_sources and not item.blocked_sources %}
-                    <span class="hint">Envelope present</span>
+                    <span class="hint">Envelope retained</span>
                   {% endif %}
+                  <details class="evidence-detail">
+                    <summary>Inspect full evidence</summary>
+                    <dl class="evidence-summary">
+                      <div><dt>Confidence</dt><dd class="tnum">{{ item.evidence_summary.confidence }}</dd></div>
+                      <div><dt>Completeness</dt><dd class="tnum">{{ item.evidence_summary.completeness }}</dd></div>
+                      <div><dt>As of</dt><dd class="tnum">{{ item.evidence_summary.asof }}</dd></div>
+                      <div><dt>Mapping set</dt><dd class="tnum">{{ item.evidence_summary.mapping_set_version }}</dd></div>
+                    </dl>
+                    <p class="eyebrow">Complete §15 envelope</p>
+                    <pre class="evidence-json" tabindex="0">{{ item.evidence_json }}</pre>
+                  </details>
                 {% else %}
                   <span class="hint">No §15 envelope — not an empty answer.</span>
                 {% endif %}

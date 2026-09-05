@@ -410,6 +410,15 @@ def test_queue_is_keyboard_operable() -> None:
     assert 'href="#rejected"' in html
 
 
+def test_f36_grid_selector_is_balanced_and_declares_three_columns() -> None:
+    css = (STATIC / "shell.css").read_text(encoding="utf-8")
+    assert css.count("{") == css.count("}")
+    start = css.index(".review-f36__grid {")
+    rule = css[start : css.index("}", start)]
+    assert "display: grid" in rule
+    assert "grid-template-columns:" in rule
+
+
 def test_focus_query_from_the_trace_highlights_the_correspondence() -> None:
     html = _client(lambda: _queue_doc()).get(
         "/review",

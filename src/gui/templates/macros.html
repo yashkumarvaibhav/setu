@@ -131,11 +131,9 @@
 <svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10.5V2.5h5.2L6.5 4.8 7.7 7H2.5"/></svg>
 {%- endmacro %}
 
-{% macro provenance_field(field) -%}
-<div class="field-row{% if field.contested %} is-contested{% endif %}">
-  <div class="field-row__label">{{ field.label }}</div>
-  <div class="field-row__value">
-    <div class="prov">
+{% macro provenance_value(field) -%}
+<div class="field-row__value{% if field.contested %} is-contested{% endif %}">
+  <div class="prov">
       <button type="button" class="prov__btn" aria-describedby="{{ field.tip_id }}">
         <span class="prov__value tnum">{{ field.display }}</span>
         {{ icon_info() }}
@@ -149,26 +147,32 @@
         <p><span class="eyebrow">Retrieved</span> <span class="tnum">{{ field.retrieved_at }}</span></p>
         <p><span class="eyebrow">Transform chain</span> {{ field.transform_chain }}</p>
       </div>
-    </div>
-    {%- if field.contested -%}
-    <details class="contested">
-      <summary>
-        {{ icon_flag() }}
-        <span>contested: {{ field.contested_count }} candidates</span>
-      </summary>
-      <ul>
-        {%- for alt in field.alternatives -%}
-        <li>
-          <span class="tnum">{{ alt.value }}</span>
-          from {{ alt.source_id }}
-          {%- if alt.source_relation %} · {{ alt.source_relation }}{% endif -%}
-          {%- if alt.mapping_rule_id %} · <span class="tnum">{{ alt.mapping_rule_id }}</span>{% endif %}
-        </li>
-        {%- endfor -%}
-      </ul>
-    </details>
-    {%- endif -%}
   </div>
+  {%- if field.contested -%}
+  <details class="contested">
+    <summary>
+      {{ icon_flag() }}
+      <span>contested: {{ field.contested_count }} candidates</span>
+    </summary>
+    <ul>
+      {%- for alt in field.alternatives -%}
+      <li>
+        <span class="tnum">{{ alt.value }}</span>
+        from {{ alt.source_id }}
+        {%- if alt.source_relation %} · {{ alt.source_relation }}{% endif -%}
+        {%- if alt.mapping_rule_id %} · <span class="tnum">{{ alt.mapping_rule_id }}</span>{% endif %}
+      </li>
+      {%- endfor -%}
+    </ul>
+  </details>
+  {%- endif -%}
+</div>
+{%- endmacro %}
+
+{% macro provenance_field(field) -%}
+<div class="field-row{% if field.contested %} is-contested{% endif %}">
+  <div class="field-row__label">{{ field.label }}</div>
+  {{ provenance_value(field) }}
 </div>
 {%- endmacro %}
 

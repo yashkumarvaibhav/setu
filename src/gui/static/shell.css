@@ -943,11 +943,64 @@ main:focus-visible {
   border-top: 1px solid var(--line);
   scroll-margin-top: calc(var(--shell-topbar-height) + var(--space-3));
 }
+
+.review-f36__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 80px minmax(12rem, 1fr);
   gap: var(--space-3);
   align-items: stretch;
   margin-top: var(--space-4);
+}
+
+.evidence-detail {
+  min-width: min(18rem, 100%);
+  margin-top: var(--space-2);
+}
+
+.evidence-detail summary {
+  min-height: var(--target-min);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.evidence-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.evidence-summary div {
+  min-width: 0;
+}
+
+.evidence-summary dt {
+  color: var(--faint);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.evidence-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.evidence-json {
+  max-width: min(38rem, calc(100vw - 4rem));
+  max-height: 22rem;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--code);
+  color: var(--body);
+  font: 0.75rem/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .review-f36__sources ul {

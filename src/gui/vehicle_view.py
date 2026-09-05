@@ -174,10 +174,29 @@ def _fields_from(
     return out
 
 
-def _cell(label: str, env: object) -> dict[str, str]:
-    if isinstance(env, dict):
-        return {"label": label, "value": _display(env.get("value"))}
-    return {"label": label, "value": _display(env)}
+def _cell(
+    label: str,
+    env: object,
+    *,
+    panel_id: str,
+    row_index: int,
+    field_name: str,
+) -> dict[str, Any]:
+    field = _field(
+        f"row-{row_index}-{field_name}",
+        label,
+        env,
+        panel_id,
+    )
+    if field is not None:
+        field["has_provenance"] = True
+        return field
+    return {
+        "label": label,
+        "display": _display(env),
+        "has_provenance": False,
+        "contested": False,
+    }
 
 
 def _source_state(sources: list[dict[str, Any]], source_id: str) -> str:
@@ -276,18 +295,27 @@ def _insurance_panel(
         panel["fields"] = [cover_field]
     if policies:
         rows: list[dict[str, Any]] = []
-        for item in policies:
+        for row_index, item in enumerate(policies):
             if not isinstance(item, dict):
                 continue
             rows.append(
                 {
                     "cells": [
-                        _cell("Policy", item.get("policy_no")),
-                        _cell("Insurer", item.get("insurer_name")),
-                        _cell("Type", item.get("cover_type")),
-                        _cell("From", item.get("valid_from")),
-                        _cell("To", item.get("valid_to")),
-                        _cell("Status", item.get("cover_status")),
+                        _cell(
+                            label,
+                            item.get(field_name),
+                            panel_id="insurance",
+                            row_index=row_index,
+                            field_name=field_name,
+                        )
+                        for field_name, label in (
+                            ("policy_no", "Policy"),
+                            ("insurer_name", "Insurer"),
+                            ("cover_type", "Type"),
+                            ("valid_from", "From"),
+                            ("valid_to", "To"),
+                            ("cover_status", "Status"),
+                        )
                     ]
                 }
             )
@@ -314,10 +342,23 @@ def _row_panel(
     if state != "ok":
         return panel
     rows: list[dict[str, Any]] = []
-    for item in items:
+    for row_index, item in enumerate(items):
         if not isinstance(item, dict):
             continue
-        rows.append({"cells": [_cell(label, item.get(key)) for key, label in columns]})
+        rows.append(
+            {
+                "cells": [
+                    _cell(
+                        label,
+                        item.get(key),
+                        panel_id=panel_id,
+                        row_index=row_index,
+                        field_name=key,
+                    )
+                    for key, label in columns
+                ]
+            }
+        )
     panel["table"] = {
         "columns": [label for _key, label in columns],
         "rows": rows,

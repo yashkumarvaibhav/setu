@@ -103,6 +103,8 @@ def _item(
         "case_ref": case_ref,
         "evidence": {
             "response": {
+                "asof": "2026-09-03",
+                "mapping_set_version": "test-set",
                 "sources_failed": [
                     {"source_id": "insurance", "reason": "TIMEOUT", "detail": "timed out"}
                 ],
@@ -288,6 +290,26 @@ def test_queue_item_shows_why_it_was_not_auto_filed() -> None:
     assert "Dismiss" in html
     assert "queued" in html.lower()
     assert "blocked" in html.lower()
+
+
+def test_queue_exposes_the_complete_evidence_before_actions() -> None:
+    html = _visible(
+        _client(
+            matview=lambda: _matview(COUNTED_ROWS),
+            stp_queue=lambda: _queue([_item(FIXTURE_NEVER_INSURED)]),
+        ).get("/dashboard").text
+    )
+    evidence_at = html.find("Inspect full evidence")
+    actions_at = html.find("/dashboard/file")
+    assert evidence_at != -1
+    assert actions_at != -1
+    assert evidence_at < actions_at
+    assert "SYNTHETIC OWNER" in html
+    assert "test-set" in html
+    assert "2026-09-03" in html
+    assert "Confidence" in html
+    assert "0.00" in html
+    assert "Complete §15 envelope" in html
 
 
 def test_filed_dismissed_and_blocked_stay_distinct() -> None:
