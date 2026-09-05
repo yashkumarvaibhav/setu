@@ -122,8 +122,8 @@ theme. Keyboard: skip-to-content is the first focusable element; focus ring is
 
 Twelve minutes, in this order. Named fixtures, not row counts. Expected results
 were taken from the live fleet with all seven services `HEALTHY` and `:asof
-2026-09-03`. Timings for a cold rehearsal are recorded by the phase demo, not
-here.
+2026-09-03`. The 2026-09-05 cold rehearsal (below) ran the ten steps, including
+step 9 through <https://setu.yashkumarvaibhav.me>, in well under the budget.
 
 ### Step 1 — sources are real and separate *(rubric 3, 4, 7)*
 
@@ -173,11 +173,16 @@ on a never-stolen, never-cased vehicle — that is evidence, not silence.
 ### Step 6 — an uninsured vehicle *(rubric 8)*
 
 `FIXTURE_NEVER_INSURED` `ZZ0AAA0004`. Banner: **Uninsured**, confidence 1.00.
-`§17.1`: `UNINSURED` at confidence ≥ 0.90 **auto-files** `MORTH/UNINSURED`,
-severity MEDIUM, with the evidence envelope inside the case. The write is
-idempotent on `(vrn, category, sighting_window)`, so six cameras do not become
-six cases. On a freshly seeded store this is the first MoRTH write Setu makes;
-the seed itself has 40 enforcement cases and 20 challans.
+Insurance chip: **answered, nothing found** — that is an empty answer, not
+silence. `§17.1`: `UNINSURED` at confidence ≥ 0.90 **auto-files**
+`MORTH/UNINSURED`, severity MEDIUM, with the evidence envelope inside the case.
+The write is idempotent on `(vrn, category, sighting_window)`, so six cameras
+do not become six cases. On a freshly seeded store this is the first MoRTH
+write Setu makes; the seed itself has 40 enforcement cases and 20 challans.
+
+The 360 does not render `case_ref`. Show the write with
+`bin/setu inspect ZZ0AAA0004`: morth `enforcement_case` goes 1 → 2, and the new
+row is `MORTH/2026/000041`.
 
 ### Step 7 — a contested vehicle *(rubric 2)*
 
@@ -187,8 +192,10 @@ dropped alternative.
 
 ### Step 8 — a scrapped vehicle still being sighted *(rubric 2, 8)*
 
-`FIXTURE_SCRAPPED_STILL_SIGHTED` `ZZ0AAA0009`. Verdict `STOLEN_OR_SCRAPPED`.
-`§17.1` auto-files at confidence ≥ 0.80, severity HIGH.
+`FIXTURE_SCRAPPED_STILL_SIGHTED` `ZZ0AAA0009`. Banner: **Stolen or scrapped**.
+Adverse shows the scrappage row. `§17.1` auto-files at confidence ≥ 0.80,
+severity HIGH — that severity is on the MoRTH case (`MORTH/2026/000042`),
+visible the same way as step 6, not as a second banner.
 
 ### Step 9 — kill the insurance wrapper *(rubric 2, 7 — the demo)*
 
@@ -218,6 +225,54 @@ Counts by day, camera and verdict — no plate column. Queue rows that were
 refused auto-file show *why*. File and dismiss go through MoRTH and survive a
 reload. The 360 for any plate still federates live; it never reads
 `var/matview.json`.
+
+## Rehearsal — 2026-09-05
+
+Cold start followed only [`../README.md`](../README.md): `bin/setu down` (12s),
+`uv sync`, `bin/setu provision` (stores already present; volumes survive
+`down`), `bin/setu seed` (morth 41 → 40; the previous session's extra
+`MORTH/2026/000041` is gone), `bin/setu up`. Seven services `HEALTHY` in 22s.
+`bin/setu start` and `bin/setu inspect` are now in that README; the rehearsal
+found `stop` documented without `start`.
+
+§21 names `psql` / `mysql` / `sqlite3` side by side. The command written down
+for that table is `bin/setu inspect` — five attribute names and five spellings,
+unnormalized. The three shells still work; they are not required.
+
+| Step | Result | Command time |
+|---|---|---|
+| 1 | Seven `HEALTHY`. `inspect ZZ0AAA0009`: five engines, five key names, five spellings | 0.8s |
+| 2 | `/review`: precision **1.000**, recall **0.667**, five-way shared key, `H13` rejected | 1.5s |
+| 3 | `compile --show Adverse`: `UNION ALL` of `theft_report` and `scrappage`; labelled not-executed | 0.2s |
+| 4 | Search `zz 0a aa 0001` → canonical `ZZ0AAA0001` before results. Trace literals match the table above. No `SELECT` | 0.3s |
+| 5 | `ZZ0AAA0001` **Insured**, completeness 1.00. Make `Dualfuel` / `MR-004`. theft and morth: answered, nothing found | 0.1s |
+| 6 | `ZZ0AAA0004` **Uninsured**. Auto-filed `MORTH/2026/000041`. morth 40 → 41 | 0.1s |
+| 7 | `ZZ0AAA0010` **Insured**, `contested: 2 candidates`, both policy numbers shown | 0.1s |
+| 8 | `ZZ0AAA0009` **Stolen or scrapped**. Auto-filed `MORTH/2026/000042` HIGH. morth 41 → 42 | 0.1s |
+| 9 | **Pass, including through the public hostname.** See below | 3.9s |
+| 10 | `/dashboard`: staleness chip + high-water 4000 above the fold. Counts have Day/Camera/Verdict/Vehicles, no plate. Queue names why-not-filed | 0.1s |
+
+**Step 9 (the demo), twice — loopback then <https://setu.yashkumarvaibhav.me>.**
+`bin/setu stop insurance`. `ZZ0AAA0001` and `ZZ0AAA0004` both become
+**Insufficient evidence**, completeness 0.80. Insurance chip: **no response**,
+not empty. Insurance panel: "did not answer. This is not an empty policy list."
+Resolve: "silence is not 'no policy'". STP action `REVIEW`, `case_ref` null.
+morth stayed at 42 — no new case. `bin/setu start insurance`. `ZZ0AAA0001`
+returns **Insured** / 1.00; `ZZ0AAA0004` returns **Uninsured** (idempotent,
+`created: false`). Public GET is 200 with no Cloudflare Access login. HEAD is
+405 (`Allow: GET`) from FastAPI behind Cloudflare, not an Access gate. Access
+is still undecided on the owner queue; the hostname is currently ungated, so
+anyone with the URL can drive the MoRTH write path.
+
+Wall clock from `down` through the ten steps and the public pass of step 9 was
+under eight minutes. Budget twelve. Command time for the ten steps plus cold
+start is about 29 seconds; talking through the screens is what fills the
+minutes.
+
+Findings that were not silent fixes: the 360 has no enforcement panel (show the
+case with `inspect`); `bin/setu seed` does not clear `var/review/` (a clone
+starts empty; this VM kept a leftover `ZZ0AAA0003` queue row from an earlier
+session).
 
 ## What an examiner can check in five minutes
 

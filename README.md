@@ -85,10 +85,12 @@ curl -LsSf https://astral.sh/uv/install.sh | sh    # if uv is not present
 ```sh
 uv sync                 # create the environment from uv.lock
 bin/setu provision      # create the five isolated stores (idempotent)
+bin/setu seed           # rebuild the five source stores from generated data
 bin/setu up             # start all seven services: 5 wrappers + mediator + GUI
 bin/setu status         # health of each, with the engine and database it owns
-bin/setu seed           # rebuild the five source stores from generated data
+bin/setu inspect ZZ0AAA0009   # five column names and five spellings, unnormalized
 bin/setu stop <name>    # kill one source, to watch the mediator degrade honestly
+bin/setu start <name>   # bring that source back (§21 step 9)
 bin/setu down           # stop services; engine volumes survive
 ```
 
