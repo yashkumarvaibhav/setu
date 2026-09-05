@@ -262,7 +262,9 @@ def _constraint(reasons: Sequence[str]) -> tuple[str, str]:
         or "similar names" in joined.lower()
     ):
         return "offline", "blocked look-alike"
-    return "degraded", reasons[0]
+    # The chip says which way the gate went; the reasons are printed beside it.
+    # Using reasons[0] as the label printed the same sentence twice.
+    return "degraded", "gate flagged"
 
 
 def _public_reason(reason: str) -> str:

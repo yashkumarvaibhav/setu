@@ -11,7 +11,7 @@
 {%- endmacro %}
 
 {% macro pair_actions(row) -%}
-<div class="review-actions">
+<footer class="rcard__foot">
   {% if row.state != "ACCEPTED" %}
   <form method="post" action="/review/accept">
     {{ pair_fields(row) }}
@@ -39,33 +39,55 @@
       <button class="btn btn--ghost" type="submit">Edit and accept</button>
     </form>
   </details>
-</div>
+</footer>
 {%- endmacro %}
 
-{% macro pair_row(row) -%}
-<tr id="{{ row.id }}"{% if row.focus %} class="is-focus" data-focus="true" tabindex="-1"{% endif %}>
-  <td data-label="Source"><span class="tnum">{{ row.source_label }}</span></td>
-  <td data-label="Target"><span class="tnum">{{ row.target_label }}</span></td>
-  <td data-label="Lsim" class="tnum">{{ row.lsim }}</td>
-  <td data-label="Ssim" class="tnum">{{ row.ssim }}</td>
-  <td data-label="Isim" class="tnum">{% if row.isim_omitted %}omitted{% else %}{{ row.isim }}{% endif %}</td>
-  <td data-label="Wsim" class="tnum">{{ row.wsim }}</td>
-  <td data-label="Safety check">
-    {{ status_chip(row.constraint_status, row.constraint_label) }}
-    {% if row.constraint_reasons %}
-    <p class="hint">{{ row.constraint_reasons|join(" · ") }}</p>
+{% macro icon_maps_to() -%}
+<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v8"/><path d="M3 7.2 6 10.2 9 7.2"/></svg>
+{%- endmacro %}
+
+{% macro pair_card(row) -%}
+<article class="rcard{% if row.focus %} is-focus{% endif %}" id="{{ row.id }}"{% if row.focus %} data-focus="true" tabindex="-1"{% endif %} aria-labelledby="{{ row.id }}-name">
+  <header class="rcard__head">
+    <div class="rcard__identity">
+      <p class="rcard__label">Registry field</p>
+      <p class="rcard__name tnum" id="{{ row.id }}-name">{{ row.source_label }}</p>
+      <p class="rcard__arrow">{{ icon_maps_to() }}<span class="rcard__label">corresponds to</span></p>
+      <p class="rcard__name rcard__name--sub tnum">{{ row.target_label }}</p>
+      <p class="hint">{{ row.target_note }}</p>
+    </div>
+    <p class="rcard__figure">
+      <strong class="tnum">{{ row.wsim }}</strong>
+      <span class="rcard__label">Wsim</span>
+    </p>
+  </header>
+
+  <dl class="rcard__scores">
+    <div><dt>Lsim</dt><dd class="tnum">{{ row.lsim }}</dd></div>
+    <div><dt>Ssim</dt><dd class="tnum">{{ row.ssim }}</dd></div>
+    <div><dt>Isim</dt><dd class="tnum">{% if row.isim_omitted %}omitted{% else %}{{ row.isim }}{% endif %}</dd></div>
+  </dl>
+
+  <div class="rcard__body">
+    <div class="rcard__chips">
+      {{ status_chip(row.state_status, row.state_label) }}
+      {{ status_chip(row.constraint_status, row.constraint_label) }}
+    </div>
+    {% if row.constraint_reasons or row.actor %}
+    <p class="hint">
+      {%- if row.constraint_reasons %}{{ row.constraint_reasons|join(" · ") }}{% endif -%}
+      {%- if row.constraint_reasons and row.actor %} · {% endif -%}
+      {%- if row.actor %}{{ row.actor }}{% if row.decided_at %} · <span class="tnum">{{ row.decided_at }}</span>{% endif %}{% endif -%}
+    </p>
     {% endif %}
-  </td>
-  <td data-label="Samples">
-    <span class="tnum">{{ row.samples|join(", ") }}</span>
-    <p class="hint">{{ row.target_note }}</p>
-  </td>
-  <td data-label="State">
-    {{ status_chip(row.state_status, row.state_label) }}
-    {% if row.actor %}<p class="hint">{{ row.actor }}{% if row.decided_at %} · <span class="tnum">{{ row.decided_at }}</span>{% endif %}</p>{% endif %}
-  </td>
-  <td data-label="Actions">{{ pair_actions(row) }}</td>
-</tr>
+    <dl class="rcard__fact">
+      <dt>Sample values</dt>
+      <dd class="tnum">{{ row.samples|join(", ") }}</dd>
+    </dl>
+  </div>
+
+  {{ pair_actions(row) }}
+</article>
 {%- endmacro %}
 
 {% block main_attrs %} data-density="compact"{% endblock %}
@@ -210,28 +232,10 @@
       {% if not section.rows %}
         {{ empty_state("Nothing in this group", "The matcher did not leave any pairings here.") }}
       {% else %}
-      <div class="tbl-wrap">
-        <table class="tbl review-queue">
-          <thead>
-            <tr>
-              <th scope="col">Source</th>
-              <th scope="col">Target</th>
-              <th scope="col">Lsim</th>
-              <th scope="col">Ssim</th>
-              <th scope="col">Isim</th>
-              <th scope="col">Wsim</th>
-              <th scope="col">Safety check</th>
-              <th scope="col">Samples</th>
-              <th scope="col">State</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in section.rows %}
-            {{ pair_row(row) }}
-            {% endfor %}
-          </tbody>
-        </table>
+      <div class="rcards">
+        {% for row in section.rows %}
+        {{ pair_card(row) }}
+        {% endfor %}
       </div>
       {% endif %}
     </section>

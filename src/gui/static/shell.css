@@ -515,6 +515,202 @@ main:focus-visible {
   font-size: 0.72rem;
 }
 
+/* ── Record cards ───────────────────────────────────────────────────────────
+   A table is right for a grid of short comparable values. It is wrong for a
+   list of records that each carry mixed content and their own buttons: ten such
+   columns cannot fit any real screen, so the row either scrolls sideways or
+   squeezes every cell into a two-word column. Those records become cards, which
+   reflow instead of scrolling and give the actions somewhere to sit.
+
+   One card, four optional parts, used by every such surface:
+     .rcard__head   identity, and the one figure or chip that ranks the record
+     .rcard__scores a hairline-divided strip of small labelled numbers
+     .rcard__body   labelled facts, in a grid that collapses to one column
+     .rcard__foot   the actions
+
+   min() in the track keeps a card from overflowing a viewport narrower than the
+   track minimum — without it the grid, not the table, becomes the thing that
+   scrolls sideways. */
+
+.rcards {
+  --rcards-min: 26rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--rcards-min), 100%), 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.rcard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+}
+
+.rcard.is-focus {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.rcard__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--pad-card);
+  padding-bottom: var(--space-3);
+}
+
+.rcard__identity {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.rcard__name {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.rcard__name--sub {
+  font-weight: 400;
+  color: var(--body);
+}
+
+/* The arrow is the only thing carrying the direction of the mapping, so the row
+   it sits in states it in words for anyone who cannot see it. */
+.rcard__arrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--faint);
+}
+
+.rcard__arrow svg {
+  flex-shrink: 0;
+}
+
+.rcard__figure {
+  flex-shrink: 0;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+
+.rcard__figure strong {
+  font: 500 1.5rem/1 var(--font-serif);
+  color: var(--accent);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rcard__scores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  margin: 0 var(--pad-card) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.rcard__scores > div {
+  padding: var(--space-2) var(--space-3);
+  border-right: 1px solid var(--line);
+}
+
+.rcard__scores > div:last-child {
+  border-right: 0;
+}
+
+.rcard__scores dt {
+  color: var(--faint);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.rcard__scores dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rcard__body {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: 0 var(--pad-card) var(--space-4);
+}
+
+.rcard__fact {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.rcard__fact > dt,
+.rcard__label {
+  color: var(--faint);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.rcard__fact > dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--body);
+  font-size: 0.83rem;
+  overflow-wrap: break-word;
+}
+
+/* Cards in one row are as tall as the tallest, and without this the spare
+   height inflated the chips instead of collecting below the content. */
+.rcard__chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.rcard__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--pad-card);
+  border-top: 1px solid var(--line);
+  background: var(--sidebar);
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
+}
+
+/* Direct children only: the edit panel's own form lives inside a <details> in
+   this footer and must keep its grid. */
+.rcard__foot > form {
+  display: contents;
+}
+
+/* An open edit panel takes the whole footer row rather than squeezing beside
+   the buttons. */
+.rcard__foot .review-edit[open] {
+  flex: 1 0 100%;
+}
+
+.rcard__foot .btn,
+.rcard__foot summary {
+  min-height: var(--target-min);
+}
+
 .tbl-wrap {
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -1495,14 +1691,6 @@ main:focus-visible {
 .review-h13 li:last-child {
   border-bottom: 0;
   padding-bottom: 0;
-}
-
-.review-queue td {
-  vertical-align: top;
-}
-
-.review-queue tr.is-focus {
-  background: var(--accent-soft);
 }
 
 .review-actions {

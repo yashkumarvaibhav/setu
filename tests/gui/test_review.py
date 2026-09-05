@@ -578,12 +578,23 @@ def test_error_and_loading_states_are_designed() -> None:
     assert "tpl-review-error" in html
 
 
-def test_wide_table_scrolls_in_its_own_container() -> None:
+def test_the_queue_is_cards_that_reflow_rather_than_a_table_that_scrolls() -> None:
+    """Ten columns fit no real screen.
+
+    The queue used to be a ten-column table inside an `overflow-x` container, so
+    the row scrolled sideways on every window narrower than about 1500px. Cards
+    reflow instead, and the grid track is capped at the viewport so the grid
+    cannot become the thing that scrolls.
+    """
     html = _client(lambda: _queue_doc()).get("/review").text
-    assert "tbl-wrap" in html
+    body = html.split("<template")[0]
+    assert "<table" not in body
+    assert "tbl-wrap" not in body
+    assert 'class="rcards"' in body
+    assert 'class="rcard' in body
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
-    assert ".tbl-wrap" in css
-    assert "overflow-x" in css
+    assert ".rcards {" in css
+    assert "minmax(min(var(--rcards-min), 100%), 1fr)" in css
 
 
 def test_no_raw_hex_and_brand_is_not_on_text() -> None:
