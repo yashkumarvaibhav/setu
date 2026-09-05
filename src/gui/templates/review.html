@@ -171,6 +171,15 @@
     {% for section in sections %}
     <section class="review-section" id="{{ section.id }}" aria-labelledby="{{ section.id }}-h">
       <h2 id="{{ section.id }}-h">{{ section.title }} <span class="tnum">{{ section.count }}</span></h2>
+      {% if section.page_count > 1 %}
+      <nav class="pagination" aria-label="{{ section.title }} pages">
+        <p class="pagination__summary tnum">Showing {{ section.start }}-{{ section.end }} of {{ section.count }} · page {{ section.page }} of {{ section.page_count }}</p>
+        <div class="pagination__actions">
+          {% if section.previous_href %}<a class="btn btn--ghost" href="{{ section.previous_href }}">Previous</a>{% endif %}
+          {% if section.next_href %}<a class="btn btn--ghost" href="{{ section.next_href }}">Next</a>{% endif %}
+        </div>
+      </nav>
+      {% endif %}
       {% if section.id == "rejected" %}
         {% if h13_source_pairs %}
         <div class="review-h13" role="region" aria-label="H13 false friends">

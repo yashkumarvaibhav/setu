@@ -293,23 +293,56 @@ def test_queue_item_shows_why_it_was_not_auto_filed() -> None:
 
 
 def test_queue_exposes_the_complete_evidence_before_actions() -> None:
-    html = _visible(
-        _client(
-            matview=lambda: _matview(COUNTED_ROWS),
-            stp_queue=lambda: _queue([_item(FIXTURE_NEVER_INSURED)]),
-        ).get("/dashboard").text
+    item = _item(FIXTURE_NEVER_INSURED)
+    client = _client(
+        matview=lambda: _matview(COUNTED_ROWS),
+        stp_queue=lambda: _queue([item]),
     )
+    html = _visible(client.get("/dashboard").text)
     evidence_at = html.find("Inspect full evidence")
     actions_at = html.find("/dashboard/file")
     assert evidence_at != -1
     assert actions_at != -1
     assert evidence_at < actions_at
-    assert "SYNTHETIC OWNER" in html
     assert "test-set" in html
     assert "2026-09-03" in html
     assert "Confidence" in html
     assert "0.00" in html
-    assert "Complete §15 envelope" in html
+    assert "complete §15 envelope" in html.lower()
+    assert "SYNTHETIC OWNER" not in html
+    evidence = client.get(
+        "/api/dashboard/evidence",
+        params={
+            "vrn": FIXTURE_NEVER_INSURED,
+            "sighting_window": item["sighting_window"],
+            "verdict": item["verdict"],
+        },
+    )
+    assert evidence.status_code == 200
+    assert evidence.json() == item["evidence"]
+    assert evidence.json()["owner"]["owner_name"]["value"] == "SYNTHETIC OWNER"
+
+
+def test_dashboard_count_rows_are_paginated_without_changing_totals() -> None:
+    rows = [
+        _row("2026-07-01", f"CAM-{index:03d}", "UNINSURED", 1)
+        for index in range(120)
+    ]
+    client = _client(matview=lambda: _matview(rows), stp_queue=lambda: _queue([]))
+    first = _visible(client.get("/dashboard").text)
+    first_table = first[first.find('id="counts-table"') : first.find("</table>")]
+    assert "Showing 1-50 of 120 rows" in first
+    assert "CAM-000" in first_table
+    assert "CAM-049" in first_table
+    assert "CAM-050" not in first_table
+    assert 'href="/dashboard?counts_page=2#counts"' in first
+    second = _visible(client.get("/dashboard", params={"counts_page": "2"}).text)
+    second_table = second[second.find('id="counts-table"') : second.find("</table>")]
+    assert "Showing 51-100 of 120 rows" in second
+    assert "CAM-050" in second_table
+    assert "CAM-000" not in second_table
+    assert 'data-tile="uninsured"' in second
+    assert ">120<" in second or ">120</" in second
 
 
 def test_filed_dismissed_and_blocked_stay_distinct() -> None:

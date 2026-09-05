@@ -139,6 +139,16 @@ def test_favicon_is_linked_and_served(client: TestClient) -> None:
     assert favicon.headers["content-type"].startswith("image/svg+xml")
 
 
+def test_server_navigation_has_real_loading_feedback(client: TestClient) -> None:
+    html = client.get("/").text
+    assert 'id="navigation-busy"' in html
+    script = client.get("/static/navigation.js")
+    assert script.status_code == 200
+    assert 'addEventListener("submit"' in script.text
+    assert 'addEventListener("click"' in script.text
+    assert "status.hidden = false" in script.text
+
+
 def test_theme_toggle_is_present_and_names_the_action_it_offers(
     client: TestClient,
 ) -> None:

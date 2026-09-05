@@ -10,6 +10,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
+from urllib.parse import urlencode
+
+REVIEW_PAGE_SIZE = 25
 
 SHARED_KEY: tuple[tuple[str, str, str], ...] = (
     ("anpr", "plate_reads", "plate_text"),
@@ -90,6 +93,7 @@ def context_from_document(
     doc: Mapping[str, Any],
     *,
     focus: Mapping[str, str] | None = None,
+    pages: Mapping[str, object] | None = None,
     notice: str = "",
 ) -> dict[str, Any]:
     held = focus or {}
@@ -110,7 +114,7 @@ def context_from_document(
             "focus_id": focus_id,
             "shared_key": _shared_key_group(items, held),
             "h13_source_pairs": _h13_pairs(doc),
-            "sections": _sections(rows),
+            "sections": _sections(rows, pages or {}),
         }
     )
     ctx.update(_metrics(doc))
@@ -311,7 +315,9 @@ def _shared_key_group(
     }
 
 
-def _sections(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+def _sections(
+    rows: Sequence[dict[str, Any]], pages: Mapping[str, object]
+) -> list[dict[str, Any]]:
     order = (
         ("proposed", "Proposed", "PROPOSED"),
         ("needs-review", "Needs review", "NEEDS_REVIEW"),
@@ -321,16 +327,49 @@ def _sections(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     sections: list[dict[str, Any]] = []
     for section_id, title, state in order:
         held = [row for row in rows if row["state"] == state]
+        page_key = f"{section_id.replace('-', '_')}_page"
+        page_count = max(1, (len(held) + REVIEW_PAGE_SIZE - 1) // REVIEW_PAGE_SIZE)
+        page = min(_positive_int(pages.get(page_key)), page_count)
+        focused_at = next((index for index, row in enumerate(held) if row["focus"]), None)
+        if focused_at is not None:
+            page = focused_at // REVIEW_PAGE_SIZE + 1
+        start = (page - 1) * REVIEW_PAGE_SIZE
+        end = min(start + REVIEW_PAGE_SIZE, len(held))
+
         sections.append(
             {
                 "id": section_id,
                 "title": title,
                 "state": state,
                 "count": len(held),
-                "rows": held,
+                "rows": held[start:end],
+                "page": page,
+                "page_count": page_count,
+                "start": start + 1 if held else 0,
+                "end": end,
+                "previous_href": (
+                    _review_page_href(page_key, section_id, page - 1) if page > 1 else ""
+                ),
+                "next_href": (
+                    _review_page_href(page_key, section_id, page + 1)
+                    if page < page_count
+                    else ""
+                ),
             }
         )
     return sections
+
+
+def _positive_int(value: object) -> int:
+    try:
+        held = int(str(value))
+    except (TypeError, ValueError):
+        return 1
+    return max(1, held)
+
+
+def _review_page_href(page_key: str, section_id: str, target: int) -> str:
+    return f"/review?{urlencode({page_key: target})}#{section_id}"
 
 
 def _matches_focus(item: Mapping[str, Any], focus: Mapping[str, str]) -> bool:

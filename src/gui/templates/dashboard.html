@@ -96,6 +96,15 @@
     {% elif counts_kind == "empty" %}
       {{ empty_state("No uninsured sightings in this window", counts_message) }}
     {% elif counts_kind == "ready" or counts_kind == "stale" %}
+      {% if counts_pagination.page_count > 1 %}
+      <nav class="pagination" aria-label="Count table pages">
+        <p class="pagination__summary tnum">Showing {{ counts_pagination.start }}-{{ counts_pagination.end }} of {{ counts_pagination.total }} rows · page {{ counts_pagination.page }} of {{ counts_pagination.page_count }}</p>
+        <div class="pagination__actions">
+          {% if counts_pagination.previous_href %}<a class="btn btn--ghost" href="{{ counts_pagination.previous_href }}">Previous</a>{% endif %}
+          {% if counts_pagination.next_href %}<a class="btn btn--ghost" href="{{ counts_pagination.next_href }}">Next</a>{% endif %}
+        </div>
+      </nav>
+      {% endif %}
       <div class="tbl-wrap">
         <table class="tbl" id="counts-table">
           <thead>
@@ -174,7 +183,7 @@
                   {% if not item.failed_sources and not item.empty_sources and not item.blocked_sources %}
                     <span class="hint">Envelope retained</span>
                   {% endif %}
-                  <details class="evidence-detail">
+                  <details class="evidence-detail" data-evidence-url="{{ item.evidence_href }}">
                     <summary>Inspect full evidence</summary>
                     <dl class="evidence-summary">
                       <div><dt>Confidence</dt><dd class="tnum">{{ item.evidence_summary.confidence }}</dd></div>
@@ -182,8 +191,9 @@
                       <div><dt>As of</dt><dd class="tnum">{{ item.evidence_summary.asof }}</dd></div>
                       <div><dt>Mapping set</dt><dd class="tnum">{{ item.evidence_summary.mapping_set_version }}</dd></div>
                     </dl>
-                    <p class="eyebrow">Complete §15 envelope</p>
-                    <pre class="evidence-json" tabindex="0">{{ item.evidence_json }}</pre>
+                    <p class="hint" data-role="evidence-status">Open this panel to load the complete §15 envelope.</p>
+                    <pre class="evidence-json" tabindex="0" hidden></pre>
+                    <a class="evidence-link" href="{{ item.evidence_href }}" target="_blank" rel="noopener">Open evidence JSON in a new tab</a>
                   </details>
                 {% else %}
                   <span class="hint">No §15 envelope — not an empty answer.</span>
@@ -249,4 +259,8 @@
 <template id="tpl-dash-empty">{{ empty_state("No uninsured sightings in this window", "That is good news, not a failed refresh.") }}</template>
 <template id="tpl-dash-unavailable">{{ unavailable_state("Hot view", "The source did not answer. This is not zero uninsured.", retry_href="/dashboard") }}</template>
 <template id="tpl-dash-error">{{ error_state("The dashboard could not be shown", "Reload. This is not an empty count.") }}</template>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/dashboard.js" defer></script>
 {% endblock %}

@@ -410,6 +410,39 @@ def test_queue_is_keyboard_operable() -> None:
     assert 'href="#rejected"' in html
 
 
+def test_large_review_bands_are_paginated_and_focus_opens_the_right_page() -> None:
+    rows = [
+        _pair(
+            source_id="anpr",
+            source_relation="plate_reads",
+            source_attribute=f"field_{index:02d}",
+        )
+        for index in range(61)
+    ]
+    client = _client(lambda: _queue_doc(proposed=rows, include_shared=False))
+    first = client.get("/review").text.split("<template")[0]
+    assert "Showing 1-25 of 61" in first
+    assert "field_00" in first
+    assert "field_24" in first
+    assert "field_25" not in first
+    assert 'href="/review?proposed_page=2#proposed"' in first
+
+    second = client.get("/review", params={"proposed_page": "2"}).text.split(
+        "<template"
+    )[0]
+    assert "Showing 26-50 of 61" in second
+    assert "field_25" in second
+    assert "field_00" not in second
+
+    focused = client.get(
+        "/review",
+        params={"source": "anpr", "relation": "plate_reads", "attribute": "field_60"},
+    ).text.split("<template")[0]
+    assert "Showing 51-61 of 61" in focused
+    assert "field_60" in focused
+    assert 'data-focus="true"' in focused
+
+
 def test_f36_grid_selector_is_balanced_and_declares_three_columns() -> None:
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
     assert css.count("{") == css.count("}")

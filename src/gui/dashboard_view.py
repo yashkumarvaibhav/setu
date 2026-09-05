@@ -6,13 +6,14 @@ The 360 view never reads this document (`§18.3`).
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping, Sequence
 from typing import Any
+from urllib.parse import urlencode
 
 from gui.search_view import VERDICT_CHIP
 
 STALE_AFTER_SECONDS = 3600
+COUNT_PAGE_SIZE = 50
 
 QUEUE_STATUS_CHIP: dict[str, tuple[str, str]] = {
     "OPEN": ("advisory", "queued"),
@@ -46,6 +47,7 @@ def idle_dashboard_context() -> dict[str, Any]:
         "staleness": None,
         "tiles": [],
         "rows": [],
+        "counts_pagination": _count_pagination({}, 1, 0),
         "open_items": [],
         "resolved_items": [],
         "row_total": 0,
@@ -69,6 +71,7 @@ def context_from_documents(
     queue_error: str | None = None,
     action_kind: str = "",
     action_message: str = "",
+    counts_page: object = 1,
 ) -> dict[str, Any]:
     ctx = idle_dashboard_context()
     held_filters = {
@@ -94,7 +97,7 @@ def context_from_documents(
         ctx["staleness"] = _staleness(None)
         ctx["tiles"] = _tiles(built=False, uninsured=0, vehicles=0, days=0, open_count=0)
     else:
-        _apply_matview(ctx, matview, held_filters)
+        _apply_matview(ctx, matview, held_filters, counts_page)
 
     open_count = 0
     if queue_error:
@@ -131,6 +134,7 @@ def _apply_matview(
     ctx: dict[str, Any],
     document: Mapping[str, Any],
     filters: Mapping[str, str],
+    counts_page: object,
 ) -> None:
     status_raw = document.get("status")
     status = status_raw if isinstance(status_raw, Mapping) else {}
@@ -156,14 +160,17 @@ def _apply_matview(
         ctx["rows"] = []
         return
     filtered = _filter_rows(rows, filters)
-    ctx["rows"] = [_count_row(row) for row in filtered]
+    counted = [_count_row(row) for row in filtered]
+    pagination = _count_pagination(filters, counts_page, len(counted))
+    ctx["counts_pagination"] = pagination
+    ctx["rows"] = counted[pagination["offset"] : pagination["end"]]
     uninsured = sum(
         int(row["vehicle_count"])
-        for row in ctx["rows"]
+        for row in counted
         if row["verdict"] == "UNINSURED"
     )
-    vehicles = sum(int(row["vehicle_count"]) for row in ctx["rows"])
-    days = len({row["day"] for row in ctx["rows"]})
+    vehicles = sum(int(row["vehicle_count"]) for row in counted)
+    days = len({row["day"] for row in counted})
     ctx["uninsured_total"] = uninsured
     ctx["row_total"] = vehicles
     ctx["tiles"] = _tiles(
@@ -173,7 +180,7 @@ def _apply_matview(
         days=days,
         open_count=0,
     )
-    if not ctx["rows"]:
+    if not counted:
         ctx["counts_kind"] = "empty"
         ctx["counts_message"] = (
             "No uninsured sightings in this window. That is good news, not a failed refresh."
@@ -184,6 +191,35 @@ def _apply_matview(
     else:
         ctx["counts_kind"] = "ready"
         ctx["counts_message"] = ""
+
+
+def _count_pagination(
+    filters: Mapping[str, str], page_value: object, total: int
+) -> dict[str, Any]:
+    page_count = max(1, (total + COUNT_PAGE_SIZE - 1) // COUNT_PAGE_SIZE)
+    try:
+        page = max(1, int(str(page_value)))
+    except (TypeError, ValueError):
+        page = 1
+    page = min(page, page_count)
+    offset = (page - 1) * COUNT_PAGE_SIZE
+    end = min(offset + COUNT_PAGE_SIZE, total)
+
+    def href(target: int) -> str:
+        params = {key: value for key, value in filters.items() if value}
+        params["counts_page"] = str(target)
+        return f"/dashboard?{urlencode(params)}#counts"
+
+    return {
+        "page": page,
+        "page_count": page_count,
+        "total": total,
+        "start": offset + 1 if total else 0,
+        "end": end,
+        "offset": offset,
+        "previous_href": href(page - 1) if page > 1 else "",
+        "next_href": href(page + 1) if page < page_count else "",
+    }
 
 
 def _apply_queue(ctx: dict[str, Any], document: Mapping[str, Any]) -> int:
@@ -294,11 +330,8 @@ def _queue_item(item: Mapping[str, Any]) -> dict[str, Any]:
             "asof": str(response.get("asof") or verdict_doc.get("asof") or "—"),
             "mapping_set_version": str(response.get("mapping_set_version") or "—"),
         },
-        "evidence_json": (
-            json.dumps(evidence_doc, indent=2, sort_keys=True, ensure_ascii=False)
-            if evidence_doc
-            else ""
-        ),
+        "evidence_href": "/api/dashboard/evidence?"
+        + urlencode({"vrn": vrn, "sighting_window": window, "verdict": verdict}),
     }
 
 

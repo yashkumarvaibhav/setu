@@ -20,6 +20,7 @@ from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import FastAPI, Form, Request
@@ -338,6 +339,10 @@ def create_app(
         global_attribute: str = "",
         rule: str = "",
         notice: str = "",
+        proposed_page: str = "1",
+        needs_review_page: str = "1",
+        rejected_page: str = "1",
+        accepted_page: str = "1",
     ) -> Response:
         return _review_page(
             request,
@@ -353,6 +358,12 @@ def create_app(
                 "rule": rule,
             },
             notice,
+            {
+                "proposed_page": proposed_page,
+                "needs_review_page": needs_review_page,
+                "rejected_page": rejected_page,
+                "accepted_page": accepted_page,
+            },
         )
 
     @app.post("/review/accept")
@@ -452,6 +463,7 @@ def create_app(
         day_to: str = "",
         verdict: str = "",
         notice: str = "",
+        counts_page: str = "1",
     ) -> Response:
         return _dashboard_page(
             request,
@@ -465,6 +477,44 @@ def create_app(
                 "verdict": verdict,
             },
             notice,
+            counts_page=counts_page,
+        )
+
+    @app.get("/api/dashboard/evidence")
+    def dashboard_evidence(
+        vrn: str,
+        sighting_window: str,
+        verdict: str,
+    ) -> JSONResponse:
+        try:
+            document = held_stp_queue()
+        except MediatorUnreachable as exc:
+            return JSONResponse(
+                {"kind": "unavailable", "message": str(exc)}, status_code=502
+            )
+        raw_items = document.get("items")
+        items = raw_items if isinstance(raw_items, list) else []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            if (
+                str(item.get("vrn") or "") == vrn
+                and str(item.get("sighting_window") or "") == sighting_window
+                and str(item.get("verdict") or "") == verdict
+            ):
+                evidence = item.get("evidence")
+                if isinstance(evidence, dict):
+                    return JSONResponse(evidence)
+                return JSONResponse(
+                    {
+                        "kind": "error",
+                        "message": "No evidence envelope was recorded for this queue item.",
+                    },
+                    status_code=404,
+                )
+        return JSONResponse(
+            {"kind": "error", "message": "The queue item no longer exists."},
+            status_code=404,
         )
 
     @app.post("/dashboard/file")
@@ -603,6 +653,7 @@ def _review_page(
     held_queue: QueueFn,
     focus: dict[str, str],
     notice: str,
+    pages: dict[str, str],
 ) -> Response:
     try:
         document = held_queue()
@@ -623,6 +674,7 @@ def _review_page(
     ctx = review_view.context_from_document(
         document,
         focus=focus,
+        pages=pages,
         notice=_NOTICES.get(notice, notice),
     )
     return templates.TemplateResponse(request, "review.html", ctx)
@@ -653,7 +705,17 @@ def _review_action(
         )
     notice = {"accept": "accepted", "reject": "rejected", "edit": "edited"}[verb]
     anchor = review_view.pair_id(body)
-    return RedirectResponse(f"/review?notice={notice}#{anchor}", status_code=303)
+    query = urlencode(
+        {
+            "notice": notice,
+            "source": body["source_id"],
+            "relation": body["source_relation"],
+            "attribute": body["source_attribute"],
+            "global_relation": body["global_relation"],
+            "global_attribute": body["global_attribute"],
+        }
+    )
+    return RedirectResponse(f"/review?{query}#{anchor}", status_code=303)
 
 
 def _dashboard_page(
@@ -664,6 +726,7 @@ def _dashboard_page(
     filters: dict[str, str],
     notice: str,
     *,
+    counts_page: object = 1,
     action_kind: str = "",
     action_message: str = "",
     status_code: int = 200,
@@ -696,6 +759,7 @@ def _dashboard_page(
         queue_error=queue_error,
         action_kind=action_kind,
         action_message=action_message,
+        counts_page=counts_page,
     )
     return templates.TemplateResponse(
         request, "dashboard.html", ctx, status_code=status_code
