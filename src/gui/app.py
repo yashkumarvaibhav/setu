@@ -14,7 +14,6 @@ not call `/matview`.
 
 from __future__ import annotations
 
-import os
 import tomllib
 from collections.abc import Callable
 from datetime import date
@@ -573,10 +572,6 @@ def create_app(
             "shell.html",
             {"page": "shell", "title": "Status guide — Setu"},
         )
-
-    @app.get("/halt")
-    def halt() -> None:
-        os._exit(0)
 
     return app
 

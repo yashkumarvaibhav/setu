@@ -13,7 +13,6 @@ It holds no database credential (`D-009`). Correspondences arrive from
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -238,10 +237,5 @@ def create_app(
     def diff() -> Response:
         last = held.last_diff()
         return _json({"diff": None if last is None else last.to_dict()})
-
-    @app.get("/halt")
-    def halt() -> None:
-        # Same contract as the P00 stub: the manager asks this before signalling.
-        os._exit(0)
 
     return app

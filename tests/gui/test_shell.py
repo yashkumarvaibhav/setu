@@ -56,6 +56,14 @@ def test_health_is_a_liveness_ping_not_a_store(client: TestClient) -> None:
     assert "row_counts" not in body
 
 
+def test_no_route_kills_the_process(client: TestClient) -> None:
+    """The GUI is proxied to the public internet. A GET that exits the
+    process is a denial-of-service switch, not a management interface."""
+    response = client.get("/halt")
+    assert response.status_code == 404
+    assert client.get("/health").status_code == 200
+
+
 def test_home_is_html_with_the_wordmark(client: TestClient) -> None:
     response = client.get("/")
     assert response.status_code == 200

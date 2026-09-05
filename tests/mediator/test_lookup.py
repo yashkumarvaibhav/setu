@@ -89,6 +89,12 @@ def test_lookup_refuses_a_blank_vrn(tmp_path: Path) -> None:
     assert blank.status_code == 400
 
 
+def test_no_route_kills_the_process(tmp_path: Path) -> None:
+    """`bin/setu stop` signals the pid; no HTTP route may exit the process."""
+    client = TestClient(create_app(tmp_path, autorun=False))
+    assert client.get("/halt").status_code == 404
+
+
 def test_banner_payload_keeps_confidence_beside_the_word() -> None:
     document = VerdictDocument(
         vrn="ZZ0AAA0001",
