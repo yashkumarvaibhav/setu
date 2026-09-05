@@ -205,6 +205,8 @@ def _query_links(active: str, canonical: str) -> list[dict[str, str]]:
         href = (
             f"/trace/{canonical}"
             if label == "Q1" and canonical
+            else "/trace"
+            if label == "Q1"
             else f"/trace?query={label}"
         )
         links.append(
