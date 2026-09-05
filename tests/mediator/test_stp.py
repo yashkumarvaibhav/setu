@@ -24,12 +24,14 @@ from common.verdict import VehicleVerdict, VerdictDocument
 from mapping.owner import OWNER_MAP, REVERSE_RULE_ID
 from mediator.app import create_app
 from mediator.envelope import assemble_from_fusion
-from mediator.review_queue import ReviewQueue
+from mediator.review_queue import ReviewItem, ReviewQueue
 from mediator.stp import (
     StpAction,
     StpWriteError,
     apply_stp,
     decide_action,
+    dismiss_queued,
+    file_queued,
     sighting_window_of,
 )
 from mediator.verdict import decide
@@ -498,3 +500,102 @@ def test_stp_modules_do_not_import_wrappers_or_sources() -> None:
             assert not name.startswith("manage"), f"{rel} imports {name}"
             head = name.split(".")[0]
             assert head not in {"psycopg", "pymysql", "sqlite3"}
+
+
+def _queued_item(vrn: str, window: str = "2026-07-01/2026-07-01") -> ReviewItem:
+    return ReviewItem(
+        vrn=vrn,
+        verdict="INSUFFICIENT_EVIDENCE",
+        identity_outcome="RESOLVED",
+        reason="INSUFFICIENT_EVIDENCE — never auto-filed: insurance did not answer (TIMEOUT)",
+        sighting_window=window,
+        queued_at="2026-09-05T00:00:00+00:00",
+        evidence={
+            "owner": {"owner_name": {"value": "SYNTHETIC OWNER"}},
+            "response": {
+                "sources_failed": [{"source_id": "insurance", "reason": "TIMEOUT"}],
+                "sources_answered_empty": [],
+            },
+        },
+    )
+
+
+def test_dismiss_persists_and_does_not_file(tmp_path: Path) -> None:
+    queue = ReviewQueue(tmp_path)
+    item = _queued_item(FIXTURE_NEVER_INSURED)
+    queue.enqueue(item)
+    result = dismiss_queued(
+        tmp_path,
+        vrn=item.vrn,
+        sighting_window=item.sighting_window,
+        verdict=item.verdict,
+        actor="operator",
+        queue=queue,
+    )
+    assert result.action is StpAction.DISMISS
+    stored = queue.find(item.vrn, item.sighting_window, item.verdict)
+    assert stored is not None
+    assert stored.status == "DISMISSED"
+    assert stored.actor == "operator"
+
+
+def test_human_file_records_the_case_and_survives_requeue(tmp_path: Path) -> None:
+    queue = ReviewQueue(tmp_path)
+    item = _queued_item(FIXTURE_NEVER_INSURED)
+    queue.enqueue(item)
+
+    def filer(request: FileCaseRequest) -> FileCaseResponse:
+        assert request.vehicle_id == FIXTURE_NEVER_INSURED
+        assert request.reported_by == "SYNTHETIC OWNER"
+        assert request.evidence_bundle
+        return FileCaseResponse.model_validate(
+            {
+                "case_ref": "MORTH/2026/000099",
+                "created": True,
+                "vehicle_id": request.vehicle_id,
+                "category": request.category,
+                "severity": request.severity,
+            }
+        )
+
+    result = file_queued(
+        tmp_path,
+        vrn=item.vrn,
+        sighting_window=item.sighting_window,
+        verdict=item.verdict,
+        actor="operator",
+        queue=queue,
+        file_case=filer,
+    )
+    assert result.action is StpAction.HUMAN_FILE
+    assert result.case_ref == "MORTH/2026/000099"
+    stored = queue.find(item.vrn, item.sighting_window, item.verdict)
+    assert stored is not None
+    assert stored.status == "FILED"
+    assert stored.case_ref == "MORTH/2026/000099"
+    assert queue.enqueue(item) is False
+    assert queue.find(item.vrn, item.sighting_window, item.verdict).status == "FILED"
+
+
+def test_stp_dismiss_route_persists(tmp_path: Path) -> None:
+
+    queue = ReviewQueue(tmp_path)
+    item = _queued_item(FIXTURE_NEVER_INSURED)
+    queue.enqueue(item)
+    client = TestClient(create_app(tmp_path, autorun=False))
+    response = client.post(
+        "/stp/dismiss",
+        json={
+            "vrn": item.vrn,
+            "sighting_window": item.sighting_window,
+            "verdict": item.verdict,
+            "actor": "operator",
+        },
+    )
+    assert response.status_code == 200
+    body = json.loads(response.text)
+    assert body["action"] == "DISMISS"
+    stored = ReviewQueue(tmp_path).find(item.vrn, item.sighting_window, item.verdict)
+    assert stored is not None
+    assert stored.status == "DISMISSED"
+

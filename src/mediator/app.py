@@ -23,10 +23,21 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from match.review import queue_document, run_into_store
 from match.store import CorrespondenceStore, PairKey, load_store
+from mediator.catalog import SourceCatalog
 from mediator.lookup import lookup_vehicle
 from mediator.matview import document_of, status_of
 from mediator.review_queue import ReviewQueue
+from mediator.stp import dismiss_queued, file_queued
 from mediator.trace import lookup_trace
+
+
+class StpQueueAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    vrn: str = Field(min_length=1)
+    sighting_window: str = Field(min_length=1)
+    verdict: str | None = None
+    actor: str = "operator"
 
 
 class ReviewRequest(BaseModel):
@@ -109,6 +120,41 @@ def create_app(
         """Vehicles the §17.1 table refused to auto-file (`§17.2`)."""
         return _json(ReviewQueue(app.state.app_root).as_document())
 
+    @app.post("/stp/file")
+    def stp_file(body: StpQueueAction) -> Response:
+        """Operator files a queued item through the morth wrapper (`§17.2`)."""
+        try:
+            result = file_queued(
+                app.state.app_root,
+                vrn=body.vrn,
+                sighting_window=body.sighting_window,
+                verdict=body.verdict,
+                actor=body.actor,
+                catalog=SourceCatalog.from_app(app.state.app_root),
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return _json(result.as_dict())
+
+    @app.post("/stp/dismiss")
+    def stp_dismiss(body: StpQueueAction) -> Response:
+        """Operator dismisses a queued item. Nothing is written to MoRTH."""
+        try:
+            result = dismiss_queued(
+                app.state.app_root,
+                vrn=body.vrn,
+                sighting_window=body.sighting_window,
+                verdict=body.verdict,
+                actor=body.actor,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return _json(result.as_dict())
+
     @app.get("/matview")
     def matview() -> Response:
         """Counts-only hot view (`§18`). The 360 path does not read this."""
@@ -123,7 +169,7 @@ def create_app(
     def index() -> PlainTextResponse:
         return PlainTextResponse(
             "Setu mediator. Operations: /health /lookup /trace /stp/queue "
-            "/matview /matview/status "
+            "/stp/file /stp/dismiss /matview /matview/status "
             "/match/queue /match/run /match/accept /match/reject /match/edit "
             "/match/accepted /match/completeness /match/versions\n"
         )

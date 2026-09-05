@@ -30,6 +30,9 @@ class ReviewItem:
     queued_at: str
     status: str = "OPEN"
     evidence: Mapping[str, Any] | None = None
+    actor: str | None = None
+    decided_at: str | None = None
+    case_ref: str | None = None
 
     @property
     def key(self) -> str:
@@ -45,6 +48,9 @@ class ReviewItem:
             "queued_at": self.queued_at,
             "status": self.status,
             "evidence": dict(self.evidence) if self.evidence is not None else None,
+            "actor": self.actor,
+            "decided_at": self.decided_at,
+            "case_ref": self.case_ref,
         }
 
     @classmethod
@@ -59,6 +65,9 @@ class ReviewItem:
             queued_at=str(raw.get("queued_at", "")),
             status=str(raw.get("status", "OPEN")),
             evidence=evidence if isinstance(evidence, dict) else None,
+            actor=str(raw["actor"]) if raw.get("actor") else None,
+            decided_at=str(raw["decided_at"]) if raw.get("decided_at") else None,
+            case_ref=str(raw["case_ref"]) if raw.get("case_ref") else None,
         )
 
 
@@ -70,16 +79,46 @@ class ReviewQueue:
         self.path = self.root / QUEUE_NAME
 
     def enqueue(self, item: ReviewItem) -> bool:
-        """Insert or refresh. Returns True when this key was not already present."""
+        """Insert or refresh. Returns True when this key was not already present.
+
+        FILED and DISMISSED rows are human decisions. A later lookup must not
+        reopen them (`§17.2`).
+        """
         items = list(self.items())
         for index, existing in enumerate(items):
             if existing.key == item.key:
+                if existing.status in {"FILED", "DISMISSED"}:
+                    return False
                 items[index] = item
                 self._save(items)
                 return False
         items.append(item)
         self._save(items)
         return True
+
+    def find(
+        self,
+        vrn: str,
+        sighting_window: str,
+        verdict: str | None = None,
+    ) -> ReviewItem | None:
+        matches = [
+            item
+            for item in self.items()
+            if item.vrn == vrn and item.sighting_window == sighting_window
+            and (not verdict or item.verdict == verdict)
+        ]
+        return matches[0] if matches else None
+
+    def put(self, item: ReviewItem) -> None:
+        items = list(self.items())
+        for index, existing in enumerate(items):
+            if existing.key == item.key:
+                items[index] = item
+                self._save(items)
+                return
+        items.append(item)
+        self._save(items)
 
     def items(self) -> tuple[ReviewItem, ...]:
         if not self.path.is_file():

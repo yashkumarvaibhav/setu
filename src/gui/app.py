@@ -1,13 +1,15 @@
-"""The GUI process (`SETU-0038` to `SETU-0042`, `§19`, `§19.6`).
+"""The GUI process (`SETU-0038` to `SETU-0045`, `§19`, `§19.6`).
 
-This application is the shell, search, Vehicle 360, the federation trace, and
-schema match review. Brand-kit tokens, both themes, skip-link, focus rings,
-and the shared components that keep `§14.2` visible — empty and unavailable
-are different templates, not two captions on one box.
+This application is the shell, search, Vehicle 360, the federation trace,
+schema match review, and the enforcement dashboard. Brand-kit tokens, both
+themes, skip-link, focus rings, and the shared components that keep `§14.2`
+visible — empty and unavailable are different templates, not two captions on
+one box.
 
-It holds no database credential. Lookup, trace, and the match queue reach the
-mediator over HTTP (`ARCHITECTURE.md`); this module does not import
-`mediator`, `sources`, or a driver.
+It holds no database credential. Lookup, trace, the match queue, the hot view
+and the STP queue reach the mediator over HTTP (`ARCHITECTURE.md`); this
+module does not import `mediator`, `sources`, or a driver. The 360 path does
+not call `/matview`.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from gui import review_view, trace_view, vehicle_view
+from gui import dashboard_view, review_view, trace_view, vehicle_view
 from gui.plate import MALFORMED_MESSAGE, parse_plate
 from gui.search_view import (
     context_from_document,
@@ -42,6 +44,9 @@ TraceFn = Callable[[str, str], dict[str, Any]]
 QueueFn = Callable[[], dict[str, Any]]
 MatchActionFn = Callable[[str, dict[str, Any]], dict[str, Any]]
 MatchRunFn = Callable[[], dict[str, Any]]
+MatviewFn = Callable[[], dict[str, Any]]
+StpQueueFn = Callable[[], dict[str, Any]]
+StpActionFn = Callable[[str, dict[str, Any]], dict[str, Any]]
 
 
 class MediatorUnreachable(Exception):
@@ -162,6 +167,56 @@ def http_match_run(*, base_url: str) -> dict[str, Any]:
     return payload
 
 
+def http_matview(*, base_url: str) -> dict[str, Any]:
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            response = client.get(f"{base_url}/matview")
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "The mediator did not respond with the hot view. This is not zero uninsured."
+        ) from exc
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise MediatorUnreachable("The hot view was not an object.")
+    return payload
+
+
+def http_stp_queue(*, base_url: str) -> dict[str, Any]:
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            response = client.get(f"{base_url}/stp/queue")
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "The mediator did not respond with the STP queue. This is not an empty review."
+        ) from exc
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise MediatorUnreachable("The STP queue was not an object.")
+    return payload
+
+
+def http_stp_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[str, Any]:
+    path = {"file": "/stp/file", "dismiss": "/stp/dismiss"}[verb]
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            response = client.post(f"{base_url}{path}", json=body)
+            if response.status_code == 400:
+                raise ValueError(_http_detail(response))
+            if response.status_code == 404:
+                raise KeyError(_http_detail(response))
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "The mediator did not record the STP decision. The queue was not changed."
+        ) from exc
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise MediatorUnreachable("The STP action response was not an object.")
+    return payload
+
+
 def create_app(
     *,
     lookup: LookupFn | None = None,
@@ -169,6 +224,9 @@ def create_app(
     queue: QueueFn | None = None,
     match_action: MatchActionFn | None = None,
     match_run: MatchRunFn | None = None,
+    matview: MatviewFn | None = None,
+    stp_queue: StpQueueFn | None = None,
+    stp_action: StpActionFn | None = None,
     mediator_url: str | None = None,
 ) -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES))
@@ -193,6 +251,15 @@ def create_app(
     )
     held_run: MatchRunFn = match_run if match_run is not None else (
         lambda: http_match_run(base_url=base)
+    )
+    held_matview: MatviewFn = matview if matview is not None else (
+        lambda: http_matview(base_url=base)
+    )
+    held_stp_queue: StpQueueFn = stp_queue if stp_queue is not None else (
+        lambda: http_stp_queue(base_url=base)
+    )
+    held_stp_action: StpActionFn = stp_action if stp_action is not None else (
+        lambda verb, body: http_stp_action(verb, body, base_url=base)
     )
 
     @app.get("/health")
@@ -387,6 +454,61 @@ def create_app(
             )
         return RedirectResponse("/review?notice=rerun", status_code=303)
 
+    @app.get("/dashboard")
+    def dashboard(
+        request: Request,
+        camera: str = "",
+        day_from: str = "",
+        day_to: str = "",
+        verdict: str = "",
+        notice: str = "",
+    ) -> Response:
+        return _dashboard_page(
+            request,
+            templates,
+            held_matview,
+            held_stp_queue,
+            {
+                "camera": camera,
+                "day_from": day_from,
+                "day_to": day_to,
+                "verdict": verdict,
+            },
+            notice,
+        )
+
+    @app.post("/dashboard/file")
+    def dashboard_file(
+        request: Request,
+        vrn: Annotated[str, Form()],
+        sighting_window: Annotated[str, Form()],
+        verdict: Annotated[str, Form()] = "",
+        actor: Annotated[str, Form()] = "operator",
+    ) -> Response:
+        body = {
+            "vrn": vrn,
+            "sighting_window": sighting_window,
+            "verdict": verdict,
+            "actor": actor or "operator",
+        }
+        return _dashboard_action(request, templates, held_stp_action, "file", body)
+
+    @app.post("/dashboard/dismiss")
+    def dashboard_dismiss(
+        request: Request,
+        vrn: Annotated[str, Form()],
+        sighting_window: Annotated[str, Form()],
+        verdict: Annotated[str, Form()] = "",
+        actor: Annotated[str, Form()] = "operator",
+    ) -> Response:
+        body = {
+            "vrn": vrn,
+            "sighting_window": sighting_window,
+            "verdict": verdict,
+            "actor": actor or "operator",
+        }
+        return _dashboard_action(request, templates, held_stp_action, "dismiss", body)
+
     @app.get("/shell")
     def shell(request: Request) -> Response:
         return templates.TemplateResponse(
@@ -464,6 +586,8 @@ _NOTICES: dict[str, str] = {
     "rejected": "Decision recorded as rejected. A matcher re-run keeps human decisions.",
     "edited": "Correspondence edited. The previous pairing is kept as a rejected decision.",
     "rerun": "Matcher re-ran. Human accept and reject decisions were preserved.",
+    "filed": "Case filed through MoRTH. The queue records the operator decision.",
+    "dismissed": "Item dismissed. Nothing was filed. The decision persists across reload.",
 }
 
 
@@ -524,3 +648,62 @@ def _review_action(
     notice = {"accept": "accepted", "reject": "rejected", "edit": "edited"}[verb]
     anchor = review_view.pair_id(body)
     return RedirectResponse(f"/review?notice={notice}#{anchor}", status_code=303)
+
+
+def _dashboard_page(
+    request: Request,
+    templates: Jinja2Templates,
+    held_matview: MatviewFn,
+    held_stp_queue: StpQueueFn,
+    filters: dict[str, str],
+    notice: str,
+) -> Response:
+    matview_doc: dict[str, Any] | None = None
+    queue_doc: dict[str, Any] | None = None
+    matview_error: str | None = None
+    queue_error: str | None = None
+    try:
+        matview_doc = held_matview()
+    except MediatorUnreachable as exc:
+        matview_error = str(exc)
+    try:
+        queue_doc = held_stp_queue()
+    except MediatorUnreachable as exc:
+        queue_error = str(exc)
+    ctx = dashboard_view.context_from_documents(
+        matview_doc,
+        queue_doc,
+        filters=filters,
+        notice=_NOTICES.get(notice, notice),
+        matview_error=matview_error,
+        queue_error=queue_error,
+    )
+    return templates.TemplateResponse(request, "dashboard.html", ctx)
+
+
+def _dashboard_action(
+    request: Request,
+    templates: Jinja2Templates,
+    held_action: StpActionFn,
+    verb: str,
+    body: dict[str, Any],
+) -> Response:
+    try:
+        held_action(verb, body)
+    except MediatorUnreachable as exc:
+        ctx = dashboard_view.context_from_documents(
+            None,
+            None,
+            matview_error=str(exc),
+            queue_error=str(exc),
+        )
+        return templates.TemplateResponse(request, "dashboard.html", ctx, status_code=502)
+    except KeyError as exc:
+        ctx = dashboard_view.error_dashboard_context(str(exc))
+        return templates.TemplateResponse(request, "dashboard.html", ctx, status_code=404)
+    except ValueError as exc:
+        ctx = dashboard_view.error_dashboard_context(str(exc))
+        return templates.TemplateResponse(request, "dashboard.html", ctx, status_code=400)
+    notice = {"file": "filed", "dismiss": "dismissed"}[verb]
+    anchor = dashboard_view.pair_id(body)
+    return RedirectResponse(f"/dashboard?notice={notice}#{anchor}", status_code=303)

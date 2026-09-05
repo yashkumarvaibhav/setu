@@ -14,7 +14,7 @@ from a prior morth row would be a field copy, which is the thing `§9.7` forbids
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -48,8 +48,10 @@ class StpAction(StrEnum):
     """What the §17.1 table decided. Distinct on purpose — callers branch."""
 
     AUTO_FILE = "AUTO_FILE"
+    HUMAN_FILE = "HUMAN_FILE"
     NOTICE = "NOTICE"
     REVIEW = "REVIEW"
+    DISMISS = "DISMISS"
     NO_ACTION = "NO_ACTION"
 
 
@@ -305,6 +307,127 @@ def sighting_window_of(response: Q1Response | None, asof: date) -> str:
     return f"{min(dates).isoformat()}/{max(dates).isoformat()}"
 
 
+def file_queued(
+    app_root: Path,
+    *,
+    vrn: str,
+    sighting_window: str,
+    actor: str,
+    verdict: str | None = None,
+    catalog: SourceCatalog | None = None,
+    queue: ReviewQueue | None = None,
+    file_case: FileCaseFn | None = None,
+) -> StpResult:
+    """Operator files a queued item. Uses the stored envelope, not a fresh 360."""
+    held_queue = queue if queue is not None else ReviewQueue(app_root)
+    item = held_queue.find(vrn, sighting_window, verdict)
+    if item is None:
+        raise KeyError(f"no queued item for {vrn} in {sighting_window}")
+    if item.status == "DISMISSED":
+        raise ValueError("a dismissed item is not filed")
+    if item.status == "FILED":
+        return StpResult(
+            action=StpAction.HUMAN_FILE,
+            reason="already filed — idempotent on the queue key",
+            vrn=item.vrn,
+            sighting_window=item.sighting_window,
+            case_ref=item.case_ref,
+            created=False,
+            category=_category_from_item(item),
+        )
+    if item.evidence is None:
+        raise ValueError("refusing to file without a §15 evidence envelope")
+    owner_name = _owner_from_evidence(item.evidence)
+    if owner_name is None:
+        raise ValueError(
+            "Owner.owner_name is missing — MR-049 cannot split a name that is not there "
+            "(§9.7); not marked filed"
+        )
+    category = _category_from_item(item)
+    if category in {"STOLEN", "SCRAPPED_ON_ROAD"}:
+        severity: EnforcementSeverity = "HIGH"
+    else:
+        severity = "MEDIUM"
+    split = OWNER_MAP.reverse(owner_name)
+    bundle = dict(item.evidence)
+    bundle["sighting_window"] = item.sighting_window
+    bundle["stp"] = {
+        "mapping_rule_id": REVERSE_RULE_ID,
+        "reported_by": owner_name,
+        "reported_by_split": dict(split),
+        "actor": actor,
+        "decision": StpAction.HUMAN_FILE.value,
+    }
+    request = FileCaseRequest(
+        vehicle_id=item.vrn,
+        category=category,
+        severity=severity,
+        sighting_window=item.sighting_window,
+        reported_by=owner_name,
+        evidence_bundle=bundle,
+    )
+    filer = file_case if file_case is not None else _filer_from_catalog(catalog)
+    if filer is None:
+        raise ValueError("morth wrapper is not reachable — not marked filed (§14.4, §17)")
+    try:
+        filed = filer(request)
+    except (StpWriteError, ValueError, OSError) as exc:
+        raise ValueError(f"POST /case failed — nothing filed ({exc})") from exc
+    held_queue.put(
+        replace(
+            item,
+            status="FILED",
+            actor=actor,
+            decided_at=_now_iso(),
+            case_ref=str(filed.case_ref),
+        )
+    )
+    return StpResult(
+        action=StpAction.HUMAN_FILE,
+        reason=f"operator {actor} filed from the review queue",
+        vrn=item.vrn,
+        sighting_window=item.sighting_window,
+        case_ref=filed.case_ref,
+        created=filed.created,
+        category=category,
+        severity=severity,
+        mapping_rule_id=REVERSE_RULE_ID,
+    )
+
+
+def dismiss_queued(
+    app_root: Path,
+    *,
+    vrn: str,
+    sighting_window: str,
+    actor: str,
+    verdict: str | None = None,
+    queue: ReviewQueue | None = None,
+) -> StpResult:
+    """Operator dismisses a queued item. Nothing is written to MoRTH."""
+    held_queue = queue if queue is not None else ReviewQueue(app_root)
+    item = held_queue.find(vrn, sighting_window, verdict)
+    if item is None:
+        raise KeyError(f"no queued item for {vrn} in {sighting_window}")
+    if item.status == "FILED":
+        raise ValueError("a filed item is not dismissed")
+    if item.status != "DISMISSED":
+        held_queue.put(
+            replace(
+                item,
+                status="DISMISSED",
+                actor=actor,
+                decided_at=_now_iso(),
+            )
+        )
+    return StpResult(
+        action=StpAction.DISMISS,
+        reason=f"operator {actor} dismissed — nothing filed",
+        vrn=item.vrn,
+        sighting_window=item.sighting_window,
+    )
+
+
 def _maybe_auto_file(
     document: VerdictDocument,
     *,
@@ -365,6 +488,37 @@ def _owner_name(response: Q1Response) -> str | None:
         return None
     name = str(value).strip()
     return name or None
+
+
+def _owner_from_evidence(evidence: Mapping[str, Any]) -> str | None:
+    owner = evidence.get("owner")
+    if not isinstance(owner, Mapping):
+        return None
+    envelope = owner.get("owner_name")
+    if not isinstance(envelope, Mapping):
+        return None
+    value = envelope.get("value")
+    if value is None:
+        return None
+    name = str(value).strip()
+    return name or None
+
+
+def _category_from_item(item: ReviewItem) -> EnforcementCategory:
+    if item.verdict == "STOLEN_OR_SCRAPPED":
+        evidence = item.evidence or {}
+        adverse = evidence.get("adverse")
+        if isinstance(adverse, list):
+            for row in adverse:
+                if not isinstance(row, Mapping):
+                    continue
+                kind = row.get("kind")
+                if isinstance(kind, Mapping):
+                    kind = kind.get("value")
+                if str(kind) == "SCRAPPAGE":
+                    return "SCRAPPED_ON_ROAD"
+        return "STOLEN"
+    return "UNINSURED"
 
 
 def _evidence_bundle(

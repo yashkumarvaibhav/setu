@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, status_chip, source_chip %}
+
+{% macro queue_fields(item) -%}
+<input type="hidden" name="vrn" value="{{ item.vrn }}">
+<input type="hidden" name="sighting_window" value="{{ item.sighting_window }}">
+<input type="hidden" name="verdict" value="{{ item.verdict }}">
+<input type="hidden" name="actor" value="operator">
+{%- endmacro %}
+
+{% block main_attrs %} data-density="compact"{% endblock %}
+
+{% block content %}
+<div class="container view-dash">
+  {% if staleness %}
+  <div id="staleness" class="dash-staleness" data-kind="{{ staleness.kind }}" role="status">
+    {{ status_chip(staleness.chip, staleness.label) }}
+    <div class="dash-staleness__copy">
+      <p class="eyebrow">Hot view · §18.3</p>
+      <p>{{ staleness.summary }}</p>
+      <p class="hint">
+        High-water mark <span class="tnum">{{ staleness.high_water_mark }}</span>
+        · last cycle <span class="tnum">{{ staleness.last_cycle_at }}</span>
+        · lag <span class="tnum">{{ staleness.lag }}</span>
+      </p>
+    </div>
+  </div>
+  {% endif %}
+
+  <header class="dash-head">
+    <p class="eyebrow">Enforcement dashboard · §19.5 · C§2.3 / C§2.4</p>
+    <h1>Counts and the human gate</h1>
+    <p class="lede">The table is <span class="tnum">uninsured_sighting_daily</span> — counts only. Decisions still federate live. A silent refresh is not zero uninsured.</p>
+  </header>
+
+  {% if notice %}
+  <p class="review-notice" aria-live="polite">{{ notice }}</p>
+  {% endif %}
+
+  {% if tiles %}
+  <div class="tiles" aria-label="Dashboard totals">
+    {% for tile in tiles %}
+    <div class="tile" data-tile="{{ tile.key }}">
+      <span class="eyebrow">{{ tile.eyebrow }}</span>
+      <strong class="tnum">{{ tile.figure }}</strong>
+      {% if tile.hint %}<span class="tile__hint">{{ tile.hint }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="dash-section" id="counts" aria-labelledby="counts-h">
+    <h2 id="counts-h">Sightings by day, camera and verdict</h2>
+    <form class="dash-filters" method="get" action="/dashboard">
+      <div class="field">
+        <label for="filter-camera">Camera</label>
+        <select id="filter-camera" name="camera">
+          <option value="">All cameras</option>
+          {% for camera in cameras %}
+          <option value="{{ camera }}"{% if filters.camera == camera %} selected{% endif %}>{{ camera }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-from">From</label>
+        <input id="filter-from" type="date" name="day_from" value="{{ filters.day_from }}" class="tnum">
+      </div>
+      <div class="field">
+        <label for="filter-to">To</label>
+        <input id="filter-to" type="date" name="day_to" value="{{ filters.day_to }}" class="tnum">
+      </div>
+      <div class="field">
+        <label for="filter-verdict">Verdict</label>
+        <select id="filter-verdict" name="verdict">
+          <option value="">All verdicts</option>
+          {% for verdict in verdicts %}
+          <option value="{{ verdict }}"{% if filters.verdict == verdict %} selected{% endif %}>{{ verdict }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn" type="submit">Apply filters</button>
+    </form>
+
+    {% if counts_kind == "unread" or counts_kind == "unavailable" %}
+      {{ unavailable_state(counts_unavailable_source, counts_message, retry_href="/dashboard") }}
+    {% elif counts_kind == "error" %}
+      {{ error_state("The hot view could not load", counts_message) }}
+    {% elif counts_kind == "loading" %}
+      {{ loading_state("Loading the hot view") }}
+    {% elif counts_kind == "empty" %}
+      {{ empty_state("No uninsured sightings in this window", counts_message) }}
+    {% elif counts_kind == "ready" or counts_kind == "stale" %}
+      <div class="tbl-wrap">
+        <table class="tbl" id="counts-table">
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Camera</th>
+              <th scope="col">Verdict</th>
+              <th scope="col">Vehicles</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td data-label="Day"><span class="tnum">{{ row.day }}</span></td>
+              <td data-label="Camera"><span class="tnum">{{ row.camera_id }}</span></td>
+              <td data-label="Verdict">{{ status_chip(row.verdict_status, row.verdict_label) }}</td>
+              <td data-label="Vehicles"><span class="tnum">{{ row.vehicle_count }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="dash-section" id="queue" aria-labelledby="queue-h">
+    <h2 id="queue-h">Review queue</h2>
+    <p class="hint">Every item the §17.1 table refused to auto-file. File and dismiss are recorded. Queue, filed and blocked are different states.</p>
+
+    {% if queue_kind == "unavailable" %}
+      {{ unavailable_state(queue_unavailable_source, queue_message, retry_href="/dashboard") }}
+    {% elif queue_kind == "error" %}
+      {{ error_state("The review queue could not load", queue_message) }}
+    {% elif queue_kind == "loading" %}
+      {{ loading_state("Loading the review queue") }}
+    {% elif queue_kind == "empty" %}
+      {{ empty_state("No vehicles waiting", queue_message) }}
+    {% elif queue_kind == "queue" %}
+
+      {% if not open_items %}
+        {{ empty_state("No open cases", "Filed and dismissed items are listed below. An empty open queue is good news.") }}
+      {% else %}
+      <div class="tbl-wrap">
+        <table class="tbl dash-queue">
+          <thead>
+            <tr>
+              <th scope="col">Plate</th>
+              <th scope="col">Verdict</th>
+              <th scope="col">State</th>
+              <th scope="col">Why it was not auto-filed</th>
+              <th scope="col">Evidence</th>
+              <th scope="col">Window</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in open_items %}
+            <tr id="{{ item.id }}">
+              <td data-label="Plate">
+                <a class="dash-plate tnum" href="/vehicle/{{ item.vrn }}">{{ item.vrn }}</a>
+              </td>
+              <td data-label="Verdict">{{ status_chip(item.verdict_status, item.verdict_label) }}</td>
+              <td data-label="State">{{ status_chip(item.status_chip, item.status_label) }}</td>
+              <td data-label="Why">{{ item.reason }}</td>
+              <td data-label="Evidence">
+                {% if item.envelope_present %}
+                  {% for source_id in item.failed_sources %}
+                    {{ source_chip(source_id, "no-response") }}
+                  {% endfor %}
+                  {% for source_id in item.empty_sources %}
+                    {{ source_chip(source_id, "empty") }}
+                  {% endfor %}
+                  {% for source_id in item.blocked_sources %}
+                    {{ source_chip(source_id, "blocked") }}
+                  {% endfor %}
+                  {% if not item.failed_sources and not item.empty_sources and not item.blocked_sources %}
+                    <span class="hint">Envelope present</span>
+                  {% endif %}
+                {% else %}
+                  <span class="hint">No §15 envelope — not an empty answer.</span>
+                {% endif %}
+              </td>
+              <td data-label="Window"><span class="tnum">{{ item.sighting_window }}</span></td>
+              <td data-label="Actions">
+                {% if item.open %}
+                <div class="review-actions">
+                  <form method="post" action="/dashboard/file">
+                    {{ queue_fields(item) }}
+                    <button class="btn" type="submit">File</button>
+                  </form>
+                  <form method="post" action="/dashboard/dismiss">
+                    {{ queue_fields(item) }}
+                    <button class="btn btn--ghost" type="submit">Dismiss</button>
+                  </form>
+                </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      {% if resolved_items %}
+      <h3>Resolved</h3>
+      <div class="tbl-wrap">
+        <table class="tbl dash-queue">
+          <thead>
+            <tr>
+              <th scope="col">Plate</th>
+              <th scope="col">State</th>
+              <th scope="col">Case</th>
+              <th scope="col">Actor</th>
+              <th scope="col">Why it waited</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in resolved_items %}
+            <tr id="{{ item.id }}">
+              <td data-label="Plate">
+                <a class="dash-plate tnum" href="/vehicle/{{ item.vrn }}">{{ item.vrn }}</a>
+              </td>
+              <td data-label="State">{{ status_chip(item.status_chip, item.status_label) }}</td>
+              <td data-label="Case"><span class="tnum">{{ item.case_ref or "—" }}</span></td>
+              <td data-label="Actor">{{ item.actor }}{% if item.decided_at %} · <span class="tnum">{{ item.decided_at }}</span>{% endif %}</td>
+              <td data-label="Why">{{ item.reason }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+    {% endif %}
+  </section>
+</div>
+
+<template id="tpl-dash-loading">{{ loading_state("Loading the dashboard") }}</template>
+<template id="tpl-dash-empty">{{ empty_state("No uninsured sightings in this window", "That is good news, not a failed refresh.") }}</template>
+<template id="tpl-dash-unavailable">{{ unavailable_state("Hot view", "The source did not answer. This is not zero uninsured.", retry_href="/dashboard") }}</template>
+<template id="tpl-dash-error">{{ error_state("The dashboard could not be shown", "Reload. This is not an empty count.") }}</template>
+{% endblock %}

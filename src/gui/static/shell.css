@@ -41,6 +41,7 @@ main:focus-visible {
   z-index: 20;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-6);
   min-height: var(--shell-topbar-height);
   padding: 0 var(--content-gutter);
@@ -87,6 +88,7 @@ main:focus-visible {
 .nav-links {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-1);
   flex: 1;
 }
@@ -1145,6 +1147,108 @@ main:focus-visible {
   }
   .trace-meta {
     grid-template-columns: 1fr;
+  }
+}
+
+.view-dash {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.dash-staleness {
+  position: sticky;
+  top: var(--shell-topbar-height);
+  z-index: 15;
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.dash-staleness[data-kind="stale"],
+.dash-staleness[data-kind="unread"] {
+  border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+}
+
+.dash-staleness__copy {
+  min-width: 0;
+}
+
+.dash-staleness__copy p {
+  margin: 0;
+}
+
+.dash-head {
+  margin-bottom: var(--space-4);
+}
+
+.dash-head h1 {
+  font-weight: 500;
+}
+
+.dash-section {
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+
+.dash-section h2,
+.dash-section h3 {
+  font-size: var(--h3-size);
+  font-weight: 500;
+  margin-bottom: var(--space-2);
+}
+
+.dash-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: var(--space-3);
+  align-items: end;
+  margin: 0 0 var(--space-4);
+}
+
+.dash-filters .btn {
+  min-height: var(--target-min);
+}
+
+.dash-plate {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.view-dash .tiles {
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .dash-filters {
+    grid-template-columns: 1fr;
+  }
+  .view-dash .tbl thead {
+    display: none;
+  }
+  .view-dash .tbl tr {
+    display: block;
+    border-bottom: 1px solid var(--line);
+  }
+  .view-dash .tbl td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    border-bottom: 0;
+  }
+  .view-dash .tbl td::before {
+    content: attr(data-label);
+    color: var(--faint);
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
   }
 }
 
