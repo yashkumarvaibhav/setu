@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from match.review import queue_document, run_into_store
 from match.store import CorrespondenceStore, PairKey, load_store
 from mediator.lookup import lookup_vehicle
+from mediator.trace import lookup_trace
 
 
 class ReviewRequest(BaseModel):
@@ -85,11 +86,27 @@ def create_app(
             raise HTTPException(status_code=400, detail="vrn is required")
         return _json(lookup_vehicle(app.state.app_root, plate))
 
+    @app.get("/trace")
+    def trace(query: str = "Q1", vrn: str = "") -> Response:
+        """Federation trace document for the GUI (`§19.3`). Not a warehouse dump."""
+        label = query.strip() or "Q1"
+        plate = vrn.strip()
+        try:
+            document = lookup_trace(
+                app.state.app_root,
+                query_label=label,
+                vrn=plate,
+                store=held,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return _json(document)
+
     @app.get("/")
     def index() -> PlainTextResponse:
         return PlainTextResponse(
-            "Setu mediator. Operations: /health /lookup /match/queue /match/run "
-            "/match/accept /match/reject /match/edit /match/accepted "
+            "Setu mediator. Operations: /health /lookup /trace /match/queue "
+            "/match/run /match/accept /match/reject /match/edit /match/accepted "
             "/match/completeness /match/versions\n"
         )
 
