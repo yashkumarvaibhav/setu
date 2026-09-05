@@ -11,9 +11,11 @@
     {% if query_label %}<p class="hint">Query {{ query_label }} — one request across five isolated registries. Setu sends API requests, never database queries.</p>{% endif %}
   </header>
 
-  <nav class="trace-queries" aria-label="Available queries">
+  <nav class="tabset" aria-label="Available queries">
     {% for item in query_links %}
-    <a class="{{ item.active }}" href="{{ item.href }}" {% if item.active %}aria-current="page"{% endif %} title="{{ item.hint }}">{{ item.title }}</a>
+    <a class="tabset__tab {{ item.active }}" href="{{ item.href }}" {% if item.active %}aria-current="page"{% endif %} title="{{ item.hint }}">
+      <span class="tabset__label">{{ item.title }}</span>
+    </a>
     {% endfor %}
   </nav>
 

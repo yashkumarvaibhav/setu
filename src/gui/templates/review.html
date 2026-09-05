@@ -130,13 +130,6 @@
       </form>
     </section>
 
-    <nav class="review-jump" aria-label="Queue sections">
-      <a href="#shared-key">Shared key</a>
-      {% for section in sections %}
-      <a href="{{ section.href }}"{% if section.selected %} class="is-active" aria-current="page"{% endif %}>{{ section.title }} <span class="tnum">{{ section.count }}</span></a>
-      {% endfor %}
-    </nav>
-
     {% if shared_key %}
     <section class="review-f36" id="shared-key" aria-labelledby="shared-key-h">
       <h2 id="shared-key-h">Five-way shared key</h2>
@@ -174,6 +167,15 @@
       </div>
     </section>
     {% endif %}
+
+    <nav class="tabset" aria-label="Correspondence groups">
+      {% for section in sections %}
+      <a class="tabset__tab" href="{{ section.href }}"{% if section.selected %} aria-current="page"{% endif %}>
+        <span class="tabset__label">{{ section.title }}</span>
+        <span class="tabset__count tnum">{{ section.count }}</span>
+      </a>
+      {% endfor %}
+    </nav>
 
     {% for section in sections %}
     {% if section.selected %}

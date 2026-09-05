@@ -334,6 +334,27 @@ def test_review_bands_are_separate_bounded_views() -> None:
     assert 'id="proposed"' not in rejected
 
 
+def test_section_nav_is_homogeneous_and_never_a_bare_fragment() -> None:
+    """Every member of the band selector changes the URL the same way.
+
+    The queue nav used to hold a fragment-only "Shared key" anchor beside four
+    band links, so the address bar changed differently depending on which
+    control was pressed and the anchor could never take the selected state the
+    others took.
+    """
+    html = _client(lambda: _queue_doc()).get("/review").text
+    start = html.find('<nav class="tabset"')
+    assert start != -1
+    nav = html[start : html.index("</nav>", start)]
+    hrefs = re.findall(r'href="([^"]+)"', nav)
+    assert len(hrefs) == 4
+    assert all(href.startswith("/review?band=") for href in hrefs)
+    assert nav.count('aria-current="page"') == 1
+    # The shared-key figure is context for every band, so it sits above the
+    # selector rather than pretending to be a fifth band.
+    assert html.index('id="shared-key"') < start
+
+
 def test_accept_and_reject_are_labelled_actions_not_colour_alone() -> None:
     html = _client(lambda: _queue_doc()).get("/review").text
     assert ">Accept<" in html or ">Accept</" in html or "Accept" in html
