@@ -1,5 +1,12 @@
 **Rubric item 4 — populating the data sources.**
 
+| Name | Roll number | Role |
+|---|---|---|
+| Yash Kumar Vaibhav | MT25091 | Team lead |
+| Harsha Verma | MT25024 | — |
+| Priyanshu | MT25077 | — |
+| Pinaksh Kumar Jha | MT25075 | — |
+
 Five isolated stores, one seeded generator, and a cohort design that makes every verdict
 reachable. Every count in this document is checked against the running stores by
 `tests/manage/test_docs.py`; if a loader or the generator changes, this file fails rather
@@ -32,6 +39,10 @@ own loader. Nothing downstream may assume a canonical form on the wire.
 | `rto` | PostgreSQL | 500 | `registration` 500, `owner` 480, `fitness` 500, `hypothecation` 80 |
 | `theft` | SQLite | 45 | `theft_report` 20, `scrappage` 25 |
 | `morth` | filesystem JSON | 40 | `enforcement_case` 40, `challan` 20 |
+
+Those are **seed** counts (`bin/setu seed`). After STP files a case, live `morth`
+holds one extra `enforcement_case`; that write is not a generator change, and
+`tests/manage/test_docs.py` reseeds before it counts.
 
 560 distinct vehicles across the federation, of which 500 are registered. Verify with
 `bin/setu coverage`, which also prints how many sources hold each vehicle:

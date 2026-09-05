@@ -1,5 +1,12 @@
 **Rubric item 7 — establishing the communication between the data sources.**
 
+| Name | Roll number | Role |
+|---|---|---|
+| Yash Kumar Vaibhav | MT25091 | Team lead |
+| Harsha Verma | MT25024 | — |
+| Priyanshu | MT25077 | — |
+| Pinaksh Kumar Jha | MT25075 | — |
+
 Five sources, five separate stores, and **no component holds a connection to a store it does
 not own**. The mediator has zero database credentials; every source is reached through its own
 wrapper, over HTTP, through a contract that is the same four operations whatever engine is

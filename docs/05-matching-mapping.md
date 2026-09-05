@@ -1,5 +1,12 @@
 **Rubric item 5 — schema matching / mapping algorithm.**
 
+| Name | Roll number | Role |
+|---|---|---|
+| Yash Kumar Vaibhav | MT25091 | Team lead |
+| Harsha Verma | MT25024 | — |
+| Priyanshu | MT25077 | — |
+| Pinaksh Kumar Jha | MT25075 | — |
+
 Descriptors in, correspondences out, a human in the loop, compiled GAV views, and a
 measured error rate. Matching is discovery (`C§4.1`); mapping is execution. The two
 are not the same algorithm, and this document is the evidence that Setu implements
@@ -233,14 +240,14 @@ is a name-signal failure; the review queue is where that recall is recovered,
 and a human accepting those two pairings is how they become mapping rules
 `MR-012` and `MR-013`.
 
-## Review — the screen's data, before `SETU-0042` renders it (`C§4.11`, `C§6`, `F36`)
+## Review — the screen's data, and the `/review` GUI (`C§4.11`, `C§6`, `F36`)
 
 Practical matching is semi-automatic plus domain-expert validation. Only
 `ACCEPTED` correspondences are visible to the compiler. The accepted set is
 versioned and content-addressed; re-running the matcher merges, and a human
 accept or reject survives.
 
-The GUI for this queue is `SETU-0042`. The data it will draw is already the
+The GUI for this queue is `/review` (`§19.4`). The data it draws is the
 `GET /match/queue` document: three sections (proposed / needs review / rejected),
 the three sub-scores, the constraint verdict with reason, sampled values from the
 source side, matcher precision and recall, the `SETU-0023` probe-set delta, and
@@ -291,7 +298,7 @@ The three source-to-source false friends the report also prints — including
 `theft.recovery_status ↔ insurance.pol_status` — are the same three columns
 shown not to be equivalent to *each other* either.
 
-### The `Vehicle.vrn` group, as the review screen will draw it
+### The `Vehicle.vrn` group, as `/review` draws it
 
 Nine members proposed (Wsim ≥ 0.75). The five shared-key spellings are marked.
 
@@ -341,7 +348,7 @@ There is no `CREATE VIEW` that runs somewhere. Nowhere could run it: the mediato
 holds no database connection (`D-009`), the wrappers accept predicates rather
 than SQL (`§10.4`), and no dialect spans PostgreSQL, MariaDB, SQLite, CSV text
 and JSON documents. Wherever SQL appears below it is labelled explanatory; it is
-what `§19.3` will render, and it is never handed to a database driver. Real SQL
+what `/trace` renders, and it is never handed to a database driver. Real SQL
 lives only inside the owning wrapper, in that wrapper's own dialect.
 
 ```

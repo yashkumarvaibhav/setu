@@ -1,11 +1,18 @@
 **Rubric item 6 — SQL decomposition and federation.**
 
+| Name | Roll number | Role |
+|---|---|---|
+| Yash Kumar Vaibhav | MT25091 | Team lead |
+| Harsha Verma | MT25024 | — |
+| Priyanshu | MT25077 | — |
+| Pinaksh Kumar Jha | MT25075 | — |
+
 The item offers three alternatives — federation, incremental view maintenance, or
 API-based querying. Setu delivers all three, and they are not alternatives here:
 federation is the default path (`§10`, `C§2.2`, `F08`); every source is reached
 only through its wrapper API (`§4.7`); the dashboard aggregate is the one
 bounded materialized view (`§18`, `C§2.3`). This document is the evidence for
-the first of those. The GUI that will render the same trace is `SETU-0040`;
+the first of those. The GUI that renders the same trace is `/trace` (`§19.3`);
 the P04 demo is this CLI.
 
 Every capture below was taken from the running wrappers. Re-run:
@@ -72,9 +79,9 @@ the independent calls run concurrently, and a source that did not answer is
 named rather than folded into an empty join.
 
 Captured with `uv run python -m src.mediator.explain --vrn ZZ0AAA0001 --trace`
-against live wrappers. `morth` is `DEGRADED` on this box (collections missing);
-that is a `SOURCE_ERROR` / `NO_RESPONSE`, not an empty enforcement history.
-Theft answering empty on a clean-insured vehicle is the other half of `§14.2`.
+against live wrappers, all five `HEALTHY`. Theft and morth answering empty on a
+clean-insured vehicle is one half of `§14.2`; stopping insurance (below) is the
+other.
 
 ```
 global query Q1
@@ -83,20 +90,20 @@ global query Q1
 
 unfolding
   unfold: unfold Vehicle → rto.registration
-  invert: invert Vehicle.vrn → rto.registration.registration_mark = 'ZZ-0A-AA-0001' (HYPHENATED_UPPER)
+  invert: invert Vehicle.vrn → rto.registration.registration_mark = 'ZZ-0A-AA-0001' (HYPHENATED_UPPER)  [ZZ-0A-AA-0001]
   unfold: unfold Owner → rto.registration, rto.owner
-  invert: invert Vehicle.vrn → rto.registration.registration_mark = 'ZZ-0A-AA-0001' (HYPHENATED_UPPER)
+  invert: invert Vehicle.vrn → rto.registration.registration_mark = 'ZZ-0A-AA-0001' (HYPHENATED_UPPER)  [ZZ-0A-AA-0001]
   unfold: unfold InsuranceCover → insurance.policy, insurance.insurer
-  invert: invert Vehicle.vrn → insurance.policy.vehicle_regn = 'ZZ0AAA0001' (COMPACT_UPPER)
+  invert: invert Vehicle.vrn → insurance.policy.vehicle_regn = 'ZZ0AAA0001' (COMPACT_UPPER)  [ZZ0AAA0001]
   unfold: unfold Sighting → anpr.plate_reads, anpr.cameras, anpr.observed_vehicle
-  invert: invert Vehicle.vrn → anpr.plate_reads.plate_text = 'ZZ 0A AA 0001' (SPACED_UPPER)
+  invert: invert Vehicle.vrn → anpr.plate_reads.plate_text = 'ZZ 0A AA 0001' (SPACED_UPPER)  [ZZ 0A AA 0001]
   unfold: unfold Legal → rto.fitness, rto.hypothecation
-  invert: invert Vehicle.vrn → rto.fitness.registration_mark = 'ZZ-0A-AA-0001' (HYPHENATED_UPPER)
+  invert: invert Vehicle.vrn → rto.fitness.registration_mark = 'ZZ-0A-AA-0001' (HYPHENATED_UPPER)  [ZZ-0A-AA-0001]
   unfold: unfold Adverse → theft.theft_report, theft.scrappage
-  invert: invert Vehicle.vrn → theft.theft_report.veh_reg_num = 'zz0aaa0001' (COMPACT_LOWER)
-  invert: invert Vehicle.vrn → theft.scrappage.veh_reg_num = 'zz0aaa0001' (COMPACT_LOWER)
+  invert: invert Vehicle.vrn → theft.theft_report.veh_reg_num = 'zz0aaa0001' (COMPACT_LOWER)  [zz0aaa0001]
+  invert: invert Vehicle.vrn → theft.scrappage.veh_reg_num = 'zz0aaa0001' (COMPACT_LOWER)  [zz0aaa0001]
   unfold: unfold Enforcement → morth.enforcement_case
-  invert: invert Vehicle.vrn → morth.enforcement_case.vehicle_id = 'ZZ0AAA0001' (COMPACT_UPPER)
+  invert: invert Vehicle.vrn → morth.enforcement_case.vehicle_id = 'ZZ0AAA0001' (COMPACT_UPPER)  [ZZ0AAA0001]
 
 subqueries
   anpr.plate_reads
@@ -126,12 +133,19 @@ literals
 plan Q1
   WAVE 0
     anpr.plate_reads
+      EQ plate_text
     insurance.policy
+      EQ vehicle_regn
     morth.enforcement_case
+      EQ vehicle_id
     rto.fitness
+      EQ registration_mark
     rto.registration
+      EQ registration_mark
     theft.scrappage
+      EQ veh_reg_num
     theft.theft_report
+      EQ veh_reg_num
   FOLLOW-UP
     rto.owner after rto.registration on owner_id
     insurance.insurer after insurance.policy on insurer_code
@@ -140,22 +154,19 @@ plan Q1
     rto.hypothecation after rto.fitness on registration_mark
 
 execution
-  wall      44 ms
-  slowest   35 ms (anpr)
-  sum       117 ms
-  anpr        CALLED   ANSWERED              35 ms  24 rows
-  insurance   CALLED   ANSWERED              34 ms  4 rows
-  morth       CALLED   NO_RESPONSE            7 ms  -
-               SOURCE_ERROR: wave 0: independent call for query Q1
-  rto         CALLED   ANSWERED              32 ms  3 rows
+  wall      53 ms
+  slowest   43 ms (insurance)
+  sum       138 ms
+  anpr        CALLED   ANSWERED              40 ms  24 rows
+  insurance   CALLED   ANSWERED              43 ms  4 rows
+  morth       CALLED   ANSWERED_EMPTY         9 ms  0 rows
+  rto         CALLED   ANSWERED              38 ms  3 rows
   theft       CALLED   ANSWERED_EMPTY         8 ms  0 rows
 
-ZZ0AAA0001  INSURED  confidence 0.80  completeness 0.80  :asof 2026-09-03
-  action blocked — morth did not answer (§14.4, §17)
-  PARTIAL — no response from morth (§16.2)
+ZZ0AAA0001  INSURED  confidence 1.00  completeness 1.00  :asof 2026-09-03
 ```
 
-Wall 44 ms against a sum of 117 ms is the parallel-dispatch claim as a
+Wall 53 ms against a sum of 138 ms is the parallel-dispatch claim as a
 measurement: independent sources run near the slowest, not the sum (`§10.3`).
 Timings move with load; wall remaining well below the sum is the property.
 
@@ -211,7 +222,7 @@ Captured live with `--query Q1` (via `--vrn ZZ0AAA0001 --trace`), `--query Q2`,
 
 | Query | Global shape | Fixture | What the plan proves | Live execution |
 |---|---|---|---|---|
-| **Q1** | seven relations, one plate | `FIXTURE_CLEAN_INSURED` `ZZ0AAA0001` | five sources, five literals, parallel wave 0 | wall 44 ms / sum 117 ms. Verdict `INSURED`. theft `ANSWERED_EMPTY`. morth `NO_RESPONSE` (degraded store) — standing unchanged, action blocked, completeness 0.80 |
+| **Q1** | seven relations, one plate | `FIXTURE_CLEAN_INSURED` `ZZ0AAA0001` | five sources, five literals, parallel wave 0 | wall 53 ms / sum 138 ms. Verdict `INSURED`. theft and morth `ANSWERED_EMPTY`. completeness 1.00 |
 | **Q2** | `Sighting ⋈ InsuranceCover` over the 60-day window | corpus window `2026-07-06` .. `2026-09-03`; `FIXTURE_CLEAN_INSURED` is among the sighted plates | insurance unfolded unrestricted; planner keys it on anpr and refuses the scan | wall 431 ms. anpr `ANSWERED` (range + follow-ups). insurance `ANSWERED` 500 rows, keyed. rto / theft / morth `PRUNED` |
 | **Q3** | `Adverse ⋈ Sighting`, no `InsuranceCover` | open theft / scrappage feeding `FIXTURE_SCRAPPED_STILL_SIGHTED` `ZZ0AAA0009` among others | insurance (and rto, morth) pruned *before dispatch*, with the `§14.4` reason | wall 35 ms. theft `ANSWERED`. anpr keyed on theft. insurance `PRUNED` — "not asked", not `NO_RESPONSE` |
 | **Q4** | starts at `Owner`, fans out | `FIXTURE_OWNER_WITH_TWO_VEHICLES` `ZZ0AAA0012` and `FIXTURE_OWNER_WITH_TWO_VEHICLES_B` `ZZ0AAA0013` | rto in wave 0; everyone else keyed on rto | wall 70 ms / sum 106 ms. Wave 0 rto `IN ('ZZ-0A-AA-0012', 'ZZ-0A-AA-0013')`. Wave 1 anpr/insurance/theft/morth keyed |
@@ -282,17 +293,19 @@ Vehicle.make
   contested        false
 
 sources_called          anpr, insurance, morth, rto, theft
-sources_answered        anpr, insurance, rto, theft
-sources_answered_empty  theft
-sources_failed          morth (SOURCE_ERROR)
-did_not_answer(morth)   true
+sources_answered        anpr, insurance, morth, rto, theft
+sources_answered_empty  morth, theft
+sources_failed          (none)
+did_not_answer(morth)   false
+answered_nothing(morth) true
 answered_nothing(theft) true
 did_not_answer(theft)   false
 ```
 
 `theft` answering empty on a never-stolen vehicle is not a missing required
-source. `morth` not answering is. Completeness is 0.80; the standing is still
-`INSURED`; filing is blocked (`§14.4`, `§17`).
+source. `morth` answering empty on a vehicle with no Ministry case is the same
+fact, not a timeout. Completeness is 1.00; the standing is `INSURED`; STP is
+`NO_ACTION`.
 
 `cover is None` means insurance did not answer or was not asked. An envelope
 whose `value` is `None` means insurance answered empty. Those are different
@@ -309,7 +322,7 @@ Against `FIXTURE_CLEAN_INSURED` unless noted, each source stopped independently:
 
 | Stopped source | Verdict | Completeness | Partial | What changed |
 |---|---|---|---|---|
-| *(none)* | `INSURED` | 1.00 in tests; 0.80 live here because morth is already down | tests: no; live: yes, morth | baseline |
+| *(none)* | `INSURED` | 1.00 | no | baseline |
 | `rto` | `INSUFFICIENT_EVIDENCE` | 0.80 | yes | identity anchor missing |
 | `insurance` | `INSUFFICIENT_EVIDENCE` | 0.80 | yes | silence is not "no policy" |
 | `theft` | `INSUFFICIENT_EVIDENCE` | 0.80 | yes | the only override cannot be checked; must not penalise a victim |
@@ -328,26 +341,24 @@ wrapper to be up. Dispatch is where it shows:
 
 ```
 execution
-  wall      56 ms
-  slowest   49 ms (anpr)
-  sum       112 ms
-  anpr        CALLED   ANSWERED              49 ms  24 rows
+  wall      51 ms
+  slowest   42 ms (anpr)
+  sum       102 ms
+  anpr        CALLED   ANSWERED              42 ms  24 rows
   insurance   CALLED   NO_RESPONSE            4 ms  -
                TRANSPORT: wave 0: independent call for query Q1
-  morth       CALLED   NO_RESPONSE            7 ms  -
-               SOURCE_ERROR: wave 0: independent call for query Q1
-  rto         CALLED   ANSWERED              43 ms  3 rows
-  theft       CALLED   ANSWERED_EMPTY         9 ms  0 rows
-ZZ0AAA0001  INSUFFICIENT_EVIDENCE  confidence 0.60  completeness 0.60  :asof 2026-09-03
-  action blocked — morth did not answer (§14.4, §17)
-  PARTIAL — no response from insurance, morth (§16.2)
+  morth       CALLED   ANSWERED_EMPTY        10 ms  0 rows
+  rto         CALLED   ANSWERED              38 ms  3 rows
+  theft       CALLED   ANSWERED_EMPTY         8 ms  0 rows
+ZZ0AAA0001  INSUFFICIENT_EVIDENCE  confidence 0.80  completeness 0.80  :asof 2026-09-03
+  PARTIAL — no response from insurance (§16.2)
   reason: insurance did not answer (TRANSPORT)
   resolve: restore insurance and re-query — silence is not 'no policy' (§14.2)
 ```
 
-The verdict is not `UNINSURED`. Completeness dropped from 0.80 to 0.60 because
-a second asked source failed; morth's silence was already in the baseline.
-`bin/setu start insurance` restores `INSURED` / completeness 0.80.
+The verdict is not `UNINSURED`. Completeness dropped from 1.00 to 0.80 because
+one asked source failed. `bin/setu start insurance` restores `INSURED` /
+completeness 1.00.
 
 That is `C§1.4`'s second standing question given a first-class answer, and
 `C§2.8`'s fourth comparison question answered by contract rather than by
@@ -375,13 +386,14 @@ composed, not SQL pushed into five engines.
 ## What an examiner can check
 
 Every command below was run on this box before being written down. Wrappers
-up (`bin/setu status`); GUI is not required (`SETU-0040`).
+up (`bin/setu status`). The GUI that renders the same trace is `/trace`
+(`SETU-0040`, `§19.3`).
 
 1. `uv run python -m src.mediator.explain --vrn ZZ0AAA0001 --trace`. The output
    shows the global query Q1, five subqueries, five inverted literals (spaced,
    compact, hyphenated, lower), per-source timings, wall below the sum, and
-   verdict `INSURED` for `FIXTURE_CLEAN_INSURED`. On this box morth is
-   `NO_RESPONSE` / action blocked; that does not change the standing.
+   verdict `INSURED` for `FIXTURE_CLEAN_INSURED`. theft and morth
+   `ANSWERED_EMPTY`; completeness 1.00.
 2. `bin/setu stop insurance` and repeat. Insurance is `NO_RESPONSE`. The
    verdict is `INSUFFICIENT_EVIDENCE`, reason names insurance, resolve text
    says silence is not 'no policy'. It is not `UNINSURED`.
@@ -395,5 +407,5 @@ up (`bin/setu status`); GUI is not required (`SETU-0040`).
 7. In this file, the five-literal table matches the `--trace` `literals`
    block, and the failure matrix matches `§14.4`.
 
-The GUI, the S3 trace screen and the materialized dashboard are later tasks.
-They will render this pipeline; they will not replace it.
+The GUI screens `/trace` and `/dashboard` render this pipeline; they do not
+replace it. See [`08-gui-demo.md`](08-gui-demo.md).

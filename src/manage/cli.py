@@ -70,7 +70,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub.add_parser(
         "diagrams",
-        help="regenerate one ER diagram per source from its live schema (never one combined)",
+        help="regenerate five source ER diagrams and the mediated-schema figure "
+        "(never one combined ER)",
     )
     provision = sub.add_parser("provision", help="create the five isolated stores (SETU-0004)")
     provision.add_argument(
@@ -171,9 +172,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if snapshot.complete else 1
         if args.command == "diagrams":
             from manage.diagrams import build
+            from manage.global_diagram import write_global
 
             for path in build(root):
                 sys.stdout.write(f"wrote {path.relative_to(root)}\n")
+            global_path = write_global(root)
+            sys.stdout.write(f"wrote {global_path.relative_to(root)}\n")
             return 0
         if args.command == "provision":
             from sources.provision import (

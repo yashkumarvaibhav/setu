@@ -1,5 +1,12 @@
 **Rubric item 3 — the schemas of the data sources.**
 
+| Name | Roll number | Role |
+|---|---|---|
+| Yash Kumar Vaibhav | MT25091 | Team lead |
+| Harsha Verma | MT25024 | — |
+| Priyanshu | MT25077 | — |
+| Pinaksh Kumar Jha | MT25075 | — |
+
 Setu federates five vehicle registries that were designed in isolation and show it. This
 document is the schema half of that claim; `04-data.md` is the data half. Every number and
 every column name below is checked against the running stores by
@@ -36,6 +43,11 @@ nothing normalized.
 
 - [`anpr`](diagrams/anpr.md) · [`insurance`](diagrams/insurance.md) · [`rto`](diagrams/rto.md)
   · [`theft`](diagrams/theft.md) · [`morth`](diagrams/morth.md)
+
+The process topology is [`figures/architecture.md`](figures/architecture.md). The
+mediated schema — seven GAV views, no stored verdict — is
+[`figures/global-schema.md`](figures/global-schema.md). Neither of those is a
+combined ER of the five sources.
 
 A single ER drawing would have to put an edge between `rto.registration` and
 `insurance.policy`. That constraint does not exist. Referential integrity holds *within* a
