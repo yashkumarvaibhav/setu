@@ -1,11 +1,11 @@
-"""The GUI process (`SETU-0038`, `SETU-0039`, `SETU-0040`, `§19`, `§19.6`).
+"""The GUI process (`SETU-0038`, `SETU-0039`, `SETU-0040`, `SETU-0041`, `§19`, `§19.6`).
 
-This application is the shell, the search screen, and the Vehicle 360. Brand-kit
-tokens, both themes, skip-link, focus rings, and the shared components that
-keep `§14.2` visible — empty and unavailable are different templates, not two
-captions on one box.
+This application is the shell, search, Vehicle 360, and the federation trace.
+Brand-kit tokens, both themes, skip-link, focus rings, and the shared
+components that keep `§14.2` visible — empty and unavailable are different
+templates, not two captions on one box.
 
-It holds no database credential. Lookup reaches the mediator over HTTP
+It holds no database credential. Lookup and trace reach the mediator over HTTP
 (`ARCHITECTURE.md`); this module does not import `mediator`, `sources`, or a
 driver.
 """
@@ -24,7 +24,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from gui import vehicle_view
+from gui import trace_view, vehicle_view
 from gui.plate import MALFORMED_MESSAGE, parse_plate
 from gui.search_view import (
     context_from_document,
@@ -38,6 +38,7 @@ STATIC = PACKAGE / "static"
 TEMPLATES = PACKAGE / "templates"
 APP_ROOT = PACKAGE.parents[1]
 LookupFn = Callable[[str], dict[str, Any]]
+TraceFn = Callable[[str, str], dict[str, Any]]
 
 
 class MediatorUnreachable(Exception):
@@ -77,9 +78,42 @@ def http_lookup(canon: str, *, base_url: str) -> dict[str, Any]:
     return payload
 
 
+def http_trace(query: str, vrn: str, *, base_url: str) -> dict[str, Any]:
+    params: dict[str, str] = {"query": query}
+    if vrn:
+        params["vrn"] = vrn
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            response = client.get(f"{base_url}/trace", params=params)
+            if response.status_code == 400:
+                raise ValueError(_http_detail(response))
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "The mediator did not respond with a trace. This is not an empty plan."
+        ) from exc
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise MediatorUnreachable("The mediator trace was not an object.")
+    return payload
+
+
+def _http_detail(response: httpx.Response) -> str:
+    try:
+        body = response.json()
+    except ValueError:
+        return response.text or "The trace request was refused."
+    if isinstance(body, dict):
+        detail = body.get("detail")
+        if isinstance(detail, str) and detail:
+            return detail
+    return "The trace request was refused."
+
+
 def create_app(
     *,
     lookup: LookupFn | None = None,
+    trace: TraceFn | None = None,
     mediator_url: str | None = None,
 ) -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES))
@@ -92,6 +126,9 @@ def create_app(
     base = mediator_url if mediator_url is not None else mediator_base_url()
     held: LookupFn = lookup if lookup is not None else (
         lambda canon: http_lookup(canon, base_url=base)
+    )
+    held_trace: TraceFn = trace if trace is not None else (
+        lambda query, vrn: http_trace(query, vrn, base_url=base)
     )
 
     @app.get("/health")
@@ -152,6 +189,23 @@ def create_app(
             vehicle_view.context_from_document(document, canonical=parsed.canonical),
         )
 
+    @app.get("/trace")
+    def trace_named(request: Request, query: str = "", vrn: str = "") -> Response:
+        label = query.strip().upper()
+        plate = vrn.strip()
+        if not label and not plate:
+            return templates.TemplateResponse(
+                request, "trace.html", trace_view.idle_trace_context()
+            )
+        if not label:
+            label = "Q1"
+        return _trace_page(request, templates, held_trace, label, plate)
+
+    @app.get("/trace/{vrn}")
+    def trace_vehicle(request: Request, vrn: str, query: str = "Q1") -> Response:
+        label = query.strip().upper() or "Q1"
+        return _trace_page(request, templates, held_trace, label, vrn)
+
     @app.get("/shell")
     def shell(request: Request) -> Response:
         return templates.TemplateResponse(
@@ -178,3 +232,47 @@ def _page_context(q: str, lookup: LookupFn) -> dict[str, Any]:
     except MediatorUnreachable as exc:
         return error_context(parsed, q, str(exc))
     return context_from_document(document, query=q, canonical=parsed.canonical)
+
+
+def _trace_page(
+    request: Request,
+    templates: Jinja2Templates,
+    held_trace: TraceFn,
+    query_label: str,
+    vrn: str,
+) -> Response:
+    if query_label == "Q1":
+        parsed = parse_plate(vrn)
+        if not parsed.well_formed:
+            return templates.TemplateResponse(
+                request,
+                "trace.html",
+                trace_view.malformed_trace_context(parsed),
+                status_code=400,
+            )
+        plate = parsed.canonical
+    else:
+        plate = vrn
+    try:
+        document = held_trace(query_label, plate)
+    except ValueError as exc:
+        return templates.TemplateResponse(
+            request,
+            "trace.html",
+            trace_view.error_trace_context(plate, str(exc), query_label),
+            status_code=400,
+        )
+    except MediatorUnreachable as exc:
+        return templates.TemplateResponse(
+            request,
+            "trace.html",
+            trace_view.unavailable_trace_context(plate, str(exc), query_label),
+            status_code=502,
+        )
+    return templates.TemplateResponse(
+        request,
+        "trace.html",
+        trace_view.context_from_document(
+            document, query_label=query_label, canonical=plate
+        ),
+    )

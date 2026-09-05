@@ -13,9 +13,15 @@
     <div class="state-empty state-not-found" role="status">
       <h2>No registry knows <span class="tnum">{{ canonical }}</span></h2>
       <p>The sources answered. None of them hold this plate. That is information, not a failed search, and it is not a silent source.</p>
+      <p class="view-360__trace">
+        <a class="btn btn--ghost" href="/trace/{{ canonical }}">View federation trace</a>
+      </p>
     </div>
   {% elif kind == "unavailable" %}
     {{ unavailable_state(unavailable_source, "The source did not answer. This is not an empty result and it is not proof that no vehicle exists. Retry, or treat the answer as incomplete.", retry_href="/vehicle/" ~ canonical) }}
+    <p class="view-360__trace">
+      <a class="btn btn--ghost" href="/trace/{{ canonical }}">View federation trace</a>
+    </p>
   {% elif kind == "found" %}
     <header class="banner" data-verdict="{{ banner.status }}" aria-live="polite">
       <p class="eyebrow">Vehicle 360</p>

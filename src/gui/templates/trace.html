@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
+
+{% block main_attrs %} data-density="compact"{% endblock %}
+
+{% block content %}
+<div class="container view-trace">
+  <header class="trace-head">
+    <p class="eyebrow">Federation trace · §19.3 · F08</p>
+    <h1>{% if canonical %}<span class="tnum">{{ canonical }}</span>{% else %}Federation trace{% endif %}</h1>
+    {% if query_label %}<p class="hint">Query {{ query_label }} — one global request, five isolated wrappers, no SQL from the mediator.</p>{% endif %}
+  </header>
+
+  <nav class="trace-queries" aria-label="Demonstrable queries">
+    {% for item in query_links %}
+    <a class="{{ item.active }}" href="{{ item.href }}" {% if item.active %}aria-current="page"{% endif %} title="{{ item.hint }}">{{ item.title }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if kind == "idle" %}
+    <div class="state-empty" role="status">
+      <h2>Pick a query, or open a trace from a vehicle</h2>
+      <p>Q1 needs a plate. Q3 is the prune: insurance is not asked, and that is not a missing answer.</p>
+      <form class="trace-q1" method="get" action="/trace">
+        <input type="hidden" name="query" value="Q1">
+        <div class="field">
+          <label for="trace-vrn">Plate for Q1</label>
+          <input id="trace-vrn" name="vrn" type="text" autocomplete="off" spellcheck="false" placeholder="ZZ0AAA0001">
+        </div>
+        <button class="btn" type="submit">Trace Q1</button>
+      </form>
+    </div>
+  {% elif kind == "malformed" %}
+    {{ error_state("The plate is not well-formed", message) }}
+  {% elif kind == "error" %}
+    {{ error_state("The trace could not run", message) }}
+  {% elif kind == "unavailable" %}
+    {{ unavailable_state(unavailable_source, message, retry_href="/trace/" ~ canonical if canonical else "/trace") }}
+  {% elif kind == "loading" %}
+    {{ loading_state("Unfolding the global query") }}
+  {% elif kind == "trace" %}
+
+    {% if degraded %}
+    <div class="state-unavailable trace-degraded" role="alert">
+      <p><strong>Degraded answer.</strong> At least one source did not respond. That is not an empty table and it is not a prune.</p>
+    </div>
+    {% endif %}
+
+    <section class="trace-step" id="trace-global" aria-labelledby="trace-global-h">
+      <h2 id="trace-global-h">1. Global query</h2>
+      <p class="lede">The <span class="tnum">§10.1</span> object. Reformulation unfolds GAV views; the mediator never sends SQL.</p>
+      <dl class="trace-meta">
+        <div><dt>Label</dt><dd class="tnum">{{ query.label }}</dd></div>
+        <div><dt>:asof</dt><dd class="tnum">{{ query.asof }}</dd></div>
+        <div><dt>Predicate</dt><dd class="tnum">{{ query.predicate or "none" }}</dd></div>
+        <div><dt>Relations</dt><dd>{{ query.relations|join(", ") }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="trace-step" id="trace-unfold" aria-labelledby="trace-unfold-h">
+      <h2 id="trace-unfold-h">2. Unfolding</h2>
+      <p>Each global relation is replaced by its GAV definition (<span class="tnum">C§5.1</span>).</p>
+      <ol class="trace-unfold">
+        {% for step in unfolding %}
+        <li data-kind="{{ step.kind }}">
+          <span class="eyebrow">{{ step.kind }}</span>
+          <span>{{ step.detail }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="trace-step" id="trace-literals" aria-labelledby="trace-literals-h">
+      <h2 id="trace-literals-h">3. Source-side literals</h2>
+      <p>One <span class="tnum">vrn</span> predicate inverted into five wrapper spellings. Predicate inversion is what makes pushdown legal.</p>
+      <div class="tbl-wrap">
+        <table class="tbl" data-role="literals">
+          <thead>
+            <tr>
+              <th scope="col">Source</th>
+              <th scope="col">Target</th>
+              <th scope="col">Literal received</th>
+              <th scope="col">Format</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in literals %}
+            <tr data-source="{{ row.source_id }}">
+              <td>{{ row.source_id }}</td>
+              <td class="tnum">{{ row.target }}</td>
+              <td class="tnum">{{ row.literal }}</td>
+              <td>{{ row.plate_format }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="trace-step" id="trace-subqueries" aria-labelledby="trace-subqueries-h">
+      <h2 id="trace-subqueries-h">4. Per-source subqueries</h2>
+      <p>Wrapper <span class="tnum">GET /query</span> requests. Not SQL.</p>
+      <div class="tbl-wrap">
+        <table class="tbl" data-role="subqueries">
+          <thead>
+            <tr>
+              <th scope="col">Source</th>
+              <th scope="col">Relation</th>
+              <th scope="col">Predicates</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in subqueries %}
+            <tr data-source="{{ row.source_id }}">
+              <td>{{ row.source_id }}</td>
+              <td class="tnum">{{ row.relation }}</td>
+              <td class="tnum">
+                {% if row.predicates %}
+                  {% for pred in row.predicates %}{{ pred.display }}{% if not loop.last %}; {% endif %}{% endfor %}
+                {% else %}
+                  (no pushed predicate)
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="trace-step" id="trace-plan" aria-labelledby="trace-plan-h">
+      <h2 id="trace-plan-h">5. Plan and execution</h2>
+      <p>Pruned, blocked, empty and failed are four facts. A timeout is not an empty table.</p>
+      {% if execution.wall_ms is not none %}
+      <p class="tnum">Wall <span class="tnum">{{ execution.wall_ms }}</span> ms — independent sources run concurrently.</p>
+      {% endif %}
+      <div class="tbl-wrap">
+        <table class="tbl" data-role="execution">
+          <thead>
+            <tr>
+              <th scope="col">Source</th>
+              <th scope="col">State</th>
+              <th scope="col">Outcome</th>
+              <th scope="col">Latency</th>
+              <th scope="col">Rows</th>
+              <th scope="col">Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for src in execution.sources %}
+            <tr data-source="{{ src.source_id }}" data-plan-state="{{ src.chip_state }}">
+              <td>{{ src.source_id }}</td>
+              <td>{{ source_chip(src.source_id, src.chip_state, src.latency_ms) }}</td>
+              <td class="tnum">{{ src.outcome or src.state }}</td>
+              <td class="tnum">{% if src.latency_ms is not none %}{{ src.latency_ms }} ms{% else %}—{% endif %}</td>
+              <td class="tnum">{% if src.row_count is not none %}{{ src.row_count }}{% else %}—{% endif %}</td>
+              <td>{% if src.error %}{{ src.error }}: {{ src.reason }}{% else %}{{ src.reason }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="trace-step" id="trace-normalize" aria-labelledby="trace-normalize-h">
+      <h2 id="trace-normalize-h">6. Normalization · §11</h2>
+      {% if not normalization.present %}
+        {{ empty_state("No §11 chain on this query", normalization.empty_reason) }}
+      {% else %}
+      <div class="tbl-wrap">
+        <table class="tbl" data-role="normalization">
+          <thead>
+            <tr>
+              <th scope="col">Source</th>
+              <th scope="col">Attribute</th>
+              <th scope="col">Op</th>
+              <th scope="col">Input</th>
+              <th scope="col">Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for step in normalization.steps %}
+            <tr>
+              <td>{{ step.source_id }}</td>
+              <td class="tnum">{{ step.attribute }}</td>
+              <td>{{ step.op }}{% if step.detail %} ({{ step.detail }}){% endif %}</td>
+              <td class="tnum">{{ step.input }}</td>
+              <td class="tnum">{{ step.output }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="trace-step" id="trace-resolve" aria-labelledby="trace-resolve-h">
+      <h2 id="trace-resolve-h">7. Resolution · §12</h2>
+      {% if not resolution.present %}
+        {{ empty_state("No identity step on this query", resolution.empty_reason) }}
+      {% else %}
+        {% if resolution.outcome %}{{ status_chip("healthy" if resolution.outcome == "RESOLVED" else "degraded", resolution.outcome) }}{% endif %}
+        <dl class="trace-meta">
+          <div><dt>Path</dt><dd>{{ resolution.path }}</dd></div>
+          <div><dt>Observed</dt><dd class="tnum">{{ resolution.observed }}</dd></div>
+          <div><dt>Resolved</dt><dd class="tnum">{{ resolution.resolved_vrn or "—" }}</dd></div>
+          <div><dt>Corroboration</dt><dd>{{ resolution.corroboration }}</dd></div>
+        </dl>
+        <p>{{ resolution.reason }}</p>
+        {% if resolution.candidates %}
+        <p>Candidates: <span class="tnum">{{ resolution.candidates|join(", ") }}</span></p>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="trace-step" id="trace-fuse" aria-labelledby="trace-fuse-h">
+      <h2 id="trace-fuse-h">8. Fusion · §13</h2>
+      {% if not fusion.present %}
+        {{ empty_state("No fusion on this query", fusion.empty_reason) }}
+      {% else %}
+        {% if fusion.cover %}<p>Cover standing: <span class="tnum">{{ fusion.cover }}</span></p>{% endif %}
+        {% if fusion.conflicts %}
+        <div class="chip-row" aria-label="Conflict flags">
+          {% for flag in fusion.conflicts %}
+            {{ status_chip(flag.status, flag.chip_label) }}
+          {% endfor %}
+        </div>
+        <ul class="trace-conflicts">
+          {% for flag in fusion.conflicts %}
+          <li data-conflict="{{ flag.class }}"><span class="tnum">{{ flag.class }}</span> — {{ flag.detail }}</li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p>No conflict flags.</p>
+        {% endif %}
+        {% if fusion.contested %}
+        <h3>Contested fields</h3>
+        <div class="tbl-wrap">
+          <table class="tbl" data-role="contested">
+            <thead>
+              <tr>
+                <th scope="col">Field</th>
+                <th scope="col">Display</th>
+                <th scope="col">Candidates</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in fusion.contested %}
+              <tr>
+                <td>{{ item.name }}</td>
+                <td class="tnum">{{ item.value }}</td>
+                <td>
+                  {% for cand in item.candidates %}
+                  <span class="tnum">{{ cand.value }}</span> from {{ cand.source_id }}{% if not loop.last %}; {% endif %}
+                  {% endfor %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="trace-step" id="trace-mapped" aria-labelledby="trace-mapped-h">
+      <h2 id="trace-mapped-h">9. Mapped values · §8 → display</h2>
+      {% if not mapped_values %}
+        {{ empty_state("No mapped 360 fields", "This query did not assemble envelopes, so there is no correspondence chain to walk.") }}
+      {% else %}
+      <div class="tbl-wrap">
+        <table class="tbl" data-role="mapped">
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Value</th>
+              <th scope="col">Rule</th>
+              <th scope="col">Correspondence</th>
+              <th scope="col">Accepted by</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in mapped_values %}
+            <tr data-rule="{{ item.mapping_rule_id }}">
+              <td>{{ item.label }}</td>
+              <td class="tnum">{{ item.value }}</td>
+              <td class="tnum">{{ item.mapping_rule_id }}</td>
+              <td>
+                <a class="trace-corr" href="{{ item.href }}">{{ item.correspondence_id }}</a>
+              </td>
+              <td>{{ item.accepted_by }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </section>
+
+    {% if canonical %}
+    <p class="view-360__trace">
+      <a class="btn btn--ghost" href="/vehicle/{{ canonical }}">Open Vehicle 360</a>
+    </p>
+    {% endif %}
+
+  {% else %}
+    {{ empty_state("No trace loaded", "Search a plate on the 360, or pick Q3 to see a prune.") }}
+  {% endif %}
+</div>
+
+<template id="tpl-trace-loading">{{ loading_state("Unfolding the global query") }}</template>
+<template id="tpl-trace-empty">{{ empty_state("No policies on record", "The insurance registry answered. It holds nothing for this plate.") }}</template>
+<template id="tpl-trace-unavailable">{{ unavailable_state("Insurance registry", "The source did not answer. This is not an empty policy list.", retry_href="#") }}</template>
+<template id="tpl-trace-error">{{ error_state("This trace could not be shown", "Reload. This is not an empty plan.") }}</template>
+{% endblock %}

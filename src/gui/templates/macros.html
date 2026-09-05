@@ -13,6 +13,10 @@
 <svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 6h6"/><path d="M6 3v6"/></svg>
 {%- endmacro %}
 
+{% macro icon_blocked() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="5" height="5" rx="0.5"/></svg>
+{%- endmacro %}
+
 {% macro icon_silent() -%}
 <svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 3l6 6M9 3l-6 6"/></svg>
 {%- endmacro %}
@@ -62,6 +66,7 @@
 {%- if state == "answered" -%}answered
 {%- elif state == "empty" -%}answered, nothing found
 {%- elif state == "pruned" -%}pruned
+{%- elif state == "blocked" -%}blocked
 {%- elif state == "no-response" -%}no response
 {%- elif state == "pending" -%}querying
 {%- else -%}{{ state }}
@@ -73,6 +78,7 @@
   {%- if state == "answered" -%}{{ icon_check() }}
   {%- elif state == "empty" -%}{{ icon_empty() }}
   {%- elif state == "pruned" -%}{{ icon_pruned() }}
+  {%- elif state == "blocked" -%}{{ icon_blocked() }}
   {%- elif state == "no-response" -%}{{ icon_silent() }}
   {%- elif state == "pending" -%}{{ icon_clock() }}
   {%- else -%}{{ icon_info() }}
