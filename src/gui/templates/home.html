@@ -52,7 +52,7 @@
       <div class="state-found" role="status">
         <h2 class="tnum">{{ canonical }}</h2>
         {% if verdict_status %}
-        <div class="status-with-help">
+        <div class="status-with-help definition-term">
           {{ status_chip(verdict_status, verdict_label) }}
           {% if verdict_help %}{{ definition_help("help-search-verdict", verdict_label, verdict_help) }}{% endif %}
         </div>

@@ -183,7 +183,7 @@
 
 {% macro provenance_field(field) -%}
 <div class="field-row{% if field.contested %} is-contested{% endif %}">
-  <div class="field-row__label">
+  <div class="field-row__label{% if field.definition %} definition-term{% endif %}">
     <span>{{ field.label }}</span>
     {% if field.definition %}{{ definition_help(field.definition_help_id, field.definition_term, field.definition) }}{% endif %}
   </div>

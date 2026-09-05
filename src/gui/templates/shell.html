@@ -14,28 +14,40 @@
     <p class="hint">A verdict is based on the selected date and the registry evidence available for that request.</p>
     <ul class="status-legend">
       <li class="status-legend__item">
-        {{ status_chip("insured", "Insured") }}
-        {{ definition_help("help-verdict-insured", "Insured", "An active policy covers the vehicle on the selected date.") }}
+        <span class="definition-term status-legend__term">
+          {{ status_chip("insured", "Insured") }}
+          {{ definition_help("help-verdict-insured", "Insured", "An active policy covers the vehicle on the selected date.") }}
+        </span>
       </li>
       <li class="status-legend__item">
-        {{ status_chip("expired", "Expired") }}
-        {{ definition_help("help-verdict-expired", "Expired", "Policies exist, but none is active and at least one has lapsed.") }}
+        <span class="definition-term status-legend__term">
+          {{ status_chip("expired", "Expired") }}
+          {{ definition_help("help-verdict-expired", "Expired", "Policies exist, but none is active and at least one has lapsed.") }}
+        </span>
       </li>
       <li class="status-legend__item">
-        {{ status_chip("not-covered", "Not covered") }}
-        {{ definition_help("help-verdict-not-covered", "Not covered", "Policies exist, but all are cancelled or have not started. This is not an expiry.") }}
+        <span class="definition-term status-legend__term">
+          {{ status_chip("not-covered", "Not covered") }}
+          {{ definition_help("help-verdict-not-covered", "Not covered", "Policies exist, but all are cancelled or have not started. This is not an expiry.") }}
+        </span>
       </li>
       <li class="status-legend__item">
-        {{ status_chip("uninsured", "Uninsured") }}
-        {{ definition_help("help-verdict-uninsured", "Uninsured", "The insurance registry answered and has no policy for this vehicle.") }}
+        <span class="definition-term status-legend__term">
+          {{ status_chip("uninsured", "Uninsured") }}
+          {{ definition_help("help-verdict-uninsured", "Uninsured", "The insurance registry answered and has no policy for this vehicle.") }}
+        </span>
       </li>
       <li class="status-legend__item">
-        {{ status_chip("stolen", "Stolen or scrapped") }}
-        {{ definition_help("help-verdict-stolen", "Stolen or scrapped", "An unresolved theft or scrappage record takes priority over insurance status.") }}
+        <span class="definition-term status-legend__term">
+          {{ status_chip("stolen", "Stolen or scrapped") }}
+          {{ definition_help("help-verdict-stolen", "Stolen or scrapped", "An unresolved theft or scrappage record takes priority over insurance status.") }}
+        </span>
       </li>
       <li class="status-legend__item">
-        {{ status_chip("insufficient", "Insufficient evidence") }}
-        {{ definition_help("help-verdict-insufficient", "Insufficient evidence", "The vehicle identity could not be resolved, or a required registry did not answer. Setu will not enforce automatically.") }}
+        <span class="definition-term status-legend__term">
+          {{ status_chip("insufficient", "Insufficient evidence") }}
+          {{ definition_help("help-verdict-insufficient", "Insufficient evidence", "The vehicle identity could not be resolved, or a required registry did not answer. Setu will not enforce automatically.") }}
+        </span>
       </li>
     </ul>
   </section>
@@ -45,20 +57,28 @@
     <p class="hint">A registry that answered with no match is different from one that did not answer.</p>
     <ul class="status-legend status-legend--sources">
       <li class="status-legend__item">
-        {{ source_chip("Registry", "answered") }}
-        {{ definition_help("help-source-answered", "Answered", "The registry answered and returned one or more matching records.") }}
+        <span class="definition-term status-legend__term">
+          {{ source_chip("Registry", "answered") }}
+          {{ definition_help("help-source-answered", "Answered", "The registry answered and returned one or more matching records.") }}
+        </span>
       </li>
       <li class="status-legend__item">
-        {{ source_chip("Registry", "empty") }}
-        {{ definition_help("help-source-empty", "Answered, nothing found", "The registry answered successfully but holds no matching record.") }}
+        <span class="definition-term status-legend__term">
+          {{ source_chip("Registry", "empty") }}
+          {{ definition_help("help-source-empty", "Answered, nothing found", "The registry answered successfully but holds no matching record.") }}
+        </span>
       </li>
       <li class="status-legend__item">
-        {{ source_chip("Registry", "pruned") }}
-        {{ definition_help("help-source-pruned", "Pruned", "Setu determined that this registry was not needed, so it was not asked.") }}
+        <span class="definition-term status-legend__term">
+          {{ source_chip("Registry", "pruned") }}
+          {{ definition_help("help-source-pruned", "Pruned", "Setu determined that this registry was not needed, so it was not asked.") }}
+        </span>
       </li>
       <li class="status-legend__item">
-        {{ source_chip("Registry", "no-response") }}
-        {{ definition_help("help-source-no-response", "No response", "The registry was asked but did not answer. Its absence is not treated as an empty result.") }}
+        <span class="definition-term status-legend__term">
+          {{ source_chip("Registry", "no-response") }}
+          {{ definition_help("help-source-no-response", "No response", "The registry was asked but did not answer. Its absence is not treated as an empty result.") }}
+        </span>
       </li>
     </ul>
   </section>

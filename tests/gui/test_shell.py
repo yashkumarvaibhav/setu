@@ -263,6 +263,13 @@ def test_status_legend_uses_one_integrated_hairline_surface() -> None:
     item_at = css.index(".status-legend__item {")
     item_rule = css[item_at : css.index("}", item_at)]
     assert "background: var(--raised)" in item_rule
+    assert "justify-content: flex-start" in item_rule
+
+    key_at = css.index(".status-legend .status-legend__term > .chip--status")
+    key_rule = css[key_at : css.index("}", key_at)]
+    assert "background: transparent" in key_rule
+    assert "border: 0" in key_rule
+    assert "padding: 0" in key_rule
 
 
 def test_status_chips_pair_colour_with_an_icon_and_a_label(client: TestClient) -> None:
@@ -288,6 +295,7 @@ def test_status_examples_are_integrated_labels_with_definition_help(
     verdicts = html[html.find('id="verdicts-heading"') : html.find('id="sources-heading"')]
     assert 'class="status-legend"' in verdicts
     assert verdicts.count('class="status-legend__item"') == 6
+    assert verdicts.count('class="definition-term status-legend__term"') == 6
     assert verdicts.count('data-definition-help') == 6
     assert 'aria-label="What does Insured mean?"' in verdicts
     assert "active policy covers the vehicle" in verdicts
@@ -297,6 +305,7 @@ def test_status_examples_are_integrated_labels_with_definition_help(
     sources = html[html.find('id="sources-heading"') : html.find("</main>")]
     assert 'class="status-legend status-legend--sources"' in sources
     assert sources.count('class="status-legend__item"') == 4
+    assert sources.count('class="definition-term status-legend__term"') == 4
     assert 'aria-label="What does No response mean?"' in sources
     assert "was asked but did not answer" in sources
 
@@ -312,10 +321,13 @@ def test_definition_help_uses_one_keyboard_and_touch_pattern(client: TestClient)
     assert ".definition-help:hover" in css
     assert ".definition-help:focus-within" in css
     assert ".definition-help__trigger" in css
+    assert ".definition-term:hover" in css
+    assert ".definition-help:not(.is-dismissed)" in css
     assert "min-height: var(--target-min)" in css
 
     js = (STATIC / "navigation.js").read_text(encoding="utf-8")
     assert 'closest(".definition-help__trigger")' in js
+    assert 'closest(".definition-term")' in js
     assert 'event.key !== "Escape"' in js
     assert 'setAttribute("aria-expanded"' in js
 

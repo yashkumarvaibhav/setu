@@ -36,6 +36,10 @@
 
   function placePopup(event) {
     var popup = event.target.closest && event.target.closest(".prov, .definition-help");
+    if (!popup && event.target.closest) {
+      var term = event.target.closest(".definition-term");
+      popup = term && term.querySelector(".definition-help");
+    }
     if (!popup || window.matchMedia("(max-width: 768px)").matches) return;
     popup.classList.remove("is-above", "is-left");
     window.requestAnimationFrame(function () {
@@ -79,8 +83,9 @@
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
     document.querySelectorAll(".definition-help").forEach(function (help) {
+      var wasOpen = help.classList.contains("is-open") || help.matches(":hover");
       help.classList.remove("is-open");
-      help.classList.add("is-dismissed");
+      help.classList.toggle("is-dismissed", wasOpen);
       var trigger = help.querySelector(".definition-help__trigger");
       if (trigger) trigger.setAttribute("aria-expanded", "false");
     });

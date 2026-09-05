@@ -272,6 +272,11 @@ main:focus-visible {
   gap: var(--space-1);
 }
 
+.definition-term {
+  width: fit-content;
+  max-width: 100%;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -487,13 +492,30 @@ main:focus-visible {
 .status-legend__item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--raised);
+}
+
+.status-legend__term {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+  min-width: 0;
+}
+
+.status-legend .status-legend__term > .chip--status,
+.status-legend .status-legend__term > .source-chip {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.82rem;
 }
 
 .status-legend__item:nth-child(3n),
@@ -570,10 +592,16 @@ main:focus-visible {
   color: var(--ink);
 }
 
-.definition-help:hover:not(.is-dismissed) .definition-help__card,
-.definition-help:focus-within:not(.is-dismissed) .definition-help__card,
 .definition-help.is-open .definition-help__card {
   display: block;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .definition-help:hover:not(.is-dismissed) .definition-help__card,
+  .definition-help:focus-within:not(.is-dismissed) .definition-help__card,
+  .definition-term:hover .definition-help:not(.is-dismissed) .definition-help__card {
+    display: block;
+  }
 }
 
 .definition-help.is-above .definition-help__card {
