@@ -916,6 +916,7 @@ main:focus-visible {
   border-radius: 0;
   background: transparent;
   font-size: 0.82rem;
+  gap: var(--chip-gap);
 }
 
 /* In the legend a chip is an inert label, so it also loses the source chip's
