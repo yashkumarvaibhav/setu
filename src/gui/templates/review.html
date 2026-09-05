@@ -217,15 +217,22 @@
         <div class="review-h13" role="region" aria-label="Blocked look-alike fields">
           <h3>Blocked look-alike fields</h3>
           <p class="hint">These fields have similar names but different meanings, so Setu keeps them separate.</p>
-          <ul>
+          <div class="rcards" data-role="look-alikes">
             {% for pair in h13_source_pairs %}
-            <li>
-              <span class="tnum">{{ pair.pairing }}</span>
-              {{ status_chip("offline", "blocked look-alike") }}
-              <p class="hint">{{ pair.reason }}</p>
-            </li>
+            <article class="rcard">
+              <header class="rcard__head">
+                <div class="rcard__identity">
+                  <p class="rcard__label">Field pair</p>
+                  <p class="rcard__name tnum">{{ pair.pairing }}</p>
+                </div>
+              </header>
+              <div class="rcard__body">
+                <div class="rcard__chips">{{ status_chip("offline", "blocked look-alike") }}</div>
+                <p class="hint">{{ pair.reason }}</p>
+              </div>
+            </article>
             {% endfor %}
-          </ul>
+          </div>
         </div>
         {% endif %}
       {% endif %}

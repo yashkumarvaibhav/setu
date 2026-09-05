@@ -145,42 +145,48 @@
       {% if not open_items %}
         {{ empty_state("No open cases", "Filed and dismissed items are listed below. An empty open queue is good news.") }}
       {% else %}
-      <div class="tbl-wrap">
-        <table class="tbl dash-queue">
-          <thead>
-            <tr>
-              <th scope="col">Plate</th>
-              <th scope="col">Verdict</th>
-              <th scope="col">State</th>
-              <th scope="col">Why it was not auto-filed</th>
-              <th scope="col">Evidence</th>
-              <th scope="col">Window</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in open_items %}
-            <tr id="{{ item.id }}">
-              <td data-label="Plate">
+      <div class="rcards" data-role="open-queue">
+        {% for item in open_items %}
+        <article class="rcard" id="{{ item.id }}" aria-labelledby="{{ item.id }}-plate">
+          <header class="rcard__head">
+            <div class="rcard__identity">
+              <p class="rcard__label">Plate</p>
+              <p class="rcard__name" id="{{ item.id }}-plate">
                 <a class="dash-plate tnum" href="/vehicle/{{ item.vrn }}">{{ item.vrn }}</a>
-              </td>
-              <td data-label="Verdict">{{ status_chip(item.verdict_status, item.verdict_label) }}</td>
-              <td data-label="State">{{ status_chip(item.status_chip, item.status_label) }}</td>
-              <td data-label="Why">{{ item.reason }}</td>
-              <td data-label="Evidence">
+              </p>
+              <p class="hint">Sighting window <span class="tnum">{{ item.sighting_window }}</span></p>
+            </div>
+          </header>
+
+          <div class="rcard__body">
+            <div class="rcard__chips">
+              {{ status_chip(item.verdict_status, item.verdict_label) }}
+              {{ status_chip(item.status_chip, item.status_label) }}
+            </div>
+
+            <dl class="rcard__fact">
+              <dt>Why it was not auto-filed</dt>
+              <dd>{{ item.reason }}</dd>
+            </dl>
+
+            <dl class="rcard__fact">
+              <dt>Evidence</dt>
+              <dd>
                 {% if item.envelope_present %}
-                  {% for source_id in item.failed_sources %}
-                    {{ source_chip(source_id, "no-response") }}
-                  {% endfor %}
-                  {% for source_id in item.empty_sources %}
-                    {{ source_chip(source_id, "empty") }}
-                  {% endfor %}
-                  {% for source_id in item.blocked_sources %}
-                    {{ source_chip(source_id, "blocked") }}
-                  {% endfor %}
-                  {% if not item.failed_sources and not item.empty_sources and not item.blocked_sources %}
-                    <span class="hint">Envelope retained</span>
-                  {% endif %}
+                  <div class="rcard__chips">
+                    {% for source_id in item.failed_sources %}
+                      {{ source_chip(source_id, "no-response") }}
+                    {% endfor %}
+                    {% for source_id in item.empty_sources %}
+                      {{ source_chip(source_id, "empty") }}
+                    {% endfor %}
+                    {% for source_id in item.blocked_sources %}
+                      {{ source_chip(source_id, "blocked") }}
+                    {% endfor %}
+                    {% if not item.failed_sources and not item.empty_sources and not item.blocked_sources %}
+                      <span class="hint">Envelope retained</span>
+                    {% endif %}
+                  </div>
                   <details class="evidence-detail" data-evidence-url="{{ item.evidence_href }}">
                     <summary>Inspect full evidence</summary>
                     <dl class="evidence-summary">
@@ -196,56 +202,57 @@
                 {% else %}
                   <span class="hint">No evidence record is available. This is not an empty answer.</span>
                 {% endif %}
-              </td>
-              <td data-label="Window"><span class="tnum">{{ item.sighting_window }}</span></td>
-              <td data-label="Actions">
-                {% if item.open %}
-                <div class="review-actions">
-                  <form method="post" action="/dashboard/file" data-confirm="File this case with MoRTH? Review the evidence first.">
-                    {{ queue_fields(item) }}
-                    <button class="btn" type="submit">File case</button>
-                  </form>
-                  <form method="post" action="/dashboard/dismiss" data-confirm="Dismiss this review item without filing a case?">
-                    {{ queue_fields(item) }}
-                    <button class="btn btn--ghost" type="submit">Dismiss item</button>
-                  </form>
-                </div>
-                {% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+              </dd>
+            </dl>
+          </div>
+
+          {% if item.open %}
+          <footer class="rcard__foot">
+            <form method="post" action="/dashboard/file" data-confirm="File this case with MoRTH? Review the evidence first.">
+              {{ queue_fields(item) }}
+              <button class="btn" type="submit">File case</button>
+            </form>
+            <form method="post" action="/dashboard/dismiss" data-confirm="Dismiss this review item without filing a case?">
+              {{ queue_fields(item) }}
+              <button class="btn btn--ghost" type="submit">Dismiss item</button>
+            </form>
+          </footer>
+          {% endif %}
+        </article>
+        {% endfor %}
       </div>
       {% endif %}
 
       {% if resolved_items %}
       <h3>Resolved</h3>
-      <div class="tbl-wrap">
-        <table class="tbl dash-queue">
-          <thead>
-            <tr>
-              <th scope="col">Plate</th>
-              <th scope="col">State</th>
-              <th scope="col">Case</th>
-              <th scope="col">Actor</th>
-              <th scope="col">Why it waited</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for item in resolved_items %}
-            <tr id="{{ item.id }}">
-              <td data-label="Plate">
+      <div class="rcards" data-role="resolved-queue">
+        {% for item in resolved_items %}
+        <article class="rcard" id="{{ item.id }}" aria-labelledby="{{ item.id }}-plate">
+          <header class="rcard__head">
+            <div class="rcard__identity">
+              <p class="rcard__label">Plate</p>
+              <p class="rcard__name" id="{{ item.id }}-plate">
                 <a class="dash-plate tnum" href="/vehicle/{{ item.vrn }}">{{ item.vrn }}</a>
-              </td>
-              <td data-label="State">{{ status_chip(item.status_chip, item.status_label) }}</td>
-              <td data-label="Case"><span class="tnum">{{ item.case_ref or "—" }}</span></td>
-              <td data-label="Actor">{{ item.actor }}{% if item.decided_at %} · <span class="tnum">{{ item.decided_at }}</span>{% endif %}</td>
-              <td data-label="Why">{{ item.reason }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+              </p>
+              <p class="hint">{{ item.actor }}{% if item.decided_at %} · <span class="tnum">{{ item.decided_at }}</span>{% endif %}</p>
+            </div>
+          </header>
+
+          <div class="rcard__body">
+            <div class="rcard__chips">
+              {{ status_chip(item.status_chip, item.status_label) }}
+            </div>
+            <dl class="rcard__fact">
+              <dt>Case</dt>
+              <dd class="tnum">{{ item.case_ref or "—" }}</dd>
+            </dl>
+            <dl class="rcard__fact">
+              <dt>Why it waited</dt>
+              <dd>{{ item.reason }}</dd>
+            </dl>
+          </div>
+        </article>
+        {% endfor %}
       </div>
       {% endif %}
 

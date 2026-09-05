@@ -409,13 +409,23 @@ def test_unavailable_named_query_retry_preserves_the_query() -> None:
     assert 'href="/trace?query=Q3"' in html
 
 
-def test_trace_mobile_cells_have_visible_header_labels() -> None:
+def test_narrow_table_cells_have_visible_header_labels() -> None:
+    """Every cell carries the label its stacked rendering prints.
+
+    The stacking rules used to be repeated per view and keyed to the viewport.
+    They are now one container query on `.tbl-wrap`, because the width that
+    decides whether a table fits is the width the table actually has — the 360's
+    evidence tables sit in half-width panels and were still scrolling sideways
+    on a 1440px desktop.
+    """
     template = (TEMPLATES / "trace.html").read_text(encoding="utf-8")
     table_cells = [line for line in template.splitlines() if "<td" in line]
     assert table_cells
     assert all("data-label=" in line for line in table_cells)
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
-    assert ".view-trace .tbl td::before" in css
+    assert "container-type: inline-size" in css
+    assert "@container (max-width: 52rem)" in css
+    assert ".tbl td::before" in css
 
 
 def test_technical_trace_steps_offer_plain_language_definitions() -> None:

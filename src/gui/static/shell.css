@@ -402,6 +402,7 @@ main:focus-visible {
   font-size: var(--chip-size);
   font-weight: 700;
   line-height: 1.25;
+  max-width: 100%;
   white-space: nowrap;
   vertical-align: middle;
 }
@@ -477,6 +478,18 @@ main:focus-visible {
 .source-chip[data-source-state="pruned"] { --chip-tone: var(--info); }
 .source-chip[data-source-state="blocked"] { --chip-tone: var(--warning); }
 .source-chip[data-source-state="no-response"] { --chip-tone: var(--danger); }
+
+/* Where the column is narrow — a card, or a stacked table cell — a chip wraps
+   rather than running past the edge of what holds it. nowrap keeps chips tidy in
+   a wide table; it cannot also be allowed to overflow a phone. */
+.rcard__chips .chip,
+.rcard__chips .source-chip {
+  white-space: normal;
+}
+
+.rcard__chips .source-chip {
+  flex-wrap: wrap;
+}
 
 .source-chip__latency,
 .tnum,
@@ -575,6 +588,10 @@ main:focus-visible {
   font-size: 0.92rem;
   font-weight: 700;
   overflow-wrap: break-word;
+}
+
+.rcard__identity .dash-plate {
+  margin-block: calc((var(--target-min) - 1.4em) / -2);
 }
 
 .rcard__name--sub {
@@ -746,6 +763,91 @@ main:focus-visible {
 
 .tbl tr:last-child td { border-bottom: 0; }
 .tbl tr:hover td { background: var(--hover); }
+
+/* Below this the columns cannot hold their content, so every table renders as a
+   stack of records inside the same bordered container: one hairline-separated
+   block per row, each cell a label/value pair taken from data-label.
+
+   The query is on the CONTAINER, not the viewport, because the width that
+   matters is the one the table actually has. The 360's evidence tables sit in
+   half-width panels: at a 1440px viewport they have about 590px, and a viewport
+   media query left them scrolling sideways on a desktop that looked wide enough.
+
+   The value column is a real grid column rather than `justify-content:
+   space-between`, so a cell holding several chips wraps instead of running off
+   the edge — which is what the dashboard queue did on a phone.
+
+   52rem is the natural width of the widest table we ship (the trace's six-column
+   registry-response step). One honest threshold sized for that beats a per-table
+   number: a narrower table stacking a little early costs nothing, while a table
+   that stacks too late scrolls sideways, which is the defect. */
+
+.tbl-wrap {
+  container-type: inline-size;
+}
+
+@container (max-width: 52rem) {
+  .tbl,
+  .tbl tbody,
+  .tbl tr,
+  .tbl td {
+    display: block;
+    min-width: 0;
+  }
+
+  .tbl thead {
+    display: none;
+  }
+
+  .tbl tr {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tbl tr:last-child {
+    border-bottom: 0;
+  }
+
+  .tbl tr:hover td {
+    background: transparent;
+  }
+
+  .tbl td {
+    display: grid;
+    grid-template-columns: minmax(6rem, 34%) 1fr;
+    /* start, or a chip stretches to the full width of the value column and
+       stops reading as a chip. */
+    justify-items: start;
+    gap: var(--space-2) var(--space-3);
+    align-items: baseline;
+    padding: var(--space-1) 0;
+    border-bottom: 0;
+    overflow-wrap: break-word;
+  }
+
+  .tbl td::before {
+    content: attr(data-label);
+    color: var(--faint);
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  /* A cell with no label is a continuation of the one above it, not a pair. */
+  .tbl td:not([data-label]) {
+    grid-template-columns: 1fr;
+  }
+
+  .tbl .chip,
+  .tbl .source-chip {
+    white-space: normal;
+  }
+
+  .tbl .source-chip {
+    flex-wrap: wrap;
+  }
+}
 
 .table-more {
   margin-top: var(--space-3);
@@ -1675,22 +1777,8 @@ main:focus-visible {
   margin: 0 0 var(--space-2);
 }
 
-.review-h13 ul {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-3);
-}
-
-.review-h13 li {
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--line);
-}
-
-.review-h13 li:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
+.review-h13 .rcards {
+  --rcards-min: 19rem;
 }
 
 .review-actions {
@@ -1748,28 +1836,6 @@ main:focus-visible {
   .review-f36__sources ul {
     grid-template-rows: none;
   }
-  .view-review .tbl thead {
-    display: none;
-  }
-  .view-review .tbl tr {
-    display: block;
-    border-bottom: 1px solid var(--line);
-  }
-  .view-review .tbl td {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
-    border-bottom: 0;
-  }
-  .view-review .tbl,
-  .view-review .tbl-wrap,
-  .review-actions,
-  .review-actions form,
-  .review-edit,
-  .review-edit__form {
-    min-width: 0;
-    max-width: 100%;
-  }
   .view-review .tnum,
   .view-review .hint {
     overflow-wrap: break-word;
@@ -1777,14 +1843,6 @@ main:focus-visible {
   .review-section,
   .review-f36 {
     scroll-margin-top: calc(var(--shell-topbar-height) + var(--space-3));
-  }
-  .view-review .tbl td::before {
-    content: attr(data-label);
-    color: var(--faint);
-    font-size: 0.66rem;
-    font-weight: 800;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
   }
 }
 
@@ -1799,40 +1857,6 @@ main:focus-visible {
   .field-row__label {
     padding-top: 0;
   }
-  .view-360 .tbl thead,
-  .view-trace .tbl thead,
-  .view-shell .tbl thead {
-    display: none;
-  }
-  .view-360 .tbl tr,
-  .view-trace .tbl tr,
-  .view-shell .tbl tr {
-    display: block;
-    border-bottom: 1px solid var(--line);
-  }
-  .view-360 .tbl td,
-  .view-trace .tbl td,
-  .view-shell .tbl td {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
-    border-bottom: 0;
-  }
-  .view-360 .tbl,
-  .view-trace .tbl,
-  .view-shell .tbl,
-  .view-dash .tbl {
-    min-width: 0;
-    table-layout: fixed;
-  }
-  .view-360 .tbl td,
-  .view-trace .tbl td,
-  .view-shell .tbl td,
-  .view-dash .tbl td {
-    min-width: 0;
-    overflow-wrap: break-word;
-    word-break: normal;
-  }
   .prov__tip {
     position: fixed;
     inset: auto var(--content-gutter-narrow) var(--content-gutter-narrow);
@@ -1841,16 +1865,6 @@ main:focus-visible {
     max-width: none;
     max-height: calc(100dvh - var(--shell-topbar-height) - var(--shell-mobile-nav-height) - var(--content-gutter-narrow) - var(--content-gutter-narrow));
     overflow: auto;
-  }
-  .view-360 .tbl td::before,
-  .view-trace .tbl td::before,
-  .view-shell .tbl td::before {
-    content: attr(data-label);
-    color: var(--faint);
-    font-size: 0.66rem;
-    font-weight: 800;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
   }
   .trace-meta {
     grid-template-columns: 1fr;
@@ -1908,6 +1922,10 @@ main:focus-visible {
   margin-bottom: var(--space-2);
 }
 
+.dash-section h3 {
+  margin-top: var(--space-6);
+}
+
 .dash-filters {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
@@ -1945,27 +1963,6 @@ main:focus-visible {
   }
   .dash-filters {
     grid-template-columns: 1fr;
-  }
-  .view-dash .tbl thead {
-    display: none;
-  }
-  .view-dash .tbl tr {
-    display: block;
-    border-bottom: 1px solid var(--line);
-  }
-  .view-dash .tbl td {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
-    border-bottom: 0;
-  }
-  .view-dash .tbl td::before {
-    content: attr(data-label);
-    color: var(--faint);
-    font-size: 0.66rem;
-    font-weight: 800;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
   }
 }
 
