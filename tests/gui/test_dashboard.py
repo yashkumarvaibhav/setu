@@ -161,6 +161,8 @@ def test_dashboard_is_compact_and_in_the_primary_nav() -> None:
     assert 'aria-current="page"' in html
     home = _client(matview=lambda: _matview(), stp_queue=lambda: _queue([])).get("/").text
     assert 'href="/dashboard"' in home
+    assert 'href="#counts"' in html
+    assert 'href="#queue"' in html
 
 
 def test_counts_match_the_hot_view_rows() -> None:

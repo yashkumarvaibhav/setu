@@ -92,12 +92,16 @@ against the 60-pair gold set, plus the `SETU-0023` normalization delta
 `0.000 → 0.992`, above the queue. Three sections: proposed / needs review /
 rejected. The rejected `H13` false friends with reasons are as much of the
 demonstration as the acceptances. Re-run: `uv run python -m src.match.report`.
+Large matcher bands are paginated 25 rows at a time. A correspondence deep link
+opens the page that contains its row and moves keyboard focus there.
 
 **S5 Enforcement dashboard (`§19.5`).** Counts from `uninsured_sighting_daily`
 (no plates — opening a 360 from a count row is impossible because there is no
 plate there). Staleness marker above the fold, with the high-water mark. STP
 queue: queued / filed / dismissed / blocked kept distinct. Empty open queue is
-good news, not a failure. The page is dense; filter before printing.
+good news, not a failure. Count rows are paginated 50 at a time without changing
+the totals. Queue rows show evidence summaries immediately; the exact full `§15`
+envelope loads on demand before File or Dismiss.
 
 ## States that are easy to miss
 

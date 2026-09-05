@@ -1375,6 +1375,7 @@ main:focus-visible {
 .dash-section {
   padding-block: var(--space-6);
   border-top: 1px solid var(--line);
+  scroll-margin-top: calc(var(--shell-topbar-height) + var(--space-3));
 }
 
 .dash-section h2,
@@ -1413,6 +1414,9 @@ main:focus-visible {
 @media (max-width: 768px) {
   .dash-staleness {
     top: var(--shell-mobile-nav-height);
+  }
+  .dash-section {
+    scroll-margin-top: calc(var(--shell-mobile-nav-height) + var(--space-3));
   }
   .dash-filters {
     grid-template-columns: 1fr;
