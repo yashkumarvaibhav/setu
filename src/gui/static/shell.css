@@ -1763,22 +1763,16 @@ main:focus-visible {
   scroll-margin-top: calc(var(--shell-topbar-height) + var(--space-3));
 }
 
+/* Its records carry their own borders now, so the region does not draw a second
+   box around them — a card inside a card reads as a mistake. */
 .review-h13 {
-  margin: var(--space-4) 0;
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--raised);
+  margin: var(--space-4) 0 var(--space-6);
 }
 
 .review-h13 h3 {
   font-size: 1rem;
   font-weight: 500;
   margin: 0 0 var(--space-2);
-}
-
-.review-h13 .rcards {
-  --rcards-min: 19rem;
 }
 
 .review-actions {
