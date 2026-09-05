@@ -45,7 +45,7 @@ from mediator.evaluate import evaluate_query  # noqa: E402
 from mediator.execute import dispatch_query  # noqa: E402
 from mediator.normalize import canon_vrn  # noqa: E402
 from mediator.query import DEFAULT_ASOF, SIGHTING_WINDOW_START  # noqa: E402
-from mediator.reformulate import q1_for_vrn  # noqa: E402
+from mediator.reformulate import NeedsIdentityResolution, q1_for_vrn  # noqa: E402
 
 COLUMNS: Final[tuple[str, ...]] = ("day", "camera_id", "verdict", "vehicle_count")
 FORBIDDEN_COLUMNS: Final[tuple[str, ...]] = (
@@ -350,13 +350,16 @@ class MatView:
         return rows, hwm, hwm_at
 
     def _verdict_of(self, vrn: str) -> str:
-        evaluation = evaluate_query(
-            q1_for_vrn(vrn),
-            self.catalog,
-            self.descriptors,
-            transport=self.transport,
-            mapping_version=self._mapping(),
-        )
+        try:
+            evaluation = evaluate_query(
+                q1_for_vrn(vrn),
+                self.catalog,
+                self.descriptors,
+                transport=self.transport,
+                mapping_version=self._mapping(),
+            )
+        except NeedsIdentityResolution:
+            return VehicleVerdict.INSUFFICIENT_EVIDENCE.value
         if evaluation.verdict is None:
             return VehicleVerdict.INSUFFICIENT_EVIDENCE.value
         return evaluation.verdict.verdict.value

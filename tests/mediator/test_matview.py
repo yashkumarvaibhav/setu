@@ -428,6 +428,21 @@ class TestRebuild:
         assert state.rows == ()
         assert state.high_water_mark == 0
 
+    def test_ocr_damaged_plate_is_insufficient_not_a_crash(
+        self, corpus: Corpus, tmp_path: Path
+    ) -> None:
+        view, fleet = _view(tmp_path, corpus, (FIXTURE_NEVER_INSURED,))
+        day = _unused_day(corpus, FIXTURE_NEVER_INSURED)
+        _add_read(fleet, corpus, FIXTURE_NEVER_INSURED, day=day)
+        reads = list(fleet.rows[("anpr", "plate_reads")])
+        damaged = dict(reads[-1])
+        damaged["plate_text"] = "ZZ 0A AA O008"
+        fleet.rows[("anpr", "plate_reads")] = (*reads[:-1], damaged)
+        state = view.rebuild()
+        verdicts = {row.verdict for row in state.rows}
+        assert VehicleVerdict.UNINSURED.value in verdicts
+        assert VehicleVerdict.INSUFFICIENT_EVIDENCE.value in verdicts
+
 
 class TestIncrementalEquality:
     def test_append_then_incremental_matches_rebuild(
