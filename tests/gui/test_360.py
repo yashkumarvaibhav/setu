@@ -533,6 +533,58 @@ def test_table_cells_keep_keyboard_provenance_and_mapping_rules() -> None:
     assert "Mapping rule" in sightings
 
 
+def test_long_sighting_history_is_disclosed_without_dropping_evidence() -> None:
+    q1 = _q1_clean()
+    q1["sightings"] = [
+        {
+            "seen_at": _env(
+                f"2026-08-{index + 1:02d}T10:00:00",
+                source_id="anpr",
+                source_relation="plate_reads",
+                source_attribute="captured_at",
+                mapping_rule_id="MR-002",
+            ),
+            "location": _env(
+                f"Synthetic Gate {index}",
+                source_id="anpr",
+                source_relation="cameras",
+                source_attribute="location_name",
+                mapping_rule_id="MR-003",
+            ),
+            "camera_id": _env(
+                f"CAM-{index:02d}",
+                source_id="anpr",
+                source_relation="plate_reads",
+                source_attribute="camera_id",
+                mapping_rule_id="MR-002",
+            ),
+            "body_type_seen": _env(
+                "LMV",
+                source_id="anpr",
+                source_relation="observed_vehicle",
+                source_attribute="body_type",
+                mapping_rule_id="MR-002",
+            ),
+        }
+        for index in range(9)
+    ]
+    html = _client(lambda c: _found(c, "INSURED", q1=q1)).get(
+        f"/vehicle/{FIXTURE_CLEAN_INSURED}"
+    ).text
+    sightings = _panel(html, "sightings")
+    summary_at = sightings.find("Show 4 more sightings")
+    assert summary_at != -1
+    initial = sightings[:summary_at]
+    disclosed = sightings[summary_at:]
+    assert "CAM-00" in initial
+    assert "CAM-04" in initial
+    assert "CAM-05" not in initial
+    assert "CAM-05" in disclosed
+    assert "CAM-08" in disclosed
+    assert sightings.count("Mapping rule") == 36
+    assert '<details class="table-more">' in sightings
+
+
 def test_stopped_theft_is_unavailable_on_adverse_not_empty() -> None:
     html = _client(
         lambda c: _found(

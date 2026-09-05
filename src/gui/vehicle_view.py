@@ -11,6 +11,8 @@ from typing import Any
 from gui.plate import MALFORMED_MESSAGE, ParsedPlate
 from gui.search_view import SOURCE_TITLE, VERDICT_CHIP, source_chips
 
+TABLE_PREVIEW_ROWS = 5
+
 IDENTITY_FIELDS: tuple[tuple[str, str], ...] = (
     ("make", "Make"),
     ("model", "Model"),
@@ -240,6 +242,18 @@ def _panel_shell(panel_id: str, state: str, canonical: str) -> dict[str, Any]:
     }
 
 
+def _table(
+    columns: list[str], rows: list[dict[str, Any]], *, more_label: str
+) -> dict[str, Any]:
+    return {
+        "columns": columns,
+        "rows": rows[:TABLE_PREVIEW_ROWS],
+        "remaining_rows": rows[TABLE_PREVIEW_ROWS:],
+        "remaining_count": max(0, len(rows) - TABLE_PREVIEW_ROWS),
+        "more_label": more_label,
+    }
+
+
 def _policy_alts(policies: list[object]) -> list[dict[str, str]]:
     extra: list[dict[str, str]] = []
     for item in policies:
@@ -319,10 +333,11 @@ def _insurance_panel(
                     ]
                 }
             )
-        panel["table"] = {
-            "columns": ["Policy", "Insurer", "Type", "From", "To", "Status"],
-            "rows": rows,
-        }
+        panel["table"] = _table(
+            ["Policy", "Insurer", "Type", "From", "To", "Status"],
+            rows,
+            more_label="policies",
+        )
     return panel
 
 
@@ -359,10 +374,11 @@ def _row_panel(
                 ]
             }
         )
-    panel["table"] = {
-        "columns": [label for _key, label in columns],
-        "rows": rows,
-    }
+    panel["table"] = _table(
+        [label for _key, label in columns],
+        rows,
+        more_label="sightings" if panel_id == "sightings" else "adverse records",
+    )
     return panel
 
 

@@ -428,6 +428,23 @@ main:focus-visible {
 .tbl tr:last-child td { border-bottom: 0; }
 .tbl tr:hover td { background: var(--hover); }
 
+.table-more {
+  margin-top: var(--space-3);
+}
+
+.table-more summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.table-more[open] .tbl-wrap {
+  margin-top: var(--space-2);
+}
+
 .section {
   padding-block: var(--space-8);
 }
@@ -1047,6 +1064,12 @@ main:focus-visible {
   background: var(--hover);
   color: var(--accent-hover);
   border-color: var(--line-strong);
+}
+
+.review-jump a[aria-current="page"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-hover);
 }
 
 .pagination {

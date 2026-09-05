@@ -1,6 +1,35 @@
 {% extends "base.html" %}
 {% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field, provenance_value %}
 
+{% macro evidence_table(table, rows, label) -%}
+<div class="tbl-wrap">
+  <table class="tbl" aria-label="{{ label }}">
+    <thead>
+      <tr>
+        {% for col in table.columns %}
+        <th scope="col">{{ col }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for cell in row.cells %}
+        <td class="tnum" data-label="{{ cell.label }}">
+          {% if cell.has_provenance %}
+            {{ provenance_value(cell) }}
+          {% else %}
+            {{ cell.display }}
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
+
 {% block main_attrs %} data-density="compact"{% endblock %}
 
 {% block content %}
@@ -78,32 +107,13 @@
           </div>
           {% endif %}
           {% if panel.table %}
-          <div class="tbl-wrap">
-            <table class="tbl">
-              <thead>
-                <tr>
-                  {% for col in panel.table.columns %}
-                  <th scope="col">{{ col }}</th>
-                  {% endfor %}
-                </tr>
-              </thead>
-              <tbody>
-                {% for row in panel.table.rows %}
-                <tr>
-                  {% for cell in row.cells %}
-                  <td class="tnum" data-label="{{ cell.label }}">
-                    {% if cell.has_provenance %}
-                      {{ provenance_value(cell) }}
-                    {% else %}
-                      {{ cell.display }}
-                    {% endif %}
-                  </td>
-                  {% endfor %}
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
+          {{ evidence_table(panel.table, panel.table.rows, panel.title) }}
+          {% if panel.table.remaining_rows %}
+          <details class="table-more">
+            <summary>Show {{ panel.table.remaining_count }} more {{ panel.table.more_label }}</summary>
+            {{ evidence_table(panel.table, panel.table.remaining_rows, panel.title ~ " continued") }}
+          </details>
+          {% endif %}
           {% endif %}
         {% endif %}
       </section>
