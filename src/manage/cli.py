@@ -108,7 +108,9 @@ def main(argv: list[str] | None = None) -> int:
     stubs = bool(args.stubs)
     if not stubs and args.command in {"start", "stop", "status"}:
         stubs = _flag(root).is_file()
-    manager = Manager(root, stubs=stubs, engines=True)
+    # Health stubs exercise only the seven process-management paths. They must
+    # never stop or restart the operator's database containers as a side effect.
+    manager = Manager(root, stubs=stubs, engines=not stubs)
     try:
         if args.command == "up":
             manager.up()

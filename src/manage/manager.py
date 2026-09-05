@@ -40,11 +40,12 @@ class Manager:
         *,
         stubs: bool = False,
         engines: bool = True,
+        registry: ServiceRegistry | None = None,
     ) -> None:
         self.app_root = app_root
         self.stubs = stubs
         self.engines_enabled = engines
-        self.registry: ServiceRegistry = default_registry(app_root)
+        self.registry: ServiceRegistry = registry or default_registry(app_root)
 
     def command_for(self, spec: ServiceSpec) -> list[str]:
         # --stubs wins over a configured command. The flag means "run the health
@@ -227,6 +228,11 @@ class Manager:
         )
 
     def _engine_lines(self) -> list[str]:
+        if not self.engines_enabled:
+            return [
+                "postgres     7106       -  not-managed   POSTGRESQL        -",
+                "mariadb      7107       -  not-managed   MARIADB           -",
+            ]
         try:
             statuses = engines_status(self.app_root)
         except EngineError as exc:

@@ -90,63 +90,64 @@ def test_compose_file_binds_loopback_and_named_setu_volumes() -> None:
 def test_engines_up_wait_stop_and_volume_survives() -> None:
     """`down` is stop, not teardown: a row written before stop is still there after up."""
     engines_up(APP_ROOT, timeout_s=120.0)
-    statuses = {item.name: item for item in engines_status(APP_ROOT)}
-    assert set(statuses) == set(ENGINE_SERVICES)
-    for name in ENGINE_SERVICES:
-        assert statuses[name].running
-        assert statuses[name].health == "healthy"
-        assert statuses[name].port == ENGINE_PORTS[name]
+    try:
+        statuses = {item.name: item for item in engines_status(APP_ROOT)}
+        assert set(statuses) == set(ENGINE_SERVICES)
+        for name in ENGINE_SERVICES:
+            assert statuses[name].running
+            assert statuses[name].health == "healthy"
+            assert statuses[name].port == ENGINE_PORTS[name]
 
-    marker_sql = (
-        "CREATE TABLE IF NOT EXISTS setu_manager_probe (k text primary key, v text);"
-        "INSERT INTO setu_manager_probe VALUES ('survived', 'yes') "
-        "ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v;"
-    )
-    _run(
-        compose_argv(
-            APP_ROOT,
-            "exec",
-            "-T",
-            "postgres",
-            "psql",
-            "-U",
-            "setu",
-            "-d",
-            "setu",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-c",
-            marker_sql,
-        ),
-        timeout_s=30.0,
-    )
+        marker_sql = (
+            "CREATE TABLE IF NOT EXISTS setu_manager_probe (k text primary key, v text);"
+            "INSERT INTO setu_manager_probe VALUES ('survived', 'yes') "
+            "ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v;"
+        )
+        _run(
+            compose_argv(
+                APP_ROOT,
+                "exec",
+                "-T",
+                "postgres",
+                "psql",
+                "-U",
+                "setu",
+                "-d",
+                "setu",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-c",
+                marker_sql,
+            ),
+            timeout_s=30.0,
+        )
 
-    engines_stop(APP_ROOT)
-    stopped = {item.name: item for item in engines_status(APP_ROOT)}
-    assert all(not item.running for item in stopped.values())
+        engines_stop(APP_ROOT)
+        stopped = {item.name: item for item in engines_status(APP_ROOT)}
+        assert all(not item.running for item in stopped.values())
 
-    engines_up(APP_ROOT, timeout_s=120.0)
-    probe = _run(
-        compose_argv(
-            APP_ROOT,
-            "exec",
-            "-T",
-            "postgres",
-            "psql",
-            "-U",
-            "setu",
-            "-d",
-            "setu",
-            "-tA",
-            "-c",
-            "SELECT v FROM setu_manager_probe WHERE k = 'survived';",
-        ),
-        timeout_s=30.0,
-    )
-    assert probe.stdout.strip() == "yes"
-
-    # Leave engines stopped; a later `up` brings them back. Volumes stay.
-    engines_stop(APP_ROOT)
+        engines_up(APP_ROOT, timeout_s=120.0)
+        probe = _run(
+            compose_argv(
+                APP_ROOT,
+                "exec",
+                "-T",
+                "postgres",
+                "psql",
+                "-U",
+                "setu",
+                "-d",
+                "setu",
+                "-tA",
+                "-c",
+                "SELECT v FROM setu_manager_probe WHERE k = 'survived';",
+            ),
+            timeout_s=30.0,
+        )
+        assert probe.stdout.strip() == "yes"
+    finally:
+        # A verification run must not leave the operator's engine containers down.
+        engines_up(APP_ROOT, timeout_s=120.0)
 
 
 def test_missing_compose_file_is_an_engine_error(tmp_path: Path) -> None:

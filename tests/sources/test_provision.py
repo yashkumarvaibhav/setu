@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from manage.manager import Manager
 from sources.insurance import store as insurance_store
 from sources.morth import store as morth_store
 from sources.provision import (
@@ -28,6 +29,14 @@ SRC = APP_ROOT / "src"
 SOURCE_IDS = frozenset({"anpr", "insurance", "rto", "theft", "morth"})
 CANARY = "unrelated_canary"
 CANARY_VOLUME = "provision_canary_unrelated"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def restore_canonical_fixtures() -> object:
+    """Destructive provisioning checks must return the live demo to its seed state."""
+    yield
+    provision(APP_ROOT)
+    Manager(APP_ROOT, engines=False).seed()
 
 
 def _git(argv: list[str]) -> subprocess.CompletedProcess[str]:

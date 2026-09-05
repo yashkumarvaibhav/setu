@@ -13,6 +13,7 @@ import pytest
 
 from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.vocabulary import StorageEngine
+from manage.config import ServiceRegistry, load_registry
 from manage.errors import ForeignPortError
 from manage.manager import Manager, ports_held_by_us
 from manage.ports import holder_on
@@ -20,12 +21,44 @@ from manage.probe import fetch_health
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 SETU = APP_ROOT / "bin" / "setu"
-SERVICE_PORTS = (7100, 7101, 7102, 7103, 7104, 7105, 7200)
+
+
+def _free_ports(count: int) -> tuple[int, ...]:
+    sockets: list[socket.socket] = []
+    try:
+        for _ in range(count):
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.bind(("127.0.0.1", 0))
+            sockets.append(sock)
+        return tuple(int(sock.getsockname()[1]) for sock in sockets)
+    finally:
+        for sock in sockets:
+            sock.close()
+
+
+def _isolated_registry() -> ServiceRegistry:
+    source = load_registry(APP_ROOT / "config" / "services.toml")
+    ports = iter(_free_ports(len(source.services)))
+    return ServiceRegistry(
+        bind=source.bind,
+        compose_project=source.compose_project,
+        compose_file=source.compose_file,
+        services=tuple(
+            service.model_copy(update={"port": next(ports)})
+            for service in source.services
+        ),
+    )
 
 
 @pytest.fixture
-def fleet() -> Iterator[Manager]:
-    manager = Manager(APP_ROOT, stubs=True, engines=False)
+def fleet(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Manager]:
+    monkeypatch.setenv("PYTHONPATH", str(APP_ROOT / "src"))
+    manager = Manager(
+        tmp_path,
+        stubs=True,
+        engines=False,
+        registry=_isolated_registry(),
+    )
     manager.down()
     yield manager
     manager.down()
@@ -73,7 +106,7 @@ def test_stop_one_leaves_the_others_running(fleet: Manager) -> None:
     after = {item.spec.name: item for item in fleet.runtime()}
     assert after["insurance"].health == "down"
     assert after["insurance"].pid is None
-    assert holder_on(7102) is None
+    assert holder_on(after["insurance"].spec.port) is None
     for name in ("mediator", "anpr", "rto", "theft", "morth", "gui"):
         assert after[name].health == "HEALTHY"
         assert after[name].pid == before[name]
@@ -110,17 +143,18 @@ def test_down_is_not_answered_empty(fleet: Manager) -> None:
 def test_refuses_a_foreign_port_holder_and_names_it(fleet: Manager) -> None:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    sock.bind(("127.0.0.1", 7102))
+    insurance_port = fleet.registry.get("insurance").port
+    sock.bind(("127.0.0.1", insurance_port))
     sock.listen(1)
     try:
         with pytest.raises(ForeignPortError) as caught:
             fleet.start("insurance")
         err = caught.value
-        assert err.port == 7102
+        assert err.port == insurance_port
         assert err.pid == os.getpid()
         message = str(err)
         assert str(os.getpid()) in message
-        assert "7102" in message
+        assert str(insurance_port) in message
     finally:
         sock.close()
 
@@ -156,10 +190,22 @@ def test_seed_emits_five_isolated_datasets() -> None:
     assert "five isolated stores" in result.stdout
 
 
-def test_bin_setu_stubs_up_stop_start_down() -> None:
-    """The owner-check path, machine-checked: seven stubs plus two engine containers."""
+def test_bin_setu_stubs_up_stop_start_down(tmp_path: Path) -> None:
+    """The owner-check path uses isolated ports and never manages real engines."""
+    registry = _isolated_registry()
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    source = (APP_ROOT / "config" / "services.toml").read_text(encoding="utf-8")
+    for original, isolated in zip(
+        load_registry(APP_ROOT / "config" / "services.toml").services,
+        registry.services,
+        strict=True,
+    ):
+        source = source.replace(f"port = {original.port}", f"port = {isolated.port}")
+    (config_dir / "services.toml").write_text(source, encoding="utf-8")
+    service_ports = tuple(service.port for service in registry.services)
     up = subprocess.run(
-        [str(SETU), "--stubs", "up"],
+        [str(SETU), "--root", str(tmp_path), "--stubs", "up"],
         cwd=APP_ROOT,
         check=False,
         capture_output=True,
@@ -168,7 +214,7 @@ def test_bin_setu_stubs_up_stop_start_down() -> None:
     try:
         assert up.returncode == 0, up.stderr + up.stdout
         status = subprocess.run(
-            [str(SETU), "status"],
+            [str(SETU), "--root", str(tmp_path), "status"],
             cwd=APP_ROOT,
             check=True,
             capture_output=True,
@@ -204,7 +250,7 @@ def test_bin_setu_stubs_up_stop_start_down() -> None:
         assert all("HEALTHY" in line for line in healthy_services)
 
         stopped = subprocess.run(
-            [str(SETU), "stop", "insurance"],
+            [str(SETU), "--root", str(tmp_path), "stop", "insurance"],
             cwd=APP_ROOT,
             check=True,
             capture_output=True,
@@ -219,7 +265,7 @@ def test_bin_setu_stubs_up_stop_start_down() -> None:
         )
 
         started = subprocess.run(
-            [str(SETU), "start", "insurance"],
+            [str(SETU), "--root", str(tmp_path), "start", "insurance"],
             cwd=APP_ROOT,
             check=True,
             capture_output=True,
@@ -230,13 +276,13 @@ def test_bin_setu_stubs_up_stop_start_down() -> None:
         )
     finally:
         subprocess.run(
-            [str(SETU), "down"],
+            [str(SETU), "--root", str(tmp_path), "down"],
             cwd=APP_ROOT,
             check=False,
             capture_output=True,
             text=True,
         )
-    for port in SERVICE_PORTS:
+    for port in service_ports:
         assert holder_on(port) is None
 
 
