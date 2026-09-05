@@ -357,6 +357,20 @@ def test_stages_and_correspondence_link_are_present() -> None:
     assert "SETU-" not in visible
 
 
+def test_registry_selection_steps_replace_internal_operation_names() -> None:
+    html = _client(lambda _q, _v: _q1_doc()).get(
+        f"/trace/{FIXTURE_CLEAN_INSURED}"
+    ).text.split("<template", 1)[0]
+    assert "registry relation" in html
+    assert "Vehicle is provided by rto.registration" in html
+    assert "formatted value" in html
+    assert "Format Vehicle.vrn for anpr.plate_reads.plate_text" in html
+    assert "spaced uppercase" in html
+    assert "HYPHENATED_UPPER" not in html
+    assert ">unfold<" not in html.lower()
+    assert ">invert<" not in html.lower()
+
+
 def test_degraded_trace_is_not_an_empty_page() -> None:
     html = _client(lambda _q, _v: _q1_doc(degraded=True)).get(
         f"/trace/{FIXTURE_CLEAN_INSURED}"

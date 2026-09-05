@@ -163,8 +163,8 @@ def context_from_document(
             "query_label": label,
             "degraded": bool(doc.get("degraded")),
             "query": query,
-            "unfolding": _public_value(_list(doc.get("unfolding"))),
-            "literals": _list(doc.get("literals")),
+            "unfolding": _registry_selection_steps(_list(doc.get("unfolding"))),
+            "literals": _literal_rows(_list(doc.get("literals"))),
             "subqueries": _list(doc.get("subqueries")),
             "plan_sources": _list(plan.get("sources")),
             "plan_calls": _list(plan.get("calls")),
@@ -255,6 +255,55 @@ def _public_value(raw: Any) -> Any:
     return raw
 
 
+def _registry_selection_steps(raw: list[Any]) -> list[dict[str, Any]]:
+    steps: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        held = _public_value(item)
+        kind = str(held.get("kind") or "")
+        detail = str(held.get("detail") or "")
+        if kind == "unfold":
+            held["kind"] = "registry relation"
+            held["detail"] = re.sub(
+                r"^unfold\s+(.+?)\s+→\s+(.+)$",
+                r"\1 is provided by \2",
+                detail,
+                flags=re.IGNORECASE,
+            )
+        elif kind == "invert":
+            held["kind"] = "formatted value"
+            held["detail"] = re.sub(
+                r"^invert\s+(.+?)\s+→\s+(.+)$",
+                r"Format \1 for \2",
+                detail,
+                flags=re.IGNORECASE,
+            )
+        steps.append(held)
+    return steps
+
+
+def _literal_rows(raw: list[Any]) -> list[dict[str, Any]]:
+    labels = {
+        "HYPHENATED_UPPER": "hyphenated uppercase",
+        "SPACED_UPPER": "spaced uppercase",
+        "COMPACT_UPPER": "compact uppercase",
+        "COMPACT_LOWER": "compact lowercase",
+    }
+    rows: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        held = dict(item)
+        internal = str(held.get("plate_format") or "")
+        held["plate_format_label"] = labels.get(
+            internal,
+            internal.replace("_", " ").lower(),
+        )
+        rows.append(held)
+    return rows
+
+
 def _public_text(value: str) -> str:
     text = re.sub(
         r"\s*\([^)]*(?:C?§\d|F\d|SETU-\d)[^)]*\)",
@@ -264,6 +313,13 @@ def _public_text(value: str) -> str:
     text = re.sub(r"(?:C?§\d+(?:\.\d+)?|\bF\d+\b|\bSETU-\d+\b)", "", text)
     text = re.sub(r"\bmediator\b", "Setu", text, flags=re.IGNORECASE)
     text = re.sub(r"\bGAV\b", "registry mapping", text)
+    for internal, label in (
+        ("HYPHENATED_UPPER", "hyphenated uppercase"),
+        ("SPACED_UPPER", "spaced uppercase"),
+        ("COMPACT_UPPER", "compact uppercase"),
+        ("COMPACT_LOWER", "compact lowercase"),
+    ):
+        text = text.replace(internal, label)
     return re.sub(r"\s{2,}", " ", text).strip(" ·—")
 
 
