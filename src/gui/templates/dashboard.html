@@ -208,13 +208,13 @@
               <td data-label="Actions">
                 {% if item.open %}
                 <div class="review-actions">
-                  <form method="post" action="/dashboard/file">
+                  <form method="post" action="/dashboard/file" data-confirm="File this case with MoRTH? Review the evidence first.">
                     {{ queue_fields(item) }}
-                    <button class="btn" type="submit">File</button>
+                    <button class="btn" type="submit">File case</button>
                   </form>
-                  <form method="post" action="/dashboard/dismiss">
+                  <form method="post" action="/dashboard/dismiss" data-confirm="Dismiss this review item without filing a case?">
                     {{ queue_fields(item) }}
-                    <button class="btn btn--ghost" type="submit">Dismiss</button>
+                    <button class="btn btn--ghost" type="submit">Dismiss item</button>
                   </form>
                 </div>
                 {% endif %}

@@ -325,6 +325,19 @@ def test_queue_exposes_the_complete_evidence_before_actions() -> None:
     assert evidence.json()["owner"]["owner_name"]["value"] == "SYNTHETIC OWNER"
 
 
+def test_queue_actions_name_their_outcome() -> None:
+    item = _item(FIXTURE_NEVER_INSURED)
+    html = _visible(
+        _client(matview=lambda: _matview(COUNTED_ROWS), stp_queue=lambda: _queue([item]))
+        .get("/dashboard")
+        .text
+    )
+    assert "File case" in html
+    assert "Dismiss item" in html
+    assert "File this case with MoRTH? Review the evidence first." in html
+    assert "Dismiss this review item without filing a case?" in html
+
+
 def test_dashboard_count_rows_are_paginated_without_changing_totals() -> None:
     rows = [
         _row("2026-07-01", f"CAM-{index:03d}", "UNINSURED", 1)

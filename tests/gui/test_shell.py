@@ -113,11 +113,19 @@ def test_skip_link_is_the_first_focusable_element(client: TestClient) -> None:
     assert "Skip to content" in body[first.start() : first.start() + 200]
 
 
-def test_mobile_navigation_uses_the_declared_single_row_height() -> None:
+def test_mobile_navigation_keeps_every_destination_visible_in_a_fixed_tab_bar() -> None:
     css = (STATIC / "shell.css").read_text(encoding="utf-8")
-    assert "height: var(--shell-mobile-nav-height)" in css
-    assert "flex-wrap: nowrap" in css
-    assert "overflow-x: auto" in css
+    mobile = css[css.index("@media (max-width: 768px)") :]
+    assert "bottom: 0" in mobile
+    assert "position: fixed" in mobile
+    assert "grid-template-columns: repeat(5, minmax(0, 1fr))" in mobile
+    assert "overflow-x: auto" not in mobile
+
+    html = TestClient(create_app()).get("/").text
+    assert html.count('class="nav-label-wide"') == 5
+    assert html.count('class="nav-label-narrow"') == 5
+    assert ">Schema review<" in html
+    assert 'aria-label="Schema review"' in html
 
 
 def test_shell_table_is_labelled_for_mobile_and_latency_unit_is_correct(
@@ -246,6 +254,13 @@ def test_vocabulary_states_are_explicit_inert_examples(client: TestClient) -> No
     assert 'aria-live="polite"' in production
     assert 'role="alert"' in production
     assert "Retry" in production
+
+
+def test_examples_notice_uses_a_plain_surface_for_info_text_contrast() -> None:
+    css = (STATIC / "shell.css").read_text(encoding="utf-8")
+    start = css.index(".example-notice {")
+    rule = css[start : css.index("}", start)]
+    assert "background: var(--raised)" in rule
 
 
 def test_status_chips_pair_colour_with_an_icon_and_a_label(client: TestClient) -> None:

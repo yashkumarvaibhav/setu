@@ -159,6 +159,16 @@ def test_lowercase_spaced_design_example_shows_canonical_in_the_header() -> None
     assert "state-found" in _results(html)
 
 
+def test_idle_search_offers_a_runnable_synthetic_fixture_without_internal_repetition() -> None:
+    html = _client().get("/").text
+    visible = html.split("<template", 1)[0]
+    assert 'placeholder="ZZ 0A AA 0001"' in visible
+    assert "Try" in visible and "ZZ0AAA0001" in visible
+    assert "Ready to search" in visible
+    assert "No vehicle loaded" not in visible
+    assert "Idle is not a failed registry" not in visible
+
+
 def test_hyphenated_design_example_is_the_same_vehicle() -> None:
     def lookup(canonical: str) -> dict[str, Any]:
         return _found_payload(canonical)

@@ -10,7 +10,13 @@
   }
 
   document.addEventListener("submit", function (event) {
-    if (!event.defaultPrevented) busy();
+    if (event.defaultPrevented) return;
+    var message = event.target.dataset && event.target.dataset.confirm;
+    if (message && !window.confirm(message)) {
+      event.preventDefault();
+      return;
+    }
+    busy();
   });
 
   document.addEventListener("click", function (event) {

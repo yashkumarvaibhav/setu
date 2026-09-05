@@ -12,16 +12,20 @@
 
 {% macro pair_actions(row) -%}
 <div class="review-actions">
+  {% if row.state != "ACCEPTED" %}
   <form method="post" action="/review/accept">
     {{ pair_fields(row) }}
-    <button class="btn" type="submit">Accept</button>
+    <button class="btn" type="submit">Accept pairing</button>
   </form>
+  {% endif %}
+  {% if row.state != "REJECTED" %}
   <form method="post" action="/review/reject">
     {{ pair_fields(row) }}
-    <button class="btn btn--danger" type="submit">Reject</button>
+    <button class="btn btn--danger" type="submit">Reject pairing</button>
   </form>
+  {% endif %}
   <details class="review-edit">
-    <summary>Edit</summary>
+    <summary>Edit target</summary>
     <form method="post" action="/review/edit" class="review-edit__form">
       {{ pair_fields(row) }}
       <div class="field">
@@ -32,7 +36,7 @@
         <label for="edit-attr-{{ row.id }}">Global attribute</label>
         <input id="edit-attr-{{ row.id }}" name="new_global_attribute" value="{{ row.global_attribute }}" autocomplete="off">
       </div>
-      <button class="btn btn--ghost" type="submit">Save edit</button>
+      <button class="btn btn--ghost" type="submit">Edit and accept</button>
     </form>
   </details>
 </div>

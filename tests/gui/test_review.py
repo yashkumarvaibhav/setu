@@ -320,6 +320,24 @@ def test_accept_and_reject_are_labelled_actions_not_colour_alone() -> None:
     assert "background: var(--success)" not in review_css
 
 
+def test_recorded_review_state_does_not_offer_the_same_transition_again() -> None:
+    document = _queue_doc()
+    accepted = {**document["proposed"].pop(0), "state": "ACCEPTED"}
+    document["accepted"] = [accepted]
+    html = _client(lambda: document).get("/review").text
+    accepted_at = html.find('id="accepted"')
+    rejected_at = html.find('id="rejected"')
+    assert accepted_at != -1 and rejected_at != -1
+    accepted = html[accepted_at:]
+    rejected = html[rejected_at:accepted_at]
+    assert "Accept pairing" not in accepted
+    assert "Reject pairing" in accepted
+    assert "Reject pairing" not in rejected
+    assert "Accept pairing" in rejected
+    assert "Edit and accept" in accepted
+    assert "Edit and accept" in rejected
+
+
 def test_accept_persists_and_survives_a_matcher_re_run() -> None:
     held = _queue_doc()
     calls: list[tuple[str, dict[str, Any]]] = []

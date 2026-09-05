@@ -6,15 +6,15 @@
   <header class="hero">
     <p class="eyebrow">Vehicle search</p>
     <h1>Is this vehicle insured right now?</h1>
-    <p class="lede">One plate, five isolated registries. A source that does not answer is not a source that answered nothing.</p>
+    <p class="lede">Check one vehicle across five isolated registries.</p>
   </header>
 
   <form id="search-form" class="search" role="search" action="/" method="get" novalidate>
     <div class="field">
       <label for="plate">Vehicle registration</label>
-      <input id="plate" name="q" type="search" value="{{ query }}" autocomplete="off" spellcheck="false" placeholder="DL 8C AB 1234" aria-describedby="plate-hint search-canonical">
+      <input id="plate" name="q" type="search" value="{{ query }}" autocomplete="off" spellcheck="false" placeholder="ZZ 0A AA 0001" aria-describedby="plate-hint search-canonical">
     </div>
-    <p id="plate-hint" class="hint">Any of the five plate spellings, any case. The canonical form appears before the registries answer.</p>
+    <p id="plate-hint" class="hint">Try <span class="tnum">ZZ0AAA0001</span>. Spaces, hyphens, and lowercase are accepted; the canonical form appears before search.</p>
     <p id="search-canonical" class="search-canonical tnum{% if not canonical %} is-idle{% endif %}" aria-live="polite">
       {%- if canonical -%}
       <span class="eyebrow">Canonical plate</span> {{ canonical }}
@@ -36,8 +36,8 @@
   <div id="search-results">
     {% if state == "idle" %}
       {{ empty_state(
-        "No vehicle loaded",
-        "Search a plate to open a Vehicle 360. Idle is not a failed registry, and it is not an empty answer."
+        "Ready to search",
+        "Enter a registration above to open its Vehicle 360."
       ) }}
     {% elif state == "malformed" %}
       {{ error_state("The plate is not well-formed", message) }}
@@ -52,7 +52,7 @@
       <div class="state-found" role="status">
         <h2 class="tnum">{{ canonical }}</h2>
         {% if verdict_status %}{{ status_chip(verdict_status, verdict_label) }}{% endif %}
-        <p>Loaded from the five isolated registries. A chip that says no response is not an empty answer.</p>
+        <p>The registries returned a match.</p>
         <p><a class="btn" href="/vehicle/{{ canonical }}">Open vehicle 360</a></p>
       </div>
     {% elif state == "error" %}
@@ -81,7 +81,7 @@
   </div>
 </template>
 <template id="tpl-idle">
-  {{ empty_state("No vehicle loaded", "Search a plate to open a Vehicle 360. Idle is not a failed registry, and it is not an empty answer.") }}
+  {{ empty_state("Ready to search", "Enter a registration above to open its Vehicle 360.") }}
 </template>
 <template id="tpl-malformed">
   {{ error_state("The plate is not well-formed", "A plate looks like DL8CAB1234 — two letters, an RTO code, a series and four digits. Spaces and hyphens are fine. This is not a missing vehicle.") }}
@@ -98,7 +98,7 @@
 <template id="tpl-found">
   <div class="state-found" role="status">
     <h2 class="tnum" data-slot="canonical"></h2>
-    <p>Loaded from the five isolated registries. A chip that says no response is not an empty answer.</p>
+    <p>The registries returned a match.</p>
     <p><a class="btn" data-slot="vehicle-link" href="#">Open vehicle 360</a></p>
   </div>
 </template>
