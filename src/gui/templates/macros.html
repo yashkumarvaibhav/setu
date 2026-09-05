@@ -91,26 +91,26 @@
 </span>
 {%- endmacro %}
 
-{% macro empty_state(title, body) -%}
-<div class="state-empty" role="status">
+{% macro empty_state(title, body, example=false) -%}
+<div class="state-empty" role="{{ 'note' if example else 'status' }}"{% if example %} data-example="true"{% endif %}>
   <h2>{{ title }}</h2>
   <p>{{ body }}</p>
 </div>
 {%- endmacro %}
 
-{% macro unavailable_state(source_name, reason, retry_href="#") -%}
-<div class="state-unavailable" role="alert">
+{% macro unavailable_state(source_name, reason, retry_href="#", example=false) -%}
+<div class="state-unavailable" role="{{ 'note' if example else 'alert' }}"{% if example %} data-example="true"{% endif %}>
   {{ icon_warn() }}
   <div class="state-unavailable__copy">
     <h2>{{ source_name }} did not respond</h2>
     <p>{{ reason }}</p>
-    <a class="btn" href="{{ retry_href }}">Retry</a>
+    {% if retry_href %}<a class="btn" href="{{ retry_href }}">Retry</a>{% endif %}
   </div>
 </div>
 {%- endmacro %}
 
-{% macro error_state(title, fix) -%}
-<div class="state-error" role="alert">
+{% macro error_state(title, fix, example=false) -%}
+<div class="state-error" role="{{ 'note' if example else 'alert' }}"{% if example %} data-example="true"{% endif %}>
   {{ icon_alert() }}
   <div>
     <h2>{{ title }}</h2>
@@ -119,8 +119,8 @@
 </div>
 {%- endmacro %}
 
-{% macro loading_state(label="Loading") -%}
-<div class="state-loading" aria-busy="true" aria-live="polite">
+{% macro loading_state(label="Loading", example=false) -%}
+<div class="state-loading"{% if example %} role="note" data-example="true"{% else %} aria-busy="true" aria-live="polite"{% endif %}>
   <span class="visually-hidden">{{ label }}</span>
   <div class="skeleton" aria-hidden="true"></div>
   <div class="skeleton skeleton--short" aria-hidden="true"></div>

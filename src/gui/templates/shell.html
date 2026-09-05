@@ -4,10 +4,15 @@
 {% block content %}
 <div class="container view-shell">
   <header class="hero">
-    <p class="eyebrow">Shared vocabulary</p>
-    <h1>Shell components</h1>
-    <p class="lede">Every later screen reuses these. Colour never travels alone; empty and unavailable are different components.</p>
+    <p class="eyebrow">UI reference · static examples</p>
+    <h1>Interface examples</h1>
+    <p class="lede">Every later screen reuses these components. This page does not query any registry or show current service health.</p>
   </header>
+
+  <aside class="example-notice" role="note">
+    {{ status_chip("advisory", "Examples only") }}
+    <p><strong>Not live registry status.</strong> The values and states below are static specimens showing how real results are labelled.</p>
+  </aside>
 
   <section class="section" aria-labelledby="verdicts-heading">
     <h2 id="verdicts-heading">Verdicts</h2>
@@ -23,19 +28,19 @@
   </section>
 
   <section class="section" aria-labelledby="sources-heading">
-    <h2 id="sources-heading">Source strip</h2>
-    <p class="hint">Four states, four labels. Silence is not emptiness.</p>
+    <h2 id="sources-heading">Example source states</h2>
+    <p class="hint">Static examples, not current service health. Four states, four labels: silence is not emptiness.</p>
     <div class="chip-row">
-      {{ source_chip("rto", "answered", 41) }}
-      {{ source_chip("insurance", "empty", 38) }}
-      {{ source_chip("anpr", "pruned") }}
-      {{ source_chip("theft", "no-response") }}
+      {{ source_chip("source-a", "answered", 41) }}
+      {{ source_chip("source-b", "empty", 38) }}
+      {{ source_chip("source-c", "pruned") }}
+      {{ source_chip("source-d", "no-response") }}
     </div>
   </section>
 
   <div data-density="compact">
     <section class="section" aria-labelledby="tiles-heading">
-      <h2 id="tiles-heading">Counts</h2>
+      <h2 id="tiles-heading">Example count tiles</h2>
       <div class="tiles">
         {{ stat_tile("Sightings today", "128", "n = 128 · synthetic window") }}
         {{ stat_tile("Median latency", "41 ms", "five wrappers") }}
@@ -45,7 +50,7 @@
     </section>
 
     <section class="section" aria-labelledby="table-heading">
-      <h2 id="table-heading">Match review sample</h2>
+      <h2 id="table-heading">Example match-review table</h2>
       <div class="tbl-wrap">
         <table class="tbl">
           <thead>
@@ -79,12 +84,26 @@
   </div>
 
   <section class="section" aria-labelledby="states-heading">
-    <h2 id="states-heading">The four data states</h2>
+    <h2 id="states-heading">Four response-state examples</h2>
+    <p class="hint">Static component examples—not live registry status. Real screens show these only in response to an actual request.</p>
     <div class="state-grid">
-      {{ loading_state("Loading insurance") }}
-      {{ empty_state("No policies on record", "The insurance registry answered. It holds nothing for this plate.") }}
-      {{ unavailable_state("Insurance registry", "The source did not answer. This is not an empty policy list. Retry, or treat the verdict as incomplete.") }}
-      {{ error_state("The plate is not well-formed", "Use an Indian registration such as DL8CAB1234, with or without spaces.") }}
+      <article class="state-example">
+        <p class="eyebrow">Example · loading</p>
+        <p class="hint">Shown only while a real request is in flight.</p>
+        {{ loading_state("Example request in progress", example=true) }}
+      </article>
+      <article class="state-example">
+        <p class="eyebrow">Example · empty answer</p>
+        {{ empty_state("No records returned", "The example source answered. It holds nothing for this request.", example=true) }}
+      </article>
+      <article class="state-example">
+        <p class="eyebrow">Example · unavailable source</p>
+        {{ unavailable_state("Example registry", "This specimen shows how a real non-response differs from an empty answer.", retry_href=none, example=true) }}
+      </article>
+      <article class="state-example">
+        <p class="eyebrow">Example · invalid request</p>
+        {{ error_state("The plate is not well-formed", "Use an Indian registration such as DL8CAB1234, with or without spaces.", example=true) }}
+      </article>
     </div>
   </section>
 </div>

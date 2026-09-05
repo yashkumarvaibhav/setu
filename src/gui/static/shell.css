@@ -437,6 +437,38 @@ main:focus-visible {
   gap: var(--space-6);
 }
 
+.example-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+
+.example-notice p,
+.state-example > p {
+  margin: 0;
+}
+
+.state-example {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--pad-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+}
+
+.state-example .state-unavailable,
+.state-example .state-error {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
 .state-empty {
   max-width: var(--measure-copy);
 }

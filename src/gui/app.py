@@ -570,7 +570,7 @@ def create_app(
         return templates.TemplateResponse(
             request,
             "shell.html",
-            {"page": "shell", "title": "Shell vocabulary — Setu"},
+            {"page": "shell", "title": "Interface examples — Setu"},
         )
 
     @app.get("/halt")

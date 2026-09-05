@@ -206,16 +206,16 @@ def test_empty_and_unavailable_are_different_components(client: TestClient) -> N
     unavail_at = html.find('class="state-unavailable"')
     assert empty_at != -1 and unavail_at != -1
     assert empty_at < unavail_at
-    assert "No policies on record" in html
+    assert "No records returned" in html
     assert "did not respond" in html
-    assert "Retry" in html
+    assert "Retry" not in html
     empty_chunk = html[empty_at:unavail_at]
     unavail_end = html.find('class="state-error"', unavail_at)
     unavail_chunk = html[unavail_at : unavail_end if unavail_end != -1 else unavail_at + 800]
     assert "state-unavailable" not in empty_chunk
     assert "state-empty" not in unavail_chunk
     assert "did not respond" not in empty_chunk
-    assert "No policies on record" not in unavail_chunk
+    assert "No records returned" not in unavail_chunk
 
 
 def test_loading_and_error_states_exist_as_their_own_components(
@@ -226,6 +226,26 @@ def test_loading_and_error_states_exist_as_their_own_components(
     assert "state-error" in html
     assert "skeleton" in html
     assert "what to fix" in html.lower() or "expected format" in html.lower()
+
+
+def test_vocabulary_states_are_explicit_inert_examples(client: TestClient) -> None:
+    html = client.get("/shell").text
+    assert "Static component examples—not live registry status" in html
+    assert "This page does not query any registry" in html
+    assert "Examples only" in html
+    assert "Insurance registry did not respond" not in html
+    assert "theft no response" not in html
+    examples = html[html.find('id="states-heading"') :]
+    assert 'aria-busy="true"' not in examples
+    assert 'aria-live="polite"' not in examples
+    assert 'role="alert"' not in examples
+    assert 'href="#"' not in examples
+
+    production = client.get("/").text
+    assert 'aria-busy="true"' in production
+    assert 'aria-live="polite"' in production
+    assert 'role="alert"' in production
+    assert "Retry" in production
 
 
 def test_status_chips_pair_colour_with_an_icon_and_a_label(client: TestClient) -> None:
