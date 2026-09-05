@@ -81,7 +81,25 @@ def test_tokens_css_is_the_first_stylesheet(client: TestClient) -> None:
     hrefs = [HREF.search(tag) for tag in sheets]
     first = hrefs[0]
     assert first is not None
-    assert first.group(1).endswith("/static/tokens.css"), sheets[0]
+    assert first.group(1).partition("?")[0].endswith("/static/tokens.css"), sheets[0]
+
+
+def test_static_assets_are_versioned_so_a_cdn_cannot_serve_stale_css(
+    client: TestClient,
+) -> None:
+    """The public site caches `/static/*` at the CDN edge. Every asset URL in
+    the HTML must carry a content hash so new HTML can never be paired with
+    an old stylesheet, and the origin must state its own cache policy."""
+    for path in ("/", "/dashboard", "/shell"):
+        html = client.get(path).text
+        static_refs = re.findall(r'(?:href|src)=["\'](/static/[^"\']+)["\']', html)
+        assert static_refs, path
+        for ref in static_refs:
+            assert re.search(r"\?v=[0-9a-f]{10}$", ref), f"{path}: {ref} is unversioned"
+    versioned = client.get("/static/shell.css", params={"v": "0123456789"})
+    assert versioned.headers["cache-control"] == "public, max-age=31536000, immutable"
+    plain = client.get("/static/shell.css")
+    assert plain.headers["cache-control"] == "public, max-age=300, must-revalidate"
 
 
 def test_tokens_css_and_newsreader_are_served(client: TestClient) -> None:
@@ -152,7 +170,7 @@ def test_status_guide_is_a_production_page_not_a_component_specimen(
 
 def test_favicon_is_linked_and_served(client: TestClient) -> None:
     html = client.get("/").text
-    assert 'rel="icon" href="/static/favicon.svg"' in html
+    assert re.search(r'rel="icon" href="/static/favicon\.svg\?v=[0-9a-f]{10}"', html)
     favicon = client.get("/static/favicon.svg")
     assert favicon.status_code == 200
     assert favicon.headers["content-type"].startswith("image/svg+xml")

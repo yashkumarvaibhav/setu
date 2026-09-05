@@ -14,8 +14,9 @@ not call `/matview`.
 
 from __future__ import annotations
 
+import hashlib
 import tomllib
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
@@ -52,6 +53,23 @@ StpActionFn = Callable[[str, dict[str, Any]], dict[str, Any]]
 
 class MediatorUnreachable(Exception):
     """The GUI asked the mediator and got no usable search document."""
+
+
+def static_versions(static_root: Path = STATIC) -> dict[str, str]:
+    """Content hash per static asset, computed once at process start.
+
+    The deployed site sits behind a CDN that caches `/static/*` for hours.
+    Without a version in the URL, a deploy pairs new HTML with whatever
+    stylesheet the edge still holds — which is how `/shell` shipped a
+    redesign and the public site kept rendering it with the old CSS.
+    """
+    versions: dict[str, str] = {}
+    for path in static_root.rglob("*"):
+        if not path.is_file():
+            continue
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()[:10]
+        versions[path.relative_to(static_root).as_posix()] = digest
+    return versions
 
 
 def mediator_base_url(app_root: Path = APP_ROOT) -> str:
@@ -219,12 +237,32 @@ def create_app(
     mediator_url: str | None = None,
 ) -> FastAPI:
     templates = Jinja2Templates(directory=str(TEMPLATES))
+    versions = static_versions()
+
+    def static_url(name: str) -> str:
+        version = versions.get(name)
+        return f"/static/{name}?v={version}" if version else f"/static/{name}"
+
+    templates.env.globals["static_url"] = static_url
     app = FastAPI(
         title="Setu",
         description="Operator GUI. No database credentials; sources via the mediator.",
         version="1",
     )
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+
+    @app.middleware("http")
+    async def static_cache_control(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            if request.query_params.get("v"):
+                # Versioned URL: content change means URL change, so cache hard.
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            else:
+                response.headers["Cache-Control"] = "public, max-age=300, must-revalidate"
+        return response
     base = mediator_url if mediator_url is not None else mediator_base_url()
     held: LookupFn = lookup if lookup is not None else (
         lambda canon: http_lookup(canon, base_url=base)
