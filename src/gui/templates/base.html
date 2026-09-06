@@ -30,17 +30,42 @@
       </span>
     </a>
     {% if chrome == "site" %}
-    <nav class="jumpbar landing-nav" aria-label="On this page">
-      <a class="jumpbar__link" href="#question">The question</a>
-      <a class="jumpbar__link" href="#how">How it works</a>
-      <a class="jumpbar__link" href="#registries">Registries</a>
-      <a class="jumpbar__link" href="#verdicts">Verdicts</a>
-      <a class="jumpbar__link" href="#evidence">Evidence</a>
-      <a class="jumpbar__link" href="#team">Team</a>
+    {% set landing_jumps = [
+      ("#question", "The question"),
+      ("#how", "How it works"),
+      ("#registries", "Registries"),
+      ("#verdicts", "Verdicts"),
+      ("#evidence", "Evidence"),
+      ("#team", "Team"),
+    ] %}
+    <nav class="landing-nav" aria-label="On this page">
+      <div class="landing-nav__links landing-nav__links--inline">
+        {% for href, label in landing_jumps %}
+        <a class="jumpbar__link" href="{{ href }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <details class="landing-nav__menu">
+        <summary class="landing-nav__toggle">
+          <svg class="landing-nav__toggle-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+          <span class="landing-nav__toggle-text">On this page</span>
+        </summary>
+        <div class="landing-nav__links landing-nav__links--panel">
+          {% for href, label in landing_jumps %}
+          <a class="jumpbar__link" href="{{ href }}">{{ label }}</a>
+          {% endfor %}
+          {% if signed_in %}
+          <a class="jumpbar__link landing-nav__chrome-link" href="/search">Open Setu</a>
+          {% else %}
+          <a class="jumpbar__link landing-nav__chrome-link" href="/login">Log in</a>
+          {% endif %}
+        </div>
+      </details>
     </nav>
     <div class="nav-actions">
       {% if signed_in %}
-      <a class="btn" href="/search">Open Setu</a>
+      <a class="btn nav-cta-open" href="/search">Open Setu</a>
       <form class="nav-logout" action="/logout" method="post">
         <button type="submit" class="btn btn--ghost">Log out</button>
       </form>
@@ -59,7 +84,7 @@
     </div>
     {% elif chrome == "login" %}
     <nav class="nav-links" aria-label="Primary">
-      <a href="/">Back to the introduction</a>
+      <a href="/"><span class="nav-label-wide">Back to the introduction</span><span class="nav-label-narrow">Introduction</span></a>
     </nav>
     <div class="nav-actions">
       <button type="button" class="theme-toggle" aria-label="Switch to dark theme">

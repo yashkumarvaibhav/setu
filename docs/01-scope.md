@@ -7,7 +7,7 @@
 | Priyanshu | MT25077 | — |
 | Pinaksh Kumar Jha | MT25075 | — |
 
-CSE656 Information Integration and Analytics, Project 1 Part A — identification of
+CSE656 Information Integration and Applications, Project 1 Part A — identification of
 uninsured vehicles. Groups of four (`C§12`). Part A is 15 marks, due **T: 2026-09-16**,
 with TA evaluation at T+2 days. On evaluation day 4–5 groups are picked at random to
 demo in class; absent or not ready is −5 marks.

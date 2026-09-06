@@ -14,7 +14,7 @@ agreed on a column name; this is the bridge, and it is built to show its working
 
 ## The assignment
 
-**CSE656 — Information Integration and Analytics · Project 1 (identification of uninsured
+**CSE656 — Information Integration and Applications · Project 1 (identification of uninsured
 vehicles) · Part A.**
 
 | Name | Roll number | Role |

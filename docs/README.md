@@ -7,7 +7,7 @@
 | Priyanshu | MT25077 | — |
 | Pinaksh Kumar Jha | MT25075 | — |
 
-CSE656 Information Integration and Analytics · Project 1 · Part A (15 marks).
+CSE656 Information Integration and Applications · Project 1 · Part A (15 marks).
 Eight files, one per rubric item. A TA grading item 5 should open item 5's file
 and stop.
 
