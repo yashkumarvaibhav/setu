@@ -10,24 +10,22 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import secrets
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 COOKIE_NAME = "setu_operator"
 SESSION_MAX_AGE = 12 * 60 * 60
-DEFAULT_USERNAME = "admin-setu@iiaproject"
-DEFAULT_PASSWORD = ""
-DEFAULT_SECRET = ""
+PASSWORD_SCHEME = "pbkdf2_sha256"
+PASSWORD_ITERATIONS = 600_000
 
 _PUBLIC_EXACT = frozenset({"/", "/login", "/logout", "/health"})
 _PUBLIC_PREFIX = ("/static/",)
 
 
-def _env(name: str, fallback: str) -> str:
-    value = os.environ.get(name)
-    if value is None or not value.strip():
-        return fallback
-    return value
+class AuthConfigurationError(ValueError):
+    """The operator gate has no safe runtime configuration."""
 
 
 def _digest(value: str) -> bytes:
@@ -37,6 +35,46 @@ def _digest(value: str) -> bytes:
 def secrets_match(offered: str, expected: str) -> bool:
     """Length-independent comparison so a short username cannot raise."""
     return hmac.compare_digest(_digest(offered), _digest(expected))
+
+
+def hash_password(password: str, *, salt: bytes | None = None) -> str:
+    held_salt = secrets.token_bytes(16) if salt is None else salt
+    derived = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        held_salt,
+        PASSWORD_ITERATIONS,
+    )
+    return (
+        f"{PASSWORD_SCHEME}:{PASSWORD_ITERATIONS}"
+        f":{held_salt.hex()}:{derived.hex()}"
+    )
+
+
+def _password_hash_parts(encoded: str) -> tuple[int, bytes, bytes]:
+    try:
+        scheme, iterations_raw, salt_raw, digest_raw = encoded.split(":", 3)
+        iterations = int(iterations_raw)
+        salt = bytes.fromhex(salt_raw)
+        digest = bytes.fromhex(digest_raw)
+    except (TypeError, ValueError) as exc:
+        raise AuthConfigurationError("GUI_OPERATOR_PASSWORD_HASH is malformed") from exc
+    if scheme != PASSWORD_SCHEME or iterations != PASSWORD_ITERATIONS:
+        raise AuthConfigurationError("GUI_OPERATOR_PASSWORD_HASH uses an unsupported scheme")
+    if len(salt) != 16 or len(digest) != 32:
+        raise AuthConfigurationError("GUI_OPERATOR_PASSWORD_HASH is malformed")
+    return iterations, salt, digest
+
+
+def password_matches(offered: str, encoded: str) -> bool:
+    iterations, salt, expected = _password_hash_parts(encoded)
+    actual = hashlib.pbkdf2_hmac(
+        "sha256",
+        offered.encode("utf-8"),
+        salt,
+        iterations,
+    )
+    return hmac.compare_digest(actual, expected)
 
 
 def safe_next(raw: str) -> str:
@@ -57,22 +95,57 @@ def is_public_path(path: str) -> bool:
 @dataclass(frozen=True)
 class OperatorAuth:
     username: str
-    password: str
+    password_hash: str
     secret: str
     require_login: bool
 
     @classmethod
     def from_env(cls, *, require_login: bool = True) -> OperatorAuth:
+        return cls.from_mapping(os.environ, require_login=require_login)
+
+    @classmethod
+    def from_mapping(
+        cls,
+        values: Mapping[str, str],
+        *,
+        require_login: bool = True,
+    ) -> OperatorAuth:
+        required = (
+            "GUI_OPERATOR_USER",
+            "GUI_OPERATOR_PASSWORD_HASH",
+            "GUI_OPERATOR_SECRET",
+        )
+        missing = [name for name in required if not values.get(name, "").strip()]
+        if missing:
+            raise AuthConfigurationError(
+                "missing operator configuration: "
+                + ", ".join(missing)
+                + "; run bin/setu configure"
+            )
+        username = values["GUI_OPERATOR_USER"].strip()
+        password_hash = values["GUI_OPERATOR_PASSWORD_HASH"].strip()
+        secret = values["GUI_OPERATOR_SECRET"].strip()
+        _password_hash_parts(password_hash)
+        if len(secret) < 32:
+            raise AuthConfigurationError(
+                "GUI_OPERATOR_SECRET must contain at least 32 characters"
+            )
         return cls(
-            username=_env("GUI_OPERATOR_USER", DEFAULT_USERNAME),
-            password=_env("GUI_OPERATOR_PASS", DEFAULT_PASSWORD),
-            secret=_env("GUI_OPERATOR_SECRET", DEFAULT_SECRET),
+            username=username,
+            password_hash=password_hash,
+            secret=secret,
             require_login=require_login,
         )
 
+    @classmethod
+    def disabled(cls) -> OperatorAuth:
+        return cls(username="", password_hash="", secret="", require_login=False)
+
     def accepted(self, username: str, password: str) -> bool:
+        if not self.require_login:
+            return False
         user_ok = secrets_match(username.strip(), self.username)
-        pass_ok = secrets_match(password, self.password)
+        pass_ok = password_matches(password, self.password_hash)
         return user_ok and pass_ok
 
     def issue(self, username: str, *, now: int | None = None) -> str:

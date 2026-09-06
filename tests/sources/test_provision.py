@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from manage.manager import Manager
+from runtime_config import parse_env_file
 from sources.insurance import store as insurance_store
 from sources.morth import store as morth_store
 from sources.provision import (
@@ -22,7 +23,7 @@ from sources.provision import (
     teardown,
 )
 from sources.rto import store as rto_store
-from sources.settings import SettingsError, load_settings, parse_env_file, sql_ident
+from sources.settings import SettingsError, load_settings, sql_ident
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 SRC = APP_ROOT / "src"
@@ -89,8 +90,10 @@ def test_env_example_is_placeholders_and_env_is_gitignored() -> None:
     assert values["SETU_INSURANCE_DATABASE"] == "setu_insurance"
     assert values["SETU_ANPR_PATH"] == "var/db/anpr.sqlite"
     assert values["SETU_THEFT_PATH"] == "var/db/theft.sqlite"
-    assert values["SETU_RTO_PASSWORD"] == "setu_rto"
-    assert values["SETU_INSURANCE_PASSWORD"] == "setu_insurance"
+    assert values["SETU_PG_ADMIN_PASSWORD"] == ""
+    assert values["SETU_MARIADB_ROOT_PASSWORD"] == ""
+    assert values["SETU_RTO_PASSWORD"] == ""
+    assert values["SETU_INSURANCE_PASSWORD"] == ""
     gitignore = (APP_ROOT / ".gitignore").read_text(encoding="utf-8")
     assert re.search(r"^\.env$", gitignore, re.M)
     ignored = _git(["check-ignore", "-q", ".env"])

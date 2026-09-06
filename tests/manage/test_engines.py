@@ -24,6 +24,7 @@ from manage.engines import (
     engines_up,
 )
 from manage.errors import EngineError
+from sources.settings import load_settings
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 MANAGE_SRC = APP_ROOT / "src" / "manage"
@@ -54,6 +55,7 @@ def test_compose_argv_is_always_project_setu() -> None:
     assert argv[:4] == ["docker", "compose", "-p", "setu"]
     assert COMPOSE_PROJECT == "setu"
     assert argv[4:6] == ["-f", str(APP_ROOT / "docker-compose.yml")]
+    assert argv[6:8] == ["--env-file", str(APP_ROOT / ".env")]
 
 
 def test_run_refuses_an_unscoped_argv() -> None:
@@ -91,6 +93,7 @@ def test_engines_up_wait_stop_and_volume_survives() -> None:
     """`down` is stop, not teardown: a row written before stop is still there after up."""
     engines_up(APP_ROOT, timeout_s=120.0)
     try:
+        settings = load_settings(APP_ROOT)
         statuses = {item.name: item for item in engines_status(APP_ROOT)}
         assert set(statuses) == set(ENGINE_SERVICES)
         for name in ENGINE_SERVICES:
@@ -111,9 +114,9 @@ def test_engines_up_wait_stop_and_volume_survives() -> None:
                 "postgres",
                 "psql",
                 "-U",
-                "setu",
+                settings.pg_admin_user,
                 "-d",
-                "setu",
+                settings.pg_admin_database,
                 "-v",
                 "ON_ERROR_STOP=1",
                 "-c",
@@ -135,9 +138,9 @@ def test_engines_up_wait_stop_and_volume_survives() -> None:
                 "postgres",
                 "psql",
                 "-U",
-                "setu",
+                settings.pg_admin_user,
                 "-d",
-                "setu",
+                settings.pg_admin_database,
                 "-tA",
                 "-c",
                 "SELECT v FROM setu_manager_probe WHERE k = 'survived';",

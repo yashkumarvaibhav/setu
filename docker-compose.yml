@@ -2,11 +2,11 @@
 # invocation from bin/setu passes `-p setu`, so teardown cannot reach the other
 # projects on this box.
 #
-# The `setu` / `setu` user and database on each engine are the container admin,
+# The generated admin user and database on each engine belong to this install,
 # not a source. SETU-0004's provision creates `setu_rto` (PostgreSQL) and
 # `setu_insurance` (MariaDB) inside these containers. Credentials live in `.env`
-# (see `.env.example`); compose interpolates the admin pair with the same
-# defaults so `bin/setu up` still works before that file exists.
+# (see `.env.example`); `bin/setu configure` creates private values before
+# Compose is allowed to initialize a volume.
 #
 # `bin/setu down` runs `docker compose -p setu stop`, not `down`, so these
 # volumes survive a routine restart. Destroying them is `provision --reset`.
@@ -16,9 +16,9 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${SETU_PG_ADMIN_USER:-setu}
-      POSTGRES_PASSWORD: ${SETU_PG_ADMIN_PASSWORD:-setu}
-      POSTGRES_DB: ${SETU_PG_ADMIN_DATABASE:-setu}
+      POSTGRES_USER: ${SETU_PG_ADMIN_USER:?Run bin/setu configure}
+      POSTGRES_PASSWORD: ${SETU_PG_ADMIN_PASSWORD:?Run bin/setu configure}
+      POSTGRES_DB: ${SETU_PG_ADMIN_DATABASE:?Run bin/setu configure}
     ports:
       - "127.0.0.1:7106:5432"
     volumes:
@@ -37,7 +37,7 @@ services:
       # Root is the container admin. The insurance application user and
       # database are created by provision — they are not this image's defaults,
       # so a missing provision step cannot silently share a leftover schema.
-      MARIADB_ROOT_PASSWORD: ${SETU_MARIADB_ROOT_PASSWORD:-setu}
+      MARIADB_ROOT_PASSWORD: ${SETU_MARIADB_ROOT_PASSWORD:?Run bin/setu configure}
     ports:
       - "127.0.0.1:7107:3306"
     volumes:

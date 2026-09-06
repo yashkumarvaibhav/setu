@@ -8,6 +8,7 @@ from pathlib import Path
 
 from manage.errors import ManagerError
 from manage.manager import Manager
+from manage.setup import configure_interactive, require_configuration
 from mediator.normalize import canon_vrn
 
 STUBS_FLAG = Path("var/run/stubs")
@@ -36,6 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("up", help="start engines, then all seven processes")
+    sub.add_parser("configure", help="create private per-install credentials (first run)")
     sub.add_parser("down", help="stop the seven processes, then stop the engines")
     sub.add_parser("status", help="one line per service: name, port, pid, health, engine, rows")
     stop = sub.add_parser("stop", help="stop one service by name (§21 step 9)")
@@ -112,6 +114,26 @@ def main(argv: list[str] | None = None) -> int:
     # never stop or restart the operator's database containers as a side effect.
     manager = Manager(root, stubs=stubs, engines=not stubs)
     try:
+        if args.command == "configure":
+            path = configure_interactive(root)
+            sys.stdout.write(
+                f"created {path} with mode 0600; no plaintext operator password was stored\n"
+            )
+            return 0
+        if not stubs and args.command in {
+            "up",
+            "start",
+            "seed",
+            "inspect",
+            "coverage",
+            "heterogeneity",
+            "sources",
+            "snapshot",
+            "diagrams",
+            "provision",
+            "teardown",
+        }:
+            require_configuration(root)
         if args.command == "up":
             manager.up()
             _remember_stubs(root, enabled=args.stubs)

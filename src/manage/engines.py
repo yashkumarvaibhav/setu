@@ -43,6 +43,8 @@ def compose_argv(app_root: Path, *args: str) -> list[str]:
         COMPOSE_PROJECT,
         "-f",
         str(compose_file),
+        "--env-file",
+        str(app_root / ".env"),
         *args,
     ]
 

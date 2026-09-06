@@ -26,7 +26,7 @@ from sources.anpr import store as anpr_store  # noqa: E402
 from sources.insurance import store as insurance_store  # noqa: E402
 from sources.morth import store as morth_store  # noqa: E402
 from sources.rto import store as rto_store  # noqa: E402
-from sources.settings import Settings, ensure_env_file, load_settings  # noqa: E402
+from sources.settings import Settings, load_settings  # noqa: E402
 from sources.theft import store as theft_store  # noqa: E402
 
 StoreName = Literal["rto", "insurance", "anpr", "theft", "morth"]
@@ -58,7 +58,6 @@ def app_root_from_this_file() -> Path:
 def provision(app_root: Path | None = None) -> tuple[StoreReport, ...]:
     """Bring engines up and ensure all five stores exist. Idempotent."""
     root = app_root if app_root is not None else app_root_from_this_file()
-    ensure_env_file(root)
     settings = load_settings(root)
     engines_up(root)
     reports = (
@@ -108,7 +107,6 @@ def drop_logical_stores(settings: Settings, app_root: Path) -> None:
 def teardown(app_root: Path | None = None) -> None:
     """Remove the five Setu stores, then `docker compose -p setu down -v`."""
     root = app_root if app_root is not None else app_root_from_this_file()
-    ensure_env_file(root)
     settings = load_settings(root)
     try:
         drop_logical_stores(settings, root)

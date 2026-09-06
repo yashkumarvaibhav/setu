@@ -252,7 +252,11 @@ def create_app(
     gate = (
         operator_auth
         if operator_auth is not None
-        else OperatorAuth.from_env(require_login=require_login)
+        else (
+            OperatorAuth.from_env(require_login=True)
+            if require_login
+            else OperatorAuth.disabled()
+        )
     )
 
     def static_url(name: str) -> str:

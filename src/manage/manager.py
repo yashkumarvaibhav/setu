@@ -21,6 +21,11 @@ from manage.procs import (
     stop_process,
     stub_command,
 )
+from manage.setup import (
+    SENSITIVE_ENV_KEYS,
+    operator_environment,
+    require_configuration,
+)
 
 
 @dataclass(frozen=True)
@@ -84,6 +89,8 @@ class Manager:
                 + ", ".join(missing)
                 + " (real services land in P02; pass --stubs to run the health stubs)"
             )
+        if not self.stubs:
+            require_configuration(self.app_root)
         if self.engines_enabled:
             engines_up(self.app_root)
         for spec in self.registry.ordered():
@@ -107,7 +114,19 @@ class Manager:
         except KeyError as exc:
             raise ManagerError(str(exc)) from exc
         command = self.command_for(spec)
-        pid = start_process(self.app_root, spec, command, bind=self.registry.bind)
+        environment = (
+            operator_environment(self.app_root)
+            if spec.name == "gui" and not self.stubs
+            else None
+        )
+        pid = start_process(
+            self.app_root,
+            spec,
+            command,
+            bind=self.registry.bind,
+            environment=environment,
+            scrub_keys=SENSITIVE_ENV_KEYS,
+        )
         self._wait_ready(spec, pid)
         return pid
 

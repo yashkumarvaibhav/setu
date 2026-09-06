@@ -8,17 +8,33 @@ from fastapi.testclient import TestClient
 from gui.app import create_app
 from gui.auth import (
     COOKIE_NAME,
-    DEFAULT_PASSWORD,
-    DEFAULT_USERNAME,
     OperatorAuth,
+    hash_password,
     safe_next,
     secrets_match,
 )
 
 
+def _password() -> str:
+    return "A" * 20 + "!9"
+
+
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(create_app(), follow_redirects=False)
+def operator_auth() -> OperatorAuth:
+    return OperatorAuth(
+        username="course-operator",
+        password_hash=hash_password(_password()),
+        secret="S" * 48,
+        require_login=True,
+    )
+
+
+@pytest.fixture
+def client(operator_auth: OperatorAuth) -> TestClient:
+    return TestClient(
+        create_app(operator_auth=operator_auth),
+        follow_redirects=False,
+    )
 
 
 def test_landing_is_public_and_is_not_search(client: TestClient) -> None:
@@ -86,10 +102,12 @@ def test_login_page_has_no_signup(client: TestClient) -> None:
     assert 'name="password"' in html
 
 
-def test_wrong_password_does_not_issue_a_cookie(client: TestClient) -> None:
+def test_wrong_password_does_not_issue_a_cookie(
+    client: TestClient, operator_auth: OperatorAuth
+) -> None:
     response = client.post(
         "/login",
-        data={"username": DEFAULT_USERNAME, "password": "wrong", "next": "/search"},
+        data={"username": operator_auth.username, "password": "wrong", "next": "/search"},
     )
     assert response.status_code == 401
     assert COOKIE_NAME not in response.cookies
@@ -97,12 +115,14 @@ def test_wrong_password_does_not_issue_a_cookie(client: TestClient) -> None:
     assert "Sign-in failed" in response.text
 
 
-def test_operator_login_opens_search(client: TestClient) -> None:
+def test_operator_login_opens_search(
+    client: TestClient, operator_auth: OperatorAuth
+) -> None:
     response = client.post(
         "/login",
         data={
-            "username": DEFAULT_USERNAME,
-            "password": DEFAULT_PASSWORD,
+            "username": operator_auth.username,
+            "password": _password(),
             "next": "/search",
         },
     )
@@ -117,12 +137,14 @@ def test_operator_login_opens_search(client: TestClient) -> None:
     assert "Log out" in opened.text
 
 
-def test_next_cannot_leave_the_site(client: TestClient) -> None:
+def test_next_cannot_leave_the_site(
+    client: TestClient, operator_auth: OperatorAuth
+) -> None:
     response = client.post(
         "/login",
         data={
-            "username": DEFAULT_USERNAME,
-            "password": DEFAULT_PASSWORD,
+            "username": operator_auth.username,
+            "password": _password(),
             "next": "https://example.com/phish",
         },
     )
@@ -130,10 +152,12 @@ def test_next_cannot_leave_the_site(client: TestClient) -> None:
     assert response.headers["location"] == "/search"
 
 
-def test_logout_clears_the_cookie(client: TestClient) -> None:
+def test_logout_clears_the_cookie(
+    client: TestClient, operator_auth: OperatorAuth
+) -> None:
     client.post(
         "/login",
-        data={"username": DEFAULT_USERNAME, "password": DEFAULT_PASSWORD},
+        data={"username": operator_auth.username, "password": _password()},
     )
     response = client.post("/logout")
     assert response.status_code == 303
@@ -157,9 +181,8 @@ def test_secrets_match_is_length_independent() -> None:
     assert not secrets_match("admin-setu@iiaproject", "other")
 
 
-def test_tampered_cookie_is_rejected() -> None:
-    gate = OperatorAuth.from_env()
-    token = gate.issue(DEFAULT_USERNAME)
+def test_tampered_cookie_is_rejected(operator_auth: OperatorAuth) -> None:
+    token = operator_auth.issue(operator_auth.username)
     tampered = token[:-2] + ("ff" if token[-2:] != "ff" else "00")
-    assert gate.read(tampered) is None
-    assert gate.read(token) == DEFAULT_USERNAME
+    assert operator_auth.read(tampered) is None
+    assert operator_auth.read(token) == operator_auth.username

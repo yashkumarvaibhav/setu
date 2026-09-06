@@ -7,7 +7,7 @@ on, so a new package added later is covered the day it appears rather than the d
 someone remembers to add a test for it.
 
 1. **No source imports another source.** Five stores designed in isolation.
-2. **Only `src/sources/settings.py` reads `.env`.** Credentials have one door. A module
+2. **Only `src/runtime_config.py` reads `.env`.** Credentials have one door. A module
    that parses the env file itself is a second door, and nobody audits the second door.
 3. **The mediator holds no database credential.** It reaches every source through that
    source's wrapper API and never opens a connection (`§4.7`). This is the boundary that
@@ -29,8 +29,16 @@ SOURCES = SRC / "sources"
 
 SOURCE_IDS = frozenset({"anpr", "insurance", "rto", "theft", "morth"})
 DB_DRIVERS = ("psycopg", "pymysql", "sqlite3", "mariadb", "mysql.connector")
-# The one module allowed to read the credential file.
-SETTINGS_MODULE = SOURCES / "settings.py"
+# The parser is the one module allowed to read the credential file. The source
+# settings and first-run setup modules may declare the names they validate/write;
+# the engine launcher may pass the file path to Compose without reading it.
+RUNTIME_CONFIG_MODULE = SRC / "runtime_config.py"
+CREDENTIAL_MODULES = {
+    RUNTIME_CONFIG_MODULE,
+    SOURCES / "settings.py",
+    SRC / "manage" / "setup.py",
+    SRC / "manage" / "engines.py",
+}
 # What "reading credentials" actually means here: parsing the file, or naming a
 # `SETU_*` key. Two things it deliberately does NOT mean, because a rule that fails
 # on them gets turned off rather than obeyed:
@@ -109,7 +117,7 @@ def test_only_settings_reads_the_credential_file() -> None:
     """Credentials have exactly one door (`ARCHITECTURE.md` §6)."""
     offenders: list[str] = []
     for path in _modules(SRC):
-        if path == SETTINGS_MODULE:
+        if path in CREDENTIAL_MODULES:
             continue
         for line in path.read_text(encoding="utf-8").splitlines():
             stripped = line.strip()
@@ -119,7 +127,7 @@ def test_only_settings_reads_the_credential_file() -> None:
             if hit:
                 offenders.append(f"{path.relative_to(APP_ROOT)}: {stripped[:80]}")
     assert not offenders, (
-        "only src/sources/settings.py may read the credential file; "
+        "only runtime_config plus the two declared credential consumers may name it; "
         "these also do:\n  " + "\n  ".join(sorted(set(offenders)))
     )
 

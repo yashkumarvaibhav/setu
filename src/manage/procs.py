@@ -12,6 +12,7 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 import httpx
@@ -102,6 +103,8 @@ def start_process(
     command: list[str],
     *,
     bind: str,
+    environment: Mapping[str, str] | None = None,
+    scrub_keys: Iterable[str] = (),
 ) -> int:
     directory = run_dir(app_root)
     directory.mkdir(parents=True, exist_ok=True)
@@ -117,6 +120,10 @@ def start_process(
         raise ForeignPortError(spec.port, holder.pid, holder.comm, holder.cmdline)
 
     env = os.environ.copy()
+    for key in scrub_keys:
+        env.pop(key, None)
+    if environment is not None:
+        env.update(environment)
     src = str(app_root / "src")
     existing = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = src if not existing else src + os.pathsep + existing
