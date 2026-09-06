@@ -228,12 +228,15 @@ def test_gui_demo_names_the_ten_demo_steps_and_the_named_fixtures() -> None:
     assert "bin/setu stop insurance" in text
     assert "http://127.0.0.1:7200" in text
     readme = APP_README.read_text(encoding="utf-8")
+    assert "bin/setu configure" in readme
     assert "bin/setu start" in readme
     assert "bin/setu inspect" in readme
     assert "bin/setu seed" in readme
+    configure_at = readme.find("bin/setu configure")
+    provision_at = readme.find("bin/setu provision")
     seed_at = readme.find("bin/setu seed")
     up_at = readme.find("bin/setu up")
-    assert 0 <= seed_at < up_at
+    assert 0 <= configure_at < provision_at < seed_at < up_at
 
 
 def test_architecture_and_global_schema_diagrams_are_present_and_generated() -> None:

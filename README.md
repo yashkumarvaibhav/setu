@@ -84,6 +84,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh    # if uv is not present
 
 ```sh
 uv sync                 # create the environment from uv.lock
+bin/setu configure      # choose the operator login; generate this install's secrets
 bin/setu provision      # create the five isolated stores (idempotent)
 bin/setu seed           # rebuild the five source stores from generated data
 bin/setu up             # start all seven services: 5 wrappers + mediator + GUI
@@ -94,6 +95,12 @@ bin/setu start <name>   # bring that source back (§21 step 9)
 bin/setu down           # stop services; engine volumes survive
 ```
 
+`configure` prompts for the operator username and password without echoing the password. It
+stores only a salted password verifier, generates independent database and cookie-signing
+secrets, and creates the gitignored `.env` with mode `0600`. There is no bundled login or
+database password. `provision` and `up` fail closed with a configure-first message if the file is
+missing, incomplete, or readable by another user.
+
 Then open <http://127.0.0.1:7200> or <https://setu.yashkumarvaibhav.me>. The
 public page explains the project. Search, Vehicle 360, federation trace,
 schema-match review and the enforcement dashboard sit behind the single
@@ -103,7 +110,13 @@ operator login. The Part A report is [`docs/README.md`](docs/README.md).
 
 ```sh
 uv run pytest && uv run ruff check . && uv run mypy src
+bin/secret-scan        # redacted Gitleaks scan of every reachable commit
 ```
+
+The history scan uses a version-and-digest-pinned Gitleaks container, extends its provider rules
+with Setu's generic credential names, and always redacts matched values. Do not paste credentials
+into issues, commits, command-line flags, test fixtures, or documentation; run `configure` on
+each clone instead.
 
 ### What is in this repository
 

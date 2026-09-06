@@ -20,7 +20,7 @@ state code.
 GUI: <http://127.0.0.1:7200> (also <https://setu.yashkumarvaibhav.me>).
 `/` is the public introduction. The operator screens start after login, at
 `/search`. Start from a clone with only this repository: `uv sync && bin/setu
-provision && bin/setu seed && bin/setu up`.
+configure && bin/setu provision && bin/setu seed && bin/setu up`.
 
 ## Screens, both themes
 

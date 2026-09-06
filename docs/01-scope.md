@@ -67,8 +67,8 @@ These are choices, not gaps.
 - **No truth discovery over source reliability.** Fusion precedence is declared, not
   learned.
 - **No OCR.**
-- **No roles and no signup.** One shared operator account gates the GUI (`D-040`).
-  There is no self-registration and no second identity.
+- **No roles and no signup.** One runtime-configured operator account gates the GUI (`D-040`,
+  `D-041`). There is no bundled password, self-registration or second identity.
 - **No unstructured content.** Documents and natural-language queries are later parts.
 - **No horizontal scale.** Five sources, hundreds of vehicles, one mediator process.
 

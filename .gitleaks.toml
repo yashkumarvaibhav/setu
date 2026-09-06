@@ -1,0 +1,13 @@
+title = "Setu secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "setu-hardcoded-credential"
+description = "Non-empty Setu credential assignment"
+regex = '''(?m)(?:DEFAULT_(?:PASSWORD|SECRET)|SETU_[A-Z0-9_]*PASSWORD|GUI_OPERATOR_(?:PASS|PASSWORD_HASH|SECRET)|POSTGRES_PASSWORD|MARIADB(?:_ROOT)?_PASSWORD)[ \t]*["']?[ \t]*[:=][ \t]*(?:["'][^"'\r\n]+["']|[A-Za-z0-9][A-Za-z0-9@#%_+./:-]*[ \t]*(?:#.*)?$)'''
+
+[[rules.allowlists]]
+description = "Synthetic values used only to exercise credential handling"
+paths = ['''(?:^|/)tests/''']

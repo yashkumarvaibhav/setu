@@ -9,11 +9,14 @@ from pathlib import Path
 import pytest
 
 from gui.auth import OperatorAuth
+from manage.config import ServiceSpec
+from manage.procs import start_process
 from manage.setup import (
     DATABASE_SECRET_KEYS,
     GUI_ENV_KEYS,
     ConfigurationError,
     operator_environment,
+    require_configuration,
     write_configuration,
 )
 from runtime_config import parse_env_file
@@ -59,6 +62,11 @@ def test_configuration_refuses_to_overwrite_existing_file(tmp_path: Path) -> Non
     assert path.read_bytes() == before
 
 
+def test_missing_configuration_fails_closed_with_action(tmp_path: Path) -> None:
+    with pytest.raises(ConfigurationError, match="run bin/setu configure"):
+        require_configuration(tmp_path)
+
+
 def test_configuration_rejects_short_password_without_creating_file(
     tmp_path: Path,
 ) -> None:
@@ -93,3 +101,40 @@ def test_parent_secret_environment_is_not_needed_after_configuration(
     assert set(values) == GUI_ENV_KEYS
     assert all(values.values())
     assert os.environ.keys().isdisjoint(DATABASE_SECRET_KEYS | GUI_ENV_KEYS)
+
+
+def test_child_environment_scrubs_parent_secrets_before_gui_injection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: dict[str, str] = {}
+
+    class FakeProcess:
+        pid = 424242
+
+    def fake_popen(*_args: object, **kwargs: object) -> FakeProcess:
+        captured.update(kwargs["env"])  # type: ignore[arg-type]
+        return FakeProcess()
+
+    monkeypatch.setattr("manage.procs.holder_on", lambda _port: None)
+    monkeypatch.setattr("manage.procs.subprocess.Popen", fake_popen)
+    for key in DATABASE_SECRET_KEYS | GUI_ENV_KEYS | {"GUI_OPERATOR_PASS"}:
+        monkeypatch.setenv(key, "parent-value")
+    injected = {
+        "GUI_OPERATOR_USER": "course-operator",
+        "GUI_OPERATOR_PASSWORD_HASH": "runtime-verifier",
+        "GUI_OPERATOR_SECRET": "runtime-signer",
+    }
+    spec = ServiceSpec(name="gui", port=62001, kind="gui", command=("ignored",))
+
+    start_process(
+        tmp_path,
+        spec,
+        ["ignored"],
+        bind="127.0.0.1",
+        environment=injected,
+        scrub_keys=DATABASE_SECRET_KEYS | GUI_ENV_KEYS | {"GUI_OPERATOR_PASS"},
+    )
+
+    assert all(key not in captured for key in DATABASE_SECRET_KEYS)
+    assert "GUI_OPERATOR_PASS" not in captured
+    assert {key: captured[key] for key in GUI_ENV_KEYS} == injected
