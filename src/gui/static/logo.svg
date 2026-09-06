@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Setu">
+  <defs>
+    <path id="setu-s" d="M50 10v12M50 16H28A10 10 0 0 0 28 36H36A10 10 0 0 1 36 56H14M14 50v12"/>
+    <mask id="setu-gap" maskUnits="userSpaceOnUse">
+      <rect width="64" height="64" fill="#fff"/>
+      <use href="#setu-s" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <use href="#setu-s" fill="none" stroke="#3fada8" stroke-width="8.4" stroke-linecap="square" stroke-linejoin="round" mask="url(#setu-gap)"/>
+</svg>

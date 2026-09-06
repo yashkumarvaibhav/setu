@@ -137,6 +137,7 @@ def _client(
         kwargs["stp_action"] = stp_action
     if lookup is not None:
         kwargs["lookup"] = lookup
+    kwargs["require_login"] = False
     return TestClient(create_app(**kwargs))
 
 
@@ -159,7 +160,7 @@ def test_dashboard_is_compact_and_in_the_primary_nav() -> None:
     assert 'data-density="compact"' in html
     assert 'href="/dashboard"' in html
     assert 'aria-current="page"' in html
-    home = _client(matview=lambda: _matview(), stp_queue=lambda: _queue([])).get("/").text
+    home = _client(matview=lambda: _matview(), stp_queue=lambda: _queue([])).get("/search").text
     assert 'href="/dashboard"' in home
     assert 'href="#counts"' in html
     assert 'href="#queue"' in html

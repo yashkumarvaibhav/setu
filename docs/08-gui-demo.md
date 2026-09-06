@@ -18,8 +18,9 @@ Every plate below is from the reserved `ZZ` test block. `ZZ` is not a MoRTH-issu
 state code.
 
 GUI: <http://127.0.0.1:7200> (also <https://setu.yashkumarvaibhav.me>).
-Start from a clone with only this repository: `uv sync && bin/setu provision &&
-bin/setu seed && bin/setu up`.
+`/` is the public introduction. The operator screens start after login, at
+`/search`. Start from a clone with only this repository: `uv sync && bin/setu
+provision && bin/setu seed && bin/setu up`.
 
 ## Screens, both themes
 
@@ -28,7 +29,7 @@ alone: a verdict chip carries an icon *and* a text label.
 
 | Screen | URL | Light | Dark |
 |---|---|---|---|
-| S1 Search | `/` | [s1-search-light](screenshots/s1-search-light.png) | [s1-search-dark](screenshots/s1-search-dark.png) |
+| S1 Search | `/search` | [s1-search-light](screenshots/s1-search-light.png) | [s1-search-dark](screenshots/s1-search-dark.png) |
 | S2 Vehicle 360 | `/vehicle/ZZ0AAA0001` | [s2-360-light](screenshots/s2-360-light.png) | [s2-360-dark](screenshots/s2-360-dark.png) |
 | S3 Federation trace | `/trace/ZZ0AAA0001` | [s3-trace-light](screenshots/s3-trace-light.png) | [s3-trace-dark](screenshots/s3-trace-dark.png) |
 | S4 Schema match review | `/review` | [s4-review-light](screenshots/s4-review-light.png) | [s4-review-dark](screenshots/s4-review-dark.png) |

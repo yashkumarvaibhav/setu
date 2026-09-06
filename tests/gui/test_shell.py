@@ -34,7 +34,7 @@ FOCUSABLE = re.compile(
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(create_app())
+    return TestClient(create_app(require_login=False))
 
 
 def _body(html: str) -> str:
@@ -147,7 +147,7 @@ def test_mobile_navigation_keeps_every_destination_visible_in_a_fixed_tab_bar() 
     assert "grid-template-columns: repeat(5, minmax(0, 1fr))" in mobile
     assert "overflow-x: auto" not in mobile
 
-    html = TestClient(create_app()).get("/").text
+    html = TestClient(create_app(require_login=False)).get("/search").text
     assert html.count('class="nav-label-wide"') == 5
     assert html.count('class="nav-label-narrow"') == 5
     assert ">Schema review<" in html
@@ -235,7 +235,7 @@ def test_no_raw_hex_outside_tokens() -> None:
 
 def test_empty_and_unavailable_are_different_components(client: TestClient) -> None:
     """Collapsing these is the interface form of `§14.2`."""
-    html = client.get("/").text
+    html = client.get("/search").text
     assert "state-empty" in html
     assert "state-unavailable" in html
     assert html.find("state-empty") != html.find("state-unavailable")
@@ -258,7 +258,7 @@ def test_empty_and_unavailable_are_different_components(client: TestClient) -> N
 def test_loading_and_error_states_exist_as_their_own_components(
     client: TestClient,
 ) -> None:
-    html = client.get("/").text
+    html = client.get("/search").text
     assert "state-loading" in html
     assert "state-error" in html
     assert "skeleton" in html
@@ -274,7 +274,7 @@ def test_status_guide_has_no_fake_runtime_states(client: TestClient) -> None:
     assert 'role="alert"' not in html
     assert 'href="#"' not in html
 
-    production = client.get("/").text
+    production = client.get("/search").text
     assert 'aria-busy="true"' in production
     assert 'aria-live="polite"' in production
     assert 'role="alert"' in production
@@ -393,7 +393,7 @@ def test_the_four_source_states_are_visually_and_textually_distinct(
 def test_dense_surfaces_set_compact_density(client: TestClient) -> None:
     html = client.get("/shell").text
     assert 'data-density="compact"' not in html
-    home = client.get("/").text
+    home = client.get("/search").text
     # Search stays comfortable — the compact attribute must not leak onto home's main.
     home_main = re.search(r"<main\b[^>]*>", home)
     assert home_main is not None

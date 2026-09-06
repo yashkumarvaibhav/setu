@@ -245,7 +245,7 @@ def _found(
 
 
 def _client(lookup: Callable[[str], dict[str, Any]]) -> TestClient:
-    return TestClient(create_app(lookup=lookup))
+    return TestClient(create_app(lookup=lookup, require_login=False))
 
 
 def _panel(html: str, name: str) -> str:
@@ -766,7 +766,7 @@ def test_search_found_links_to_the_360() -> None:
             "sources": _sources(),
         }
 
-    html = _client(lookup).get("/", params={"q": "zz 0a aa 0001"}).text
+    html = _client(lookup).get("/search", params={"q": "zz 0a aa 0001"}).text
     assert f"/vehicle/{FIXTURE_CLEAN_INSURED}" in html
     js = (STATIC / "search.js").read_text(encoding="utf-8")
     assert "/vehicle/" in js

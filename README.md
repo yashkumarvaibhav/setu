@@ -94,9 +94,10 @@ bin/setu start <name>   # bring that source back (§21 step 9)
 bin/setu down           # stop services; engine volumes survive
 ```
 
-Then open <http://127.0.0.1:7200> or <https://setu.yashkumarvaibhav.me>. Search,
-Vehicle 360, federation trace, schema-match review and the enforcement
-dashboard are all live. The Part A report is [`docs/README.md`](docs/README.md).
+Then open <http://127.0.0.1:7200> or <https://setu.yashkumarvaibhav.me>. The
+public page explains the project. Search, Vehicle 360, federation trace,
+schema-match review and the enforcement dashboard sit behind the single
+operator login. The Part A report is [`docs/README.md`](docs/README.md).
 
 ### Verifying
 

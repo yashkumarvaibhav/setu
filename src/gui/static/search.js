@@ -189,7 +189,7 @@
       var heading = root.querySelector("h2");
       var retry = root.querySelector("a.btn");
       if (heading) heading.textContent = sourceTitle + " did not respond";
-      if (retry) retry.href = "/?q=" + encodeURIComponent(attemptedQuery || canon);
+      if (retry) retry.href = "/search?q=" + encodeURIComponent(attemptedQuery || canon);
       announce(sourceTitle + " did not respond");
       return;
     }
@@ -258,11 +258,16 @@
     showLoading();
     fetch("/api/search?q=" + encodeURIComponent(raw))
       .then(function (response) {
+        if (response.status === 401) {
+          window.location.assign("/login?next=/search");
+          return null;
+        }
         return response.json().then(function (body) {
           return { ok: response.ok, body: body };
         });
       })
       .then(function (result) {
+        if (!result) return;
         if (result.body && result.body.kind === "malformed") {
           showMalformed();
           return;

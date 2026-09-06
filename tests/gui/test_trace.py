@@ -290,7 +290,13 @@ def _q3_doc() -> dict[str, Any]:
 
 
 def _client(trace: TraceFn) -> TestClient:
-    return TestClient(create_app(lookup=lambda _c: {"kind": "not_found"}, trace=trace))
+    return TestClient(
+        create_app(
+            lookup=lambda _c: {"kind": "not_found"},
+            trace=trace,
+            require_login=False,
+        )
+    )
 
 
 def test_idle_trace_is_not_an_empty_plan() -> None:
@@ -486,7 +492,7 @@ def test_360_still_links_to_the_trace() -> None:
         }
 
     html = TestClient(
-        create_app(lookup=lookup, trace=lambda _q, _v: _q1_doc())
+        create_app(lookup=lookup, trace=lambda _q, _v: _q1_doc(), require_login=False)
     ).get(f"/vehicle/{FIXTURE_CLEAN_INSURED}").text
     assert f"/trace/{FIXTURE_CLEAN_INSURED}" in html
     assert "federation trace" in html.lower()

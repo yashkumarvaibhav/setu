@@ -9,7 +9,7 @@
     <p class="lede">Check one vehicle across five isolated registries.</p>
   </header>
 
-  <form id="search-form" class="search" role="search" action="/" method="get" novalidate>
+  <form id="search-form" class="search" role="search" action="/search" method="get" novalidate>
     <div class="field">
       <label for="plate">Vehicle registration</label>
       <input id="plate" name="q" type="search" value="{{ query }}" autocomplete="off" spellcheck="false" placeholder="ZZ 0A AA 0001" aria-describedby="plate-hint search-canonical">
@@ -98,7 +98,7 @@
   </div>
 </template>
 <template id="tpl-unavailable">
-  {{ unavailable_state("A registry", "Setu could not complete the search because this registry did not answer. Retry before relying on the result.", retry_href="/") }}
+  {{ unavailable_state("A registry", "Setu could not complete the search because this registry did not answer. Retry before relying on the result.", retry_href="/search") }}
 </template>
 <template id="tpl-found">
   <div class="state-found" role="status">

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% from "macros.html" import status_chip, source_chip %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="{{ static_url('landing.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container landing">
+  <header class="landing-hero">
+    <span class="landing-mark" aria-hidden="true">
+      <img src="{{ static_url('logo.svg') }}" width="72" height="72" alt="">
+    </span>
+    <p class="eyebrow">CSE656 · Information Integration</p>
+    <h1>Is this vehicle insured right now?</h1>
+    <p class="lede">Setu asks five isolated vehicle registries at the moment you ask, then returns one answer with the evidence still attached. If a registry does not answer, Setu will not pretend it did.</p>
+    <p class="landing-actions">
+      {% if signed_in %}
+      <a class="btn" href="/search">Open Setu</a>
+      {% else %}
+      <a class="btn" href="/login">Log in to Setu</a>
+      {% endif %}
+      <a class="btn btn--ghost" href="#question">Read how it works</a>
+    </p>
+  </header>
+
+  <section class="landing-section" id="question" aria-labelledby="question-heading">
+    <h2 id="question-heading">The question</h2>
+    <p>A vehicle passes a highway camera. Within seconds the operator needs a defensible answer: is it insured right now? If not, did cover lapse, was it never insured, or do we simply not know? Has it been reported stolen or already scrapped? Should this become an enforcement case?</p>
+    <p>No single registry can say. The registration office does not hold policies. The insurance consortium does not hold chassis numbers. The camera network records a string of characters, not a vehicle. The crime registry may know about a theft the other four have never heard of.</p>
+    <p><em>Setu</em> means <em>bridge</em>. Five authorities built five stores in isolation and never agreed on a column name. This is the bridge, and it is built to show its working.</p>
+  </section>
+
+  <section class="landing-section" id="how" aria-labelledby="how-heading">
+    <h2 id="how-heading">How it works</h2>
+    <p>Setu is a mediator, not a warehouse. It does not copy the five registries into one database. It queries them when you search, through five wrapper APIs, and assembles a Vehicle 360 at that moment.</p>
+    <ul>
+      <li>Five isolated stores, five processes, five ports. The mediator holds no database password.</li>
+      <li>Each registry spells the plate differently. Setu accepts any of those spellings and shows the standard form before it searches.</li>
+      <li>Every value on screen still names its source, the mapping rule that produced it, and the transforms it passed through.</li>
+      <li>When the evidence cannot support a verdict, Setu says so. That refusal is a verdict, not an error.</li>
+    </ul>
+  </section>
+
+  <section class="landing-section" id="registries" aria-labelledby="registries-heading">
+    <h2 id="registries-heading">Five registries</h2>
+    <p>Four storage technologies across five isolated stores. The isolation is the assignment; a fifth engine would be padding.</p>
+    <div class="registry-grid">
+      <article class="registry-card">
+        <span class="eyebrow">Sightings</span>
+        <h3>ANPR</h3>
+        <p>State traffic cameras. A plate string, a time, a place — not a vehicle identity.</p>
+      </article>
+      <article class="registry-card">
+        <span class="eyebrow">Cover</span>
+        <h3>Insurance</h3>
+        <p>Whether a policy exists, and whether it is active, expired, cancelled or not yet started.</p>
+      </article>
+      <article class="registry-card">
+        <span class="eyebrow">Identity</span>
+        <h3>RTO</h3>
+        <p>The registration record: make, model, owner, and the authoritative plate.</p>
+      </article>
+      <article class="registry-card">
+        <span class="eyebrow">Adverse</span>
+        <h3>Theft</h3>
+        <p>Unresolved theft and scrappage. A hit here outranks an insurance status.</p>
+      </article>
+      <article class="registry-card">
+        <span class="eyebrow">Enforcement</span>
+        <h3>MoRTH</h3>
+        <p>Cases Setu files when — and only when — the evidence justifies it.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="landing-section" id="verdicts" aria-labelledby="verdicts-heading">
+    <h2 id="verdicts-heading">Six verdicts</h2>
+    <p>Teal is for actions. Green, amber and red are for state. Every verdict pairs colour with an icon and a word, because a colour-blind reading of “red” as “failed” when it means “expired” files the wrong case.</p>
+    <ul class="verdict-list">
+      <li>
+        {{ status_chip("insured", "Insured") }}
+        <p>An active policy covers the vehicle.</p>
+      </li>
+      <li>
+        {{ status_chip("expired", "Expired") }}
+        <p>Policies exist, but none is active and at least one has lapsed.</p>
+      </li>
+      <li>
+        {{ status_chip("not-covered", "Not covered") }}
+        <p>Policies exist, but all are cancelled or have not started. This is not an expiry.</p>
+      </li>
+      <li>
+        {{ status_chip("uninsured", "Uninsured") }}
+        <p>The insurance registry answered and holds no policy for this vehicle.</p>
+      </li>
+      <li>
+        {{ status_chip("stolen", "Stolen or scrapped") }}
+        <p>An unresolved theft or scrappage record takes priority over cover.</p>
+      </li>
+      <li>
+        {{ status_chip("insufficient", "Insufficient evidence") }}
+        <p>The identity could not be resolved, or a required registry did not answer. Setu will not enforce automatically.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="landing-section" id="evidence" aria-labelledby="evidence-heading">
+    <h2 id="evidence-heading">A silence is not an empty answer</h2>
+    <p>If the insurance registry times out, Setu must not render that as “no policy on record”. One is a failed question; the other is a fine. The source strip on every result keeps those four states distinct:</p>
+    <p class="chip-row" aria-label="Registry response states">
+      {{ source_chip("Insurance registry", "answered", 40) }}
+      {{ source_chip("Theft registry", "empty") }}
+      {{ source_chip("MoRTH", "pruned") }}
+      {{ source_chip("Insurance registry", "no-response") }}
+    </p>
+    <p>Answered, answered with nothing found, not asked, and no response are four different facts. Collapsing any two of them is how a timeout becomes a citizen’s penalty.</p>
+  </section>
+
+  <section class="landing-section" id="team" aria-labelledby="team-heading">
+    <h2 id="team-heading">Team</h2>
+    <p>CSE656 Information Integration and Analytics, Project 1 Part A — identification of uninsured vehicles.</p>
+    <div class="team-grid">
+      <article class="team-card">
+        <span class="eyebrow">MT25091</span>
+        <h3>Yash Kumar Vaibhav</h3>
+        <p>Team lead</p>
+      </article>
+      <article class="team-card">
+        <span class="eyebrow">MT25024</span>
+        <h3>Harsha Verma</h3>
+        <p>Member</p>
+      </article>
+      <article class="team-card">
+        <span class="eyebrow">MT25077</span>
+        <h3>Priyanshu</h3>
+        <p>Member</p>
+      </article>
+      <article class="team-card">
+        <span class="eyebrow">MT25075</span>
+        <h3>Pinaksh Kumar Jha</h3>
+        <p>Member</p>
+      </article>
+    </div>
+    <p class="landing-footnote">Every plate, person, policy and FIR in this system is synthetic. Plates come from the reserved test block ZZ, which is not a state code issued on the road.</p>
+  </section>
+</div>
+{% endblock %}

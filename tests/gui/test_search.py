@@ -94,7 +94,7 @@ def _results(html: str) -> str:
 def _client(
     lookup: Callable[[str], dict[str, Any]] | None = None,
 ) -> TestClient:
-    return TestClient(create_app(lookup=lookup))
+    return TestClient(create_app(lookup=lookup, require_login=False))
 
 
 def test_five_design_spellings_share_one_canonical() -> None:
@@ -139,7 +139,7 @@ def test_five_fixture_spellings_resolve_to_the_same_vehicle() -> None:
         plate.lower,
     )
     for spelling in spellings:
-        html = client.get("/", params={"q": spelling}).text
+        html = client.get("/search", params={"q": spelling}).text
         shown = _results(html)
         assert FIXTURE_CLEAN_INSURED in html
         assert "state-found" in shown
@@ -152,7 +152,7 @@ def test_lowercase_spaced_design_example_shows_standard_plate_in_the_header() ->
     def lookup(canonical: str) -> dict[str, Any]:
         return _found_payload(canonical)
 
-    html = _client(lookup).get("/", params={"q": "dl 8c ab 1234"}).text
+    html = _client(lookup).get("/search", params={"q": "dl 8c ab 1234"}).text
     header = html[html.find('id="search-canonical"') : html.find('id="search-canonical"') + 600]
     assert "DL8CAB1234" in header
     assert "Standard plate" in header
@@ -160,7 +160,7 @@ def test_lowercase_spaced_design_example_shows_standard_plate_in_the_header() ->
 
 
 def test_idle_search_offers_a_runnable_synthetic_fixture_without_internal_repetition() -> None:
-    html = _client().get("/").text
+    html = _client().get("/search").text
     visible = html.split("<template", 1)[0]
     assert 'placeholder="ZZ 0A AA 0001"' in visible
     assert "Try" in visible and "ZZ0AAA0001" in visible
@@ -173,7 +173,7 @@ def test_hyphenated_design_example_is_the_same_vehicle() -> None:
     def lookup(canonical: str) -> dict[str, Any]:
         return _found_payload(canonical)
 
-    html = _client(lookup).get("/", params={"q": "DL-8C-AB-1234"}).text
+    html = _client(lookup).get("/search", params={"q": "DL-8C-AB-1234"}).text
     shown = _results(html)
     assert "DL8CAB1234" in html
     assert "state-found" in shown
@@ -181,7 +181,7 @@ def test_hyphenated_design_example_is_the_same_vehicle() -> None:
 
 
 def test_malformed_names_the_format_and_does_not_say_not_found() -> None:
-    html = _client(lambda _c: _found_payload()).get("/", params={"q": "NOTAPLATE"}).text
+    html = _client(lambda _c: _found_payload()).get("/search", params={"q": "NOTAPLATE"}).text
     shown = _results(html)
     assert "state-error" in shown
     assert "not found" not in shown.lower()
@@ -195,7 +195,7 @@ def test_malformed_does_not_dispatch_to_the_mediator() -> None:
     def lookup(_canonical: str) -> dict[str, Any]:
         raise AssertionError("malformed plates must not be dispatched")
 
-    response = _client(lookup).get("/", params={"q": "NOTAPLATE"})
+    response = _client(lookup).get("/search", params={"q": "NOTAPLATE"})
     assert response.status_code == 200
     api = _client(lookup).get("/api/search", params={"q": "NOTAPLATE"})
     assert api.status_code == 400
@@ -206,7 +206,7 @@ def test_malformed_does_not_dispatch_to_the_mediator() -> None:
 
 def test_not_found_is_h10_not_an_error() -> None:
     unknown = "ZZ9ZZZ9999"
-    html = _client(lambda c: _not_found_payload(c)).get("/", params={"q": unknown}).text
+    html = _client(lambda c: _not_found_payload(c)).get("/search", params={"q": unknown}).text
     shown = _results(html)
     assert "state-not-found" in shown
     assert "state-error" not in shown
@@ -218,7 +218,7 @@ def test_not_found_is_h10_not_an_error() -> None:
 
 def test_unavailable_is_not_not_found_and_not_empty_policies() -> None:
     html = _client(lambda c: _unavailable_payload(c)).get(
-        "/", params={"q": FIXTURE_CLEAN_INSURED}
+        "/search", params={"q": FIXTURE_CLEAN_INSURED}
     ).text
     shown = _results(html)
     assert "state-unavailable" in shown
@@ -232,7 +232,7 @@ def test_unavailable_is_not_not_found_and_not_empty_policies() -> None:
 def test_found_still_shows_a_silent_source_as_no_response_not_empty() -> None:
     """morth silence on a resolved vehicle is a chip, not 'no policies'."""
     html = _client(lambda c: _found_payload(c)).get(
-        "/", params={"q": FIXTURE_CLEAN_INSURED}
+        "/search", params={"q": FIXTURE_CLEAN_INSURED}
     ).text
     shown = _results(html)
     assert "state-found" in shown
@@ -244,7 +244,7 @@ def test_found_still_shows_a_silent_source_as_no_response_not_empty() -> None:
 
 
 def test_idle_search_is_comfortable_density() -> None:
-    html = _client().get("/").text
+    html = _client().get("/search").text
     main = re.search(r"<main\b[^>]*>", html)
     assert main is not None
     assert "compact" not in main.group(0)
@@ -265,7 +265,7 @@ def test_search_button_is_accent_action_not_success_green() -> None:
 
 
 def test_loading_state_is_in_the_page_and_announced() -> None:
-    html = _client().get("/").text
+    html = _client().get("/search").text
     assert "tpl-loading" in html
     assert "aria-live" in html
     assert "Querying five registries" in html
@@ -275,11 +275,11 @@ def test_loading_state_is_in_the_page_and_announced() -> None:
 
 
 def test_ajax_search_replaces_stale_state_and_keeps_retry_query() -> None:
-    html = _client().get("/").text
+    html = _client().get("/search").text
     js = (STATIC / "search.js").read_text(encoding="utf-8")
     assert 'id="tpl-idle"' in html
     assert "stripExisting();\n    root.replaceChildren();" in js
-    assert 'retry.href = "/?q=" + encodeURIComponent(attemptedQuery || canon)' in js
+    assert 'retry.href = "/search?q=" + encodeURIComponent(attemptedQuery || canon)' in js
     assert 'sourceTitle + " did not respond"' in js
     assert "clearCanonical();" in js
 
@@ -310,7 +310,7 @@ def test_mediator_outage_is_unavailable_not_an_invalid_request() -> None:
         raise MediatorUnreachable("The mediator did not respond.")
 
     client = _client(boom)
-    html = _results(client.get("/", params={"q": FIXTURE_CLEAN_INSURED}).text)
+    html = _results(client.get("/search", params={"q": FIXTURE_CLEAN_INSURED}).text)
     assert "state-unavailable" in html
     assert "state-error" not in html
     api = client.get("/api/search", params={"q": FIXTURE_CLEAN_INSURED})

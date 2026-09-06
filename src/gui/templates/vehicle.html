@@ -136,6 +136,6 @@
 
 <template id="tpl-panel-loading">{{ loading_state("Loading panel") }}</template>
 <template id="tpl-panel-empty">{{ empty_state("No policies on record", "The insurance registry answered. It holds nothing for this plate.") }}</template>
-<template id="tpl-panel-unavailable">{{ unavailable_state("Insurance registry", "The registry did not answer. This is not an empty policy list.", retry_href="/") }}</template>
+<template id="tpl-panel-unavailable">{{ unavailable_state("Insurance registry", "The registry did not answer. This is not an empty policy list.", retry_href="/search") }}</template>
 <template id="tpl-panel-error">{{ error_state("This panel could not be shown", "Reload the vehicle. This is not an empty answer.") }}</template>
 {% endblock %}

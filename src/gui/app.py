@@ -1,10 +1,11 @@
 """The GUI process (`SETU-0038` to `SETU-0045`, `§19`, `§19.6`).
 
-This application is the shell, search, Vehicle 360, the federation trace,
-schema match review, and the enforcement dashboard. Brand-kit tokens, both
-themes, skip-link, focus rings, and the shared components that keep `§14.2`
-visible — empty and unavailable are different templates, not two captions on
-one box.
+This application is the public landing page, the operator login, search,
+Vehicle 360, the federation trace, schema match review, and the enforcement
+dashboard. Brand-kit tokens, both themes, skip-link, focus rings, and the
+shared components that keep `§14.2` visible — empty and unavailable are
+different templates, not two captions on one box. A single shared operator
+account gates the tool (`D-040`); there is no signup.
 
 It holds no database credential. Lookup, trace, the match queue, the hot view
 and the STP queue reach the mediator over HTTP (`ARCHITECTURE.md`); this
@@ -20,7 +21,7 @@ from collections.abc import Awaitable, Callable
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Any
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import httpx
 from fastapi import FastAPI, Form, Request
@@ -29,6 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from gui import dashboard_view, review_view, trace_view, vehicle_view
+from gui.auth import COOKIE_NAME, SESSION_MAX_AGE, OperatorAuth, is_public_path, safe_next
 from gui.plate import MALFORMED_MESSAGE, parse_plate
 from gui.search_view import (
     context_from_document,
@@ -224,6 +226,10 @@ def http_stp_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[s
     return _response_object(response, "The case action response")
 
 
+def _signed_in(request: Request) -> dict[str, bool]:
+    return {"signed_in": bool(getattr(request.state, "operator", None))}
+
+
 def create_app(
     *,
     lookup: LookupFn | None = None,
@@ -235,9 +241,19 @@ def create_app(
     stp_queue: StpQueueFn | None = None,
     stp_action: StpActionFn | None = None,
     mediator_url: str | None = None,
+    require_login: bool = True,
+    operator_auth: OperatorAuth | None = None,
 ) -> FastAPI:
-    templates = Jinja2Templates(directory=str(TEMPLATES))
+    templates = Jinja2Templates(
+        directory=str(TEMPLATES),
+        context_processors=[_signed_in],
+    )
     versions = static_versions()
+    gate = (
+        operator_auth
+        if operator_auth is not None
+        else OperatorAuth.from_env(require_login=require_login)
+    )
 
     def static_url(name: str) -> str:
         version = versions.get(name)
@@ -250,6 +266,24 @@ def create_app(
         version="1",
     )
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+
+    @app.middleware("http")
+    async def operator_gate(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        operator = gate.read(request.cookies.get(COOKIE_NAME))
+        request.state.operator = operator
+        if not gate.require_login or is_public_path(request.url.path):
+            return await call_next(request)
+        if operator:
+            return await call_next(request)
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": "Sign in is required."}, status_code=401)
+        target = request.url.path
+        if request.url.query:
+            target = f"{target}?{request.url.query}"
+        nxt = quote(target, safe="/?&=")
+        return RedirectResponse(f"/login?next={nxt}", status_code=303)
 
     @app.middleware("http")
     async def static_cache_control(
@@ -294,8 +328,77 @@ def create_app(
         return JSONResponse({"status": "HEALTHY", "source_id": "gui"})
 
     @app.get("/")
-    def home(request: Request, q: str = "") -> Response:
+    def landing(request: Request) -> Response:
+        return templates.TemplateResponse(
+            request,
+            "landing.html",
+            {"page": "landing", "title": "Setu", "shell": "site"},
+        )
+
+    @app.get("/search")
+    def search(request: Request, q: str = "") -> Response:
         return templates.TemplateResponse(request, "home.html", _page_context(q, held))
+
+    @app.get("/login")
+    def login_form(request: Request, next: str = "/search") -> Response:
+        destination = safe_next(next)
+        if getattr(request.state, "operator", None):
+            return RedirectResponse(destination, status_code=303)
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {
+                "page": "login",
+                "title": "Log in — Setu",
+                "shell": "login",
+                "error": "",
+                "username": "",
+                "next_path": destination,
+            },
+        )
+
+    @app.post("/login")
+    def login_submit(
+        request: Request,
+        username: Annotated[str, Form()] = "",
+        password: Annotated[str, Form()] = "",
+        next: Annotated[str, Form()] = "/search",
+    ) -> Response:
+        destination = safe_next(next)
+        if gate.accepted(username, password):
+            response = RedirectResponse(destination, status_code=303)
+            response.set_cookie(
+                key=COOKIE_NAME,
+                value=gate.issue(gate.username),
+                httponly=True,
+                samesite="lax",
+                max_age=SESSION_MAX_AGE,
+                path="/",
+                secure=request.url.scheme == "https",
+            )
+            return response
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {
+                "page": "login",
+                "title": "Log in — Setu",
+                "shell": "login",
+                "error": (
+                    "Those details were not recognised. Check the username "
+                    "and password, then try again."
+                ),
+                "username": username,
+                "next_path": destination,
+            },
+            status_code=401,
+        )
+
+    @app.post("/logout")
+    def logout() -> Response:
+        response = RedirectResponse("/", status_code=303)
+        response.delete_cookie(COOKIE_NAME, path="/")
+        return response
 
     @app.get("/api/search")
     def api_search(q: str = "") -> JSONResponse:

@@ -222,6 +222,7 @@ def _client(
         kwargs["match_action"] = action
     if run is not None:
         kwargs["match_run"] = run
+    kwargs["require_login"] = False
     return TestClient(create_app(**kwargs))
 
 
@@ -615,5 +616,5 @@ def test_review_is_in_the_primary_nav() -> None:
     html = _client(lambda: _queue_doc()).get("/review").text
     assert 'href="/review"' in html
     assert "aria-current=\"page\"" in html
-    home = _client(lambda: _queue_doc()).get("/").text
+    home = _client(lambda: _queue_doc()).get("/search").text
     assert 'href="/review"' in home
