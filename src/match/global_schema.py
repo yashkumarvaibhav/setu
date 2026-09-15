@@ -274,3 +274,21 @@ GLOBAL_ATTRIBUTE_INDEX: Final[dict[str, frozenset[str]]] = {
     for relation in MEDIATED_SCHEMA.relations
 }
 """Lookup used by `§10.1` parse to reject an unknown name rather than drop it."""
+
+STRUCTURAL_ATTRIBUTES: Final[frozenset[tuple[str, str]]] = frozenset(
+    {
+        ("Adverse", "kind"),
+    }
+)
+"""`(relation, attribute)` pairs no correspondence can ever supply.
+
+`Adverse.kind` is a constant chosen by the branch a row arrived on — `THEFT` from
+`theft.theft_report`, `SCRAPPAGE` from `theft.scrappage` (`MR-057`, `MR-062`) — so its
+GAV rules carry no source attribute and no pairing key at all. The compile gate already
+exempts them (`requires_accepted=False`, `§9.7`); `completeness()` must exempt them too,
+or the review screen reports a gap no reviewer action can close.
+
+`tests/mapping/test_compile.py` recomputes this set from `GAV_VIEWS` so it cannot drift
+away from the rules it describes. It is declared here, not imported from `mapping`,
+because `mapping` imports `match` and the dependency may not run both ways.
+"""
