@@ -21,12 +21,15 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from common.apitoken import HEADER, TokenUnavailable, api_token, matches
 from match.review import queue_document, run_into_store
 from match.store import CorrespondenceStore, IncompleteMapping, PairKey, load_store
 from mediator.catalog import SourceCatalog
 from mediator.demo import DemoBaselineError, restore_demo_mapping_baseline
 from mediator.lookup import lookup_vehicle
 from mediator.matview import MatViewSilence, document_of, refresh_document, status_of
+from mediator.reformulate import NeedsIdentityResolution
+from mediator.resolve import SightingEvidence
 from mediator.review_queue import ReviewQueue
 from mediator.stp import dismiss_queued, file_queued
 from mediator.trace import lookup_trace
@@ -83,6 +86,7 @@ def create_app(
     *,
     store: CorrespondenceStore | None = None,
     autorun: bool = True,
+    require_token: bool | None = None,
 ) -> FastAPI:
     held = store if store is not None else load_store(app_root)
     app = FastAPI(
@@ -94,6 +98,42 @@ def create_app(
     app.state.app_root = app_root
     app.state.autorun = autorun
     app.state.matview_lock = threading.Lock()
+
+    def guard(request: Request) -> None:
+        """Every mutating route passes through here (`common.apitoken`).
+
+        Reads are deliberately left open — they are loopback-only, and the trace,
+        queue and match screens *are* the demonstration. Writes are not: filing a
+        case changes what the Ministry holds.
+
+        With `require_token=None` the gate switches itself on exactly when the
+        install has an operator secret to derive from. That is not a fail-open
+        default: an install with no `.env` cannot `provision`, `seed` or `up`
+        either (`D-041`), so there is no configured system in which writes are
+        unguarded — only unconfigured ones, and those hold no data to protect.
+        """
+        if require_token is False:
+            return
+        try:
+            expected = api_token(app.state.app_root)
+        except TokenUnavailable as exc:
+            if require_token is None:
+                return
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    f"This mediator cannot authenticate writes: {exc}. Reads are "
+                    "unaffected."
+                ),
+            ) from exc
+        if not matches(request.headers.get(HEADER), expected):
+            raise HTTPException(
+                status_code=401,
+                detail=(
+                    f"{HEADER} missing or wrong. State-changing mediator routes are "
+                    "operator-only; the GUI sends this header for you."
+                ),
+            )
 
     @app.exception_handler(IncompleteMapping)
     async def incomplete_mapping(_request: Request, exc: IncompleteMapping) -> Response:
@@ -109,17 +149,53 @@ def create_app(
             status=409,
         )
 
+    @app.exception_handler(NeedsIdentityResolution)
+    async def needs_identity(
+        _request: Request, exc: NeedsIdentityResolution
+    ) -> Response:
+        """A plate `§10.2` cannot invert is a bad request, never a server fault.
+
+        `§12.1` stage 1 rescues the damaged-but-recognisable ones before this is
+        reached (`D-012`), so anything arriving here is a string no blocking key
+        fits. Returning 500 would file it under "a source broke", which is exactly
+        the conflation `§14.2` forbids.
+        """
+        return _json(
+            {
+                "detail": (
+                    f"{exc}. This is a malformed plate, not a failed registry."
+                ),
+                "kind": "malformed",
+            },
+            status=400,
+        )
+
     @app.get("/health")
     def health() -> JSONResponse:
         return JSONResponse({"status": "HEALTHY", "source_id": "mediator"})
 
     @app.get("/lookup")
-    def lookup(vrn: str = "") -> Response:
-        """Q1 search document for the GUI. Silence is not emptiness (`§14.2`)."""
+    def lookup(vrn: str = "", body_type: str = "", jurisdiction: str = "") -> Response:
+        """Q1 search document for the GUI. Silence is not emptiness (`§14.2`).
+
+        `body_type` and `jurisdiction` are what the camera reported alongside the
+        characters. They are optional, and they matter only when the plate itself is
+        damaged: `§12.1` will not accept a repaired plate on closeness alone, so a
+        caller that has corroborating evidence must hand it over to get an answer.
+        """
         plate = vrn.strip()
         if not plate:
             raise HTTPException(status_code=400, detail="vrn is required")
-        return _json(lookup_vehicle(app.state.app_root, plate, store=held))
+        seen = body_type.strip()
+        where = jurisdiction.strip()
+        sighting = (
+            SightingEvidence(body_type=seen or None, jurisdiction=where or None)
+            if (seen or where)
+            else None
+        )
+        return _json(
+            lookup_vehicle(app.state.app_root, plate, store=held, sighting=sighting)
+        )
 
     @app.get("/trace")
     def trace(query: str = "Q1", vrn: str = "") -> Response:
@@ -145,8 +221,9 @@ def create_app(
         return _json(ReviewQueue(app.state.app_root).as_document())
 
     @app.post("/stp/file")
-    def stp_file(body: StpQueueAction) -> Response:
+    def stp_file(body: StpQueueAction, request: Request) -> Response:
         """Operator files a queued item through the morth wrapper (`§17.2`)."""
+        guard(request)
         try:
             result = file_queued(
                 app.state.app_root,
@@ -163,8 +240,9 @@ def create_app(
         return _json(result.as_dict())
 
     @app.post("/stp/dismiss")
-    def stp_dismiss(body: StpQueueAction) -> Response:
+    def stp_dismiss(body: StpQueueAction, request: Request) -> Response:
         """Operator dismisses a queued item. Nothing is written to MoRTH."""
+        guard(request)
         try:
             result = dismiss_queued(
                 app.state.app_root,
@@ -190,8 +268,14 @@ def create_app(
         return _json(status_of(app.state.app_root).as_dict())
 
     @app.post("/matview/refresh")
-    def matview_refresh(body: MatViewRefreshRequest) -> Response:
-        """Maintain the counts view; silence never becomes an empty table."""
+    def matview_refresh(body: MatViewRefreshRequest, request: Request) -> Response:
+        """Maintain the counts view; silence never becomes an empty table.
+
+        Guarded like every other write, and `demo-rebuild` especially: it rewrites
+        the whole correspondence ledger, which is the most consequential state this
+        process owns.
+        """
+        guard(request)
         try:
             with app.state.matview_lock:
                 baseline = None
@@ -225,12 +309,14 @@ def create_app(
         return _json(queue_document(held))
 
     @app.post("/match/run")
-    def run() -> Response:
+    def run(request: Request) -> Response:
+        guard(request)
         diff = run_into_store(app_root, held)
         return _json({"diff": diff.to_dict(), "queue": queue_document(held)})
 
     @app.post("/match/accept")
-    def accept(body: ReviewRequest) -> Response:
+    def accept(body: ReviewRequest, request: Request) -> Response:
+        guard(request)
         try:
             item = held.accept(body.key(), body.actor)
         except KeyError as exc:
@@ -240,7 +326,8 @@ def create_app(
         return _json(item.to_dict())
 
     @app.post("/match/reject")
-    def reject(body: ReviewRequest) -> Response:
+    def reject(body: ReviewRequest, request: Request) -> Response:
+        guard(request)
         try:
             item = held.reject(body.key(), body.actor)
         except KeyError as exc:
@@ -250,7 +337,8 @@ def create_app(
         return _json(item.to_dict())
 
     @app.post("/match/edit")
-    def edit(body: ReviewRequest) -> Response:
+    def edit(body: ReviewRequest, request: Request) -> Response:
+        guard(request)
         try:
             item = held.edit(
                 body.key(),

@@ -30,6 +30,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from common.apitoken import HEADER, TokenUnavailable, api_token
 from gui import dashboard_view, review_view, trace_view, vehicle_view
 from gui.auth import COOKIE_NAME, SESSION_MAX_AGE, OperatorAuth, is_public_path, safe_next
 from gui.plate import MALFORMED_MESSAGE, parse_plate
@@ -176,11 +177,27 @@ def http_queue(*, base_url: str) -> dict[str, Any]:
     return _response_object(response, "The match queue response")
 
 
+def _write_headers() -> dict[str, str]:
+    """Header the mediator's state-changing routes require (`common.apitoken`).
+
+    Derived, not stored: the GUI already reads the operator secret to sign its own
+    cookies, so there is no second secret to distribute or keep in step. An install
+    without one gets an empty mapping and the mediator's own gate decides — which,
+    on an unconfigured install, is to allow (nothing is configured to protect).
+    """
+    try:
+        return {HEADER: api_token(APP_ROOT)}
+    except TokenUnavailable:
+        return {}
+
+
 def http_match_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[str, Any]:
     path = {"accept": "/match/accept", "reject": "/match/reject", "edit": "/match/edit"}[verb]
     try:
         with httpx.Client(timeout=15.0) as client:
-            response = client.post(f"{base_url}{path}", json=body)
+            response = client.post(
+                f"{base_url}{path}", json=body, headers=_write_headers()
+            )
             if response.status_code == 400:
                 raise ValueError(_http_detail(response))
             if response.status_code == 404:
@@ -196,7 +213,7 @@ def http_match_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict
 def http_match_run(*, base_url: str) -> dict[str, Any]:
     try:
         with httpx.Client(timeout=120.0) as client:
-            response = client.post(f"{base_url}/match/run")
+            response = client.post(f"{base_url}/match/run", headers=_write_headers())
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
@@ -278,7 +295,9 @@ def http_stp_action(verb: str, body: dict[str, Any], *, base_url: str) -> dict[s
     path = {"file": "/stp/file", "dismiss": "/stp/dismiss"}[verb]
     try:
         with httpx.Client(timeout=30.0) as client:
-            response = client.post(f"{base_url}{path}", json=body)
+            response = client.post(
+                f"{base_url}{path}", json=body, headers=_write_headers()
+            )
             if response.status_code == 400:
                 raise ValueError(_http_detail(response))
             if response.status_code == 404:
