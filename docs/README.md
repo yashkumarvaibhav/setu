@@ -3,9 +3,9 @@
 | Name | Roll number | Role |
 |---|---|---|
 | Yash Kumar Vaibhav | MT25091 | Team lead |
-| Harsha Verma | MT25024 | — |
-| Priyanshu | MT25077 | — |
-| Pinaksh Kumar Jha | MT25075 | — |
+| Harsha Verma | MT25024 | Member |
+| Priyanshu | MT25077 | Member |
+| Pinaksh Kumar Jha | MT25075 | Member |
 
 CSE656 Information Integration and Applications · Project 1 · Part A (15 marks).
 Eight files, one per rubric item. A TA grading item 5 should open item 5's file
