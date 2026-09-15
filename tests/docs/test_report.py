@@ -37,9 +37,9 @@ COORD_SUBMISSION = APP_ROOT.parent / "SUBMISSION.md"
 # across eight files is an avoidable way to look careless.
 ROSTER: tuple[tuple[str, str, str], ...] = (
     ("Yash Kumar Vaibhav", "MT25091", "Team lead"),
-    ("Harsha Verma", "MT25024", "—"),
-    ("Priyanshu", "MT25077", "—"),
-    ("Pinaksh Kumar Jha", "MT25075", "—"),
+    ("Harsha Verma", "MT25024", "Member"),
+    ("Priyanshu", "MT25077", "Member"),
+    ("Pinaksh Kumar Jha", "MT25075", "Member"),
 )
 
 FIRST_LINES = {

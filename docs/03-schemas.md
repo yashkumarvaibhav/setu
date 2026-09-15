@@ -3,9 +3,9 @@
 | Name | Roll number | Role |
 |---|---|---|
 | Yash Kumar Vaibhav | MT25091 | Team lead |
-| Harsha Verma | MT25024 | — |
-| Priyanshu | MT25077 | — |
-| Pinaksh Kumar Jha | MT25075 | — |
+| Harsha Verma | MT25024 | Member |
+| Priyanshu | MT25077 | Member |
+| Pinaksh Kumar Jha | MT25075 | Member |
 
 Setu federates five vehicle registries that were designed in isolation and show it. This
 document is the schema half of that claim; `04-data.md` is the data half. Every number and

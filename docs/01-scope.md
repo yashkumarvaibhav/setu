@@ -3,9 +3,9 @@
 | Name | Roll number | Role |
 |---|---|---|
 | Yash Kumar Vaibhav | MT25091 | Team lead |
-| Harsha Verma | MT25024 | — |
-| Priyanshu | MT25077 | — |
-| Pinaksh Kumar Jha | MT25075 | — |
+| Harsha Verma | MT25024 | Member |
+| Priyanshu | MT25077 | Member |
+| Pinaksh Kumar Jha | MT25075 | Member |
 
 CSE656 Information Integration and Applications, Project 1 Part A — identification of
 uninsured vehicles. Groups of four (`C§12`). Part A is 15 marks, due **T: 2026-09-16**,

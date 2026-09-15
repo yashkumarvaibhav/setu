@@ -3,9 +3,9 @@
 | Name | Roll number | Role |
 |---|---|---|
 | Yash Kumar Vaibhav | MT25091 | Team lead |
-| Harsha Verma | MT25024 | — |
-| Priyanshu | MT25077 | — |
-| Pinaksh Kumar Jha | MT25075 | — |
+| Harsha Verma | MT25024 | Member |
+| Priyanshu | MT25077 | Member |
+| Pinaksh Kumar Jha | MT25075 | Member |
 
 The item offers three alternatives — federation, incremental view maintenance, or
 API-based querying. Setu delivers all three, and they are not alternatives here:
