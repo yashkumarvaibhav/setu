@@ -3,9 +3,9 @@
 | Name | Roll number | Role |
 |---|---|---|
 | Yash Kumar Vaibhav | MT25091 | Team lead |
-| Harsha Verma | MT25024 | Member |
-| Priyanshu | MT25077 | Member |
-| Pinaksh Kumar Jha | MT25075 | Member |
+| Harsha Verma | MT25024 | — |
+| Priyanshu | MT25077 | — |
+| Pinaksh Kumar Jha | MT25075 | — |
 
 Five isolated stores, one seeded generator, and a cohort design that makes every verdict
 reachable. Every count in this document is checked against the running stores by
