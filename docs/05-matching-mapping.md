@@ -263,6 +263,22 @@ normalization delta  0.000 → 0.992   (nine cross-format pairs; insurance/morth
 queue  proposed 112 · needs_review 294 · rejected 317
 ```
 
+### Evidence-aware review priority
+
+The review band is deliberately not alphabetical. It remains a human-only
+decision, but the queue ranks uncertain pairings by the global relation they
+could complete, the Q1--Q4 views that relation serves, closeness to the proposal
+threshold, agreement from sibling mappings in the same source relation, and
+disagreement among Lsim, Ssim and Isim. The rank never changes Wsim, overrides
+the H13 gate, or makes a pairing visible to the compiler. It answers a separate
+operator question: **which uncertain mapping is worth reviewing first?**
+
+For example, `insurance.policy.end_dt → InsuranceCover.valid_to` can be shown
+early because it helps complete an insurance view used by Q1, Q2 and Q4, and
+because other `insurance.policy → InsuranceCover` mappings already support the
+relation. A high-scoring H13 look-alike remains rejected: priority is triage,
+not a path around semantic safety.
+
 ### One accepted correspondence
 
 `rto.registration.registration_mark → Vehicle.vrn`

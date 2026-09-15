@@ -54,6 +54,34 @@ ANPR_PLATE = (
     "Vehicle",
     "vrn",
 )
+INSURANCE_VALID_TO = (
+    "insurance",
+    "policy",
+    "end_dt",
+    "InsuranceCover",
+    "valid_to",
+)
+INSURANCE_POLICY_NO = (
+    "insurance",
+    "policy",
+    "policy_no",
+    "InsuranceCover",
+    "policy_no",
+)
+INSURANCE_COVER_TYPE = (
+    "insurance",
+    "policy",
+    "cover_type",
+    "InsuranceCover",
+    "cover_type",
+)
+MORTH_OPENED_ON = (
+    "morth",
+    "challan",
+    "issued_on",
+    "Enforcement",
+    "opened_on",
+)
 
 
 def _attr(name: str) -> AttributeDescriptor:
@@ -168,6 +196,44 @@ def test_matcher_thresholds_become_review_states(tmp_path: Path) -> None:
     assert store.get(RTO_VRN).state is ReviewState.PROPOSED
     assert store.get(ANPR_PLATE).state is ReviewState.NEEDS_REVIEW
     assert store.get(THEFT_STATUS).state is ReviewState.REJECTED
+
+
+def test_review_queue_prioritizes_impact_and_relation_evidence_without_promoting(
+    tmp_path: Path,
+) -> None:
+    """Triage decides what a person sees first; the compiler still needs accept."""
+    store = _store(tmp_path)
+    store.ingest(
+        _result(
+            _scored(
+                INSURANCE_VALID_TO,
+                lsim=0.20,
+                ssim=0.80,
+                isim=0.76,
+                wsim=0.736,
+                verdict=Verdict.NEEDS_REVIEW,
+            ),
+            _scored(INSURANCE_POLICY_NO, wsim=0.94),
+            _scored(INSURANCE_COVER_TYPE, wsim=0.91),
+            _scored(
+                MORTH_OPENED_ON,
+                lsim=0.68,
+                ssim=0.68,
+                isim=0.68,
+                wsim=0.736,
+                verdict=Verdict.NEEDS_REVIEW,
+            ),
+        )
+    )
+
+    queue = queue_document(store)
+    first = queue["needs_review"][0]
+    assert first["source_attribute"] == "end_dt"
+    assert float(first["review_priority"]) > 0.0
+    assert any("Q2" in reason for reason in first["priority_reasons"])
+    assert any("sibling" in reason for reason in first["priority_reasons"])
+    assert store.get(INSURANCE_VALID_TO).state is ReviewState.NEEDS_REVIEW
+    assert store.for_compiler() == ()
 
 
 # ── compiler visibility ─────────────────────────────────────────────────────────

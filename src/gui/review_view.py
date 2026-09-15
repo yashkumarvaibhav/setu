@@ -222,6 +222,17 @@ def _row(item: Mapping[str, Any], focus: Mapping[str, str]) -> dict[str, Any]:
     )
     target_label = f"{item.get('global_relation')}.{item.get('global_attribute')}"
     samples = [_sample(value) for value in _list(item.get("source_samples"))]
+    priority_raw = item.get("review_priority")
+    numeric_priority = (
+        float(priority_raw)
+        if isinstance(priority_raw, (int, float)) and not isinstance(priority_raw, bool)
+        else None
+    )
+    priority_reasons = [
+        _public_reason(str(part))
+        for part in _list(item.get("priority_reasons"))
+        if part
+    ]
     return {
         "id": pair_id(item),
         "source_id": str(item.get("source_id") or ""),
@@ -244,6 +255,9 @@ def _row(item: Mapping[str, Any], focus: Mapping[str, str]) -> dict[str, Any]:
         "constraint_status": constraint_status,
         "constraint_label": constraint_label,
         "constraint_reasons": reasons,
+        "has_priority": numeric_priority is not None,
+        "review_priority": f"{numeric_priority:.3f}" if numeric_priority is not None else "",
+        "priority_reasons": priority_reasons,
         "actor": item.get("actor"),
         "decided_at": human_utc(item.get("decided_at"), fallback=""),
         "note": str(item.get("note") or ""),

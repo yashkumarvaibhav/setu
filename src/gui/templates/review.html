@@ -77,6 +77,12 @@
       <dd>{{ row.constraint_reasons|join(" · ") }}</dd>
     </dl>
     {% endif %}
+    {% if row.has_priority %}
+    <dl class="rcard__fact">
+      <dt>Why review this next</dt>
+      <dd><span class="tnum">{{ row.review_priority }}</span> · {{ row.priority_reasons|join(" ") }}</dd>
+    </dl>
+    {% endif %}
     <dl class="rcard__fact">
       <dt>Sample values</dt>
       <dd class="tnum">{{ row.samples|join(", ") }}</dd>
