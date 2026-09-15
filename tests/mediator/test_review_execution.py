@@ -115,8 +115,10 @@ def test_gui_preserves_mapping_review_error(
         ),
     )
     if trace:
-        with pytest.raises(ValueError, match="Mapping review incomplete"):
-            http_trace("Q1", "ZZ0AAA0001", base_url="http://mediator")
+        document = http_trace("Q1", "ZZ0AAA0001", base_url="http://mediator")
+        assert document["kind"] == "mapping_review"
+        assert document["message"] == detail
+        assert document["query"] == {"label": "Q1"}
     else:
         document = http_lookup("ZZ0AAA0001", base_url="http://mediator")
         assert document["kind"] == "mapping_review"

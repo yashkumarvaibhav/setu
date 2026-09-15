@@ -407,6 +407,25 @@ def test_unavailable_trace_is_not_empty() -> None:
     assert "No policies on record" not in visible
 
 
+def test_mapping_review_trace_is_a_distinct_409_with_review_action() -> None:
+    message = "Mapping review incomplete. Approve Vehicle.make."
+    response = _client(
+        lambda query, vrn: {
+            "kind": "mapping_review",
+            "canonical": vrn,
+            "query": {"label": query},
+            "message": message,
+        }
+    ).get(f"/trace/{FIXTURE_CLEAN_INSURED}")
+    visible = response.text.split("<template", 1)[0]
+    assert response.status_code == 409
+    assert "Mapping review incomplete" in visible
+    assert "Approve Vehicle.make" in visible
+    assert 'href="/review">Review mappings</a>' in visible
+    assert "did not respond" not in visible.lower()
+    assert "Retry" not in visible
+
+
 def test_unavailable_named_query_retry_preserves_the_query() -> None:
     def boom(_q: str, _v: str) -> dict[str, Any]:
         raise MediatorUnreachable("The mediator did not respond with a trace.")

@@ -351,7 +351,9 @@ def test_mapping_review_is_visible_in_search_vehicle_and_api() -> None:
         "kind": "mapping_review", "canonical": canon, "message": message,
     })
     for url in ("/search?q=ZZ0AAA0001", "/vehicle/ZZ0AAA0001"):
-        html = client.get(url).text
+        page = client.get(url)
+        assert page.status_code == 409
+        html = page.text
         assert message in html
         assert 'href="/review">Review mappings</a>' in html
         assert "Setu did not respond" not in html

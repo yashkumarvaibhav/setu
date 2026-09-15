@@ -127,7 +127,11 @@ def context_from_document(
     if kind != "trace":
         ctx.update(
             {
-                "kind": kind if kind in {"malformed", "error", "unavailable"} else "error",
+                "kind": (
+                    kind
+                    if kind in {"malformed", "error", "unavailable", "mapping_review"}
+                    else "error"
+                ),
                 "canonical": held_canon,
                 "query_label": label,
                 "message": _public_text(
