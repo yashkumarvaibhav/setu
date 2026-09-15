@@ -1959,6 +1959,14 @@ main:focus-visible {
   margin: 0;
 }
 
+.demo-card .hint a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
 .demo-card--danger {
   border-color: color-mix(in srgb, var(--danger) 38%, transparent);
 }
