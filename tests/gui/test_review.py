@@ -242,6 +242,22 @@ def test_review_renders_three_subscores_and_wsim() -> None:
     assert "reject below" in trust
 
 
+def test_review_explains_why_an_uncertain_pair_is_prioritized() -> None:
+    document = _queue_doc()
+    document["needs_review"][0]["review_priority"] = 0.812
+    document["needs_review"][0]["priority_reasons"] = [
+        "Can unblock Q1, Q2 through InsuranceCover.",
+        "Signals disagree by 0.420; expert judgement is useful.",
+    ]
+    html = _client(lambda: document).get(
+        "/review", params={"band": "needs-review"}
+    ).text
+    assert "Why review this next" in html
+    assert "0.812" in html
+    assert "Can unblock Q1, Q2" in html
+    assert "expert judgement is useful" in html
+
+
 def test_shared_key_group_has_lines_and_a_text_equivalent() -> None:
     html = _client(lambda: _queue_doc()).get("/review").text
     assert "anpr.plate_reads.plate_text" in html
