@@ -537,7 +537,7 @@ def context_from_document(doc: dict[str, Any], *, canonical: str) -> dict[str, A
             "query": held_canon,
         }
     )
-    if kind == "error":
+    if kind in ("error", "mapping_review"):
         ctx["message"] = operator_text(
             str(doc.get("message") or "Setu could not load this vehicle.")
         )

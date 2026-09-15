@@ -3,9 +3,9 @@
 | Name | Roll number | Role |
 |---|---|---|
 | Yash Kumar Vaibhav | MT25091 | Team lead |
-| Harsha Verma | MT25024 | Member |
-| Priyanshu | MT25077 | Member |
-| Pinaksh Kumar Jha | MT25075 | Member |
+| Harsha Verma | MT25024 | — |
+| Priyanshu | MT25077 | — |
+| Pinaksh Kumar Jha | MT25075 | — |
 
 Five sources, five separate stores, and **no component holds a connection to a store it does
 not own**. The mediator has zero database credentials; every source is reached through its own

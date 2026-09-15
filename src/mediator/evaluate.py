@@ -7,7 +7,7 @@ budget (`SETU-0018`); a failed source is `NO_RESPONSE` and the query continues.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import httpx
@@ -16,7 +16,9 @@ from common.descriptor import SourceDescriptor
 from common.envelope import Q1Response
 from common.result import SourceResult
 from common.verdict import VerdictDocument
+from mapping.compile import compile_relation
 from match.global_schema import VRN
+from match.store import AcceptedMember
 from mediator.catalog import SourceCatalog
 from mediator.envelope import EnvelopeInput, assemble, mapping_set_version
 from mediator.execute import ExecutedPlan, run_execute
@@ -47,8 +49,12 @@ def evaluate_query(
     *,
     transport: httpx.AsyncBaseTransport | None = None,
     mapping_version: str | None = None,
+    accepted: Sequence[AcceptedMember] | None = None,
 ) -> Evaluation:
     """Dispatch the plan, then assemble a 360 envelope when the query names a plate."""
+    # Offline demonstrations may use the catalog; live entry points supply review.
+    if accepted is not None:
+        require_reviewed_mappings(query, accepted)
     plan = plan_query(query, descriptors, catalog.registrations)
     executed = run_execute(plan, catalog, descriptors, transport=transport)
     plate = _plate_of(query)
@@ -90,6 +96,14 @@ def evaluate_query(
         response=response,
         verdict=decide(response),
     )
+
+
+def require_reviewed_mappings(
+    query: GlobalQuery, accepted: Sequence[AcceptedMember]
+) -> None:
+    """Fail before planning or dispatch unless every query relation can compile."""
+    for relation in query.relations:
+        compile_relation(relation, accepted=accepted)
 
 
 def _plate_of(query: GlobalQuery) -> str | None:

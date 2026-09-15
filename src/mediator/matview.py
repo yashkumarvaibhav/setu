@@ -39,12 +39,13 @@ from common.health import HealthResponse  # noqa: E402
 from common.query import Cell, QueryRequest, QueryResponse, RangePredicate  # noqa: E402
 from common.result import AnsweredEmpty, NoResponse, SourceResult  # noqa: E402
 from common.verdict import VehicleVerdict  # noqa: E402
+from match.store import AcceptedMember, IncompleteMapping, load_store  # noqa: E402
 from mediator.catalog import SourceCatalog  # noqa: E402
 from mediator.envelope import mapping_set_version  # noqa: E402
-from mediator.evaluate import evaluate_query  # noqa: E402
+from mediator.evaluate import evaluate_query, require_reviewed_mappings  # noqa: E402
 from mediator.execute import dispatch_query  # noqa: E402
 from mediator.normalize import canon_vrn  # noqa: E402
-from mediator.query import DEFAULT_ASOF, SIGHTING_WINDOW_START  # noqa: E402
+from mediator.query import DEFAULT_ASOF, Q1_VEHICLE_360, SIGHTING_WINDOW_START  # noqa: E402
 from mediator.reformulate import NeedsIdentityResolution, q1_for_vrn  # noqa: E402
 
 COLUMNS: Final[tuple[str, ...]] = ("day", "camera_id", "verdict", "vehicle_count")
@@ -133,6 +134,14 @@ class MatViewStatus:
         }
 
 
+@dataclass(frozen=True)
+class _ReviewSnapshot:
+    """One immutable accepted-set view held for an entire maintenance cycle."""
+
+    mapping_set_version: str
+    accepted: tuple[AcceptedMember, ...] | None
+
+
 class MatView:
     """Mediator-side derived artifact. Rebuildable; never a source of identity."""
 
@@ -185,6 +194,9 @@ class MatView:
 
     def rebuild(self) -> MatViewState:
         """Empty the table and federate the whole Q2 window (`§18.2`)."""
+        return self._rebuild(self._review_snapshot())
+
+    def _rebuild(self, review: _ReviewSnapshot) -> MatViewState:
         reads = self._fetch_reads()
         if reads is None:
             raise MatViewSilence(
@@ -192,7 +204,7 @@ class MatView:
             )
         previous = self.load()
         snapshots = self._merged_snapshots(None if previous is None else previous.snapshots)
-        rows, hwm, hwm_at = self._counts_from_reads(reads)
+        rows, hwm, hwm_at = self._counts_from_reads(reads, review)
         cycle = 1 if previous is None else previous.cycle + 1
         day_cycles = {row.day.isoformat(): cycle for row in rows}
         state = MatViewState(
@@ -201,7 +213,7 @@ class MatView:
             high_water_captured_at=hwm_at,
             last_cycle_at=self._now().isoformat(),
             last_mode="rebuild",
-            mapping_set_version=self._mapping(),
+            mapping_set_version=review.mapping_set_version,
             snapshots=snapshots,
             cycle=cycle,
             day_cycles=day_cycles,
@@ -211,15 +223,16 @@ class MatView:
 
     def incremental(self) -> MatViewState:
         """Watermark delta, or a rebuild when invalidation says the past changed."""
+        review = self._review_snapshot()
         current = self.load()
         if current is None:
-            return self.rebuild()
-        mapping = self._mapping()
+            return self._rebuild(review)
+        mapping = review.mapping_set_version
         snapshots = self._merged_snapshots(current.snapshots)
         if mapping != current.mapping_set_version or self._invalidated(
             current.snapshots, snapshots
         ):
-            return self.rebuild()
+            return self._rebuild(review)
         delta = self._fetch_reads(after_id=current.high_water_mark)
         if delta is None:
             raise MatViewSilence(
@@ -253,7 +266,7 @@ class MatView:
                     f"{day.isoformat()}; watermark not advanced (§14.2)"
                 )
             day_reads.extend(fetched)
-        recomputed, _, _ = self._counts_from_reads(day_reads)
+        recomputed, _, _ = self._counts_from_reads(day_reads, review)
         kept = tuple(row for row in current.rows if row.day not in affected)
         merged = _sorted_rows((*kept, *recomputed))
         hwm, hwm_at = current.high_water_mark, current.high_water_captured_at
@@ -299,13 +312,17 @@ class MatView:
             f"  last mode         {status.last_mode or 'none'}\n"
         )
 
-    def _mapping(self) -> str:
+    def _review_snapshot(self) -> _ReviewSnapshot:
         if self.mapping_version is not None:
-            return self.mapping_version
-        return mapping_set_version(self.app_root)
+            return _ReviewSnapshot(self.mapping_version, None)
+        accepted = load_store(self.app_root).accepted_set()
+        require_reviewed_mappings(Q1_VEHICLE_360, accepted.members)
+        return _ReviewSnapshot(accepted.content_hash, accepted.members)
 
     def _counts_from_reads(
-        self, reads: Sequence[Mapping[str, Cell]]
+        self,
+        reads: Sequence[Mapping[str, Cell]],
+        review: _ReviewSnapshot,
     ) -> tuple[tuple[DailyCount, ...], int, str | None]:
         by_vrn: dict[str, list[Mapping[str, Cell]]] = defaultdict(list)
         hwm = 0
@@ -325,7 +342,7 @@ class MatView:
                 hwm_at = None if captured is None else str(captured)
         verdicts: dict[str, str] = {}
         for vrn in by_vrn:
-            verdicts[vrn] = self._verdict_of(vrn)
+            verdicts[vrn] = self._verdict_of(vrn, review)
         buckets: dict[tuple[date, str, str], set[str]] = defaultdict(set)
         for vrn, items in by_vrn.items():
             verdict = verdicts[vrn]
@@ -349,14 +366,15 @@ class MatView:
         )
         return rows, hwm, hwm_at
 
-    def _verdict_of(self, vrn: str) -> str:
+    def _verdict_of(self, vrn: str, review: _ReviewSnapshot) -> str:
         try:
             evaluation = evaluate_query(
                 q1_for_vrn(vrn),
                 self.catalog,
                 self.descriptors,
                 transport=self.transport,
-                mapping_version=self._mapping(),
+                mapping_version=review.mapping_set_version,
+                accepted=review.accepted,
             )
         except NeedsIdentityResolution:
             return VehicleVerdict.INSUFFICIENT_EVIDENCE.value
@@ -657,7 +675,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         if args.status or args.rebuild or args.incremental:
             sys.stdout.write(view.format_status())
-    except MatViewSilence as exc:
+    except (IncompleteMapping, MatViewSilence) as exc:
         sys.stderr.write(f"{exc}\n")
         return 2
     return 0

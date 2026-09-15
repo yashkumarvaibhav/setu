@@ -36,6 +36,9 @@
     {{ error_state("The plate is not well-formed", message) }}
   {% elif kind == "error" %}
     {{ error_state("The trace could not run", message) }}
+  {% elif kind == "mapping_review" %}
+    {{ error_state("Mapping review incomplete", message) }}
+    <p><a class="btn btn--ghost" href="/review">Review mappings</a></p>
   {% elif kind == "unavailable" %}
     {{ unavailable_state(unavailable_source, message, retry_href=retry_href) }}
   {% elif kind == "loading" %}

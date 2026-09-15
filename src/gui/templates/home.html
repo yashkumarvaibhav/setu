@@ -46,6 +46,9 @@
         <h2>No registry knows <span class="tnum">{{ canonical }}</span></h2>
         <p>All registries responded, but none has a matching record.</p>
       </div>
+  {% elif state == "mapping_review" %}
+    {{ error_state("Mapping review incomplete", message) }}
+    <p><a class="btn btn--ghost" href="/review">Review mappings</a></p>
     {% elif state == "unavailable" %}
       {{ unavailable_state(unavailable_source, "Setu could not complete the search because this registry did not answer. Retry before relying on the result.", retry_href="/?q=" ~ query) }}
     {% elif state == "found" %}
@@ -84,6 +87,10 @@
     {{ source_chip("Theft registry", "pending") }}
     {{ source_chip("MoRTH", "pending") }}
   </div>
+</template>
+<template id="tpl-mapping-review">
+  {{ error_state("Mapping review incomplete", "Approve the required mappings before searching.") }}
+  <p><a class="btn btn--ghost" href="/review">Review mappings</a></p>
 </template>
 <template id="tpl-idle">
   {{ empty_state("Ready to search", "Enter a registration above to open its Vehicle 360.") }}

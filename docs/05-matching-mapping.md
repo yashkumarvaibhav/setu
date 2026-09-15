@@ -3,9 +3,9 @@
 | Name | Roll number | Role |
 |---|---|---|
 | Yash Kumar Vaibhav | MT25091 | Team lead |
-| Harsha Verma | MT25024 | Member |
-| Priyanshu | MT25077 | Member |
-| Pinaksh Kumar Jha | MT25075 | Member |
+| Harsha Verma | MT25024 | — |
+| Priyanshu | MT25077 | — |
+| Pinaksh Kumar Jha | MT25075 | — |
 
 Descriptors in, correspondences out, a human in the loop, compiled GAV views, and a
 measured error rate. Matching is discovery (`C§4.1`); mapping is execution. The two
@@ -335,6 +335,23 @@ The seven views in the next section compile from the `§9` operational catalog
 waiting on a fully reviewed accepted set. No correspondence is invented into
 `var/correspondences/` to make that possible. A mapping that compiled proposed
 pairs would defeat `C§4.11`.
+
+### Live review enforcement
+
+Live `/lookup` and `/trace` requests validate the query's required relations
+against a snapshot of the accepted correspondence set before dispatching source
+queries. Missing approvals return HTTP 409 with the relation and missing attributes;
+the GUI displays the review error. A blocked lookup does not reach automatic case
+filing. Successful lookup envelopes carry the accepted-set version used for the query.
+
+Accepting the required catalog pairings enables execution. Rejecting a required
+pairing blocks subsequent requests until the mapping requirements are satisfied
+again. A fresh store therefore requires review before live searches work. Existing
+shared registration-key approvals retain the compiler's cross-relation semantics.
+Review authorizes the existing catalog's mappings and transforms; accepting an
+arbitrary alternative pairing does not generate a new transform or rewrite the catalog.
+Standalone explanatory compiler and federation demonstrations can still use the
+catalog without a review set.
 
 ## Mapping is execution
 

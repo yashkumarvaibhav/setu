@@ -17,7 +17,7 @@ from common.descriptor import SourceDescriptor
 from common.envelope import AttributeEnvelope
 from common.query import EqualityPredicate, MembershipPredicate, RangePredicate
 from common.result import Outcome
-from match.store import CorrespondenceStore, ReviewState
+from match.store import CorrespondenceStore, ReviewState, load_store
 from mediator.catalog import SourceCatalog
 from mediator.evaluate import Evaluation, evaluate_query
 from mediator.execute import SourceReport, SourceState
@@ -397,8 +397,13 @@ def lookup_trace(
     query = _select_query(query_label, vrn)
     held_catalog = catalog if catalog is not None else SourceCatalog.from_app(app_root)
     held_desc = descriptors if descriptors is not None else load_wrapper_descriptors()
-    evaluation = evaluate_query(query, held_catalog, held_desc)
-    return trace_document(evaluation, store)
+    held_store = store if store is not None else load_store(app_root)
+    snapshot = held_store.accepted_set()
+    evaluation = evaluate_query(
+        query, held_catalog, held_desc,
+        accepted=snapshot.members, mapping_version=snapshot.content_hash,
+    )
+    return trace_document(evaluation, held_store)
 
 
 def _select_query(query_label: str, vrn: str) -> GlobalQuery:

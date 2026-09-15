@@ -15,6 +15,7 @@ from typing import Any
 from common.descriptor import SourceDescriptor
 from common.result import Outcome
 from common.verdict import VERDICT_CRITICAL_SOURCES, VerdictDocument
+from match.store import CorrespondenceStore, load_store
 from mediator.catalog import SourceCatalog
 from mediator.evaluate import Evaluation, evaluate_query
 from mediator.execute import SourceReport, SourceState
@@ -89,9 +90,7 @@ def search_document(
     for source_id in SOURCE_ORDER:
         report = reports.get(source_id)
         if report is None:
-            sources.append(
-                {"source_id": source_id, "state": "no-response", "latency_ms": None}
-            )
+            sources.append({"source_id": source_id, "state": "no-response", "latency_ms": None})
             continue
         latency = None if report.latency_ms is None else round(report.latency_ms)
         sources.append(
@@ -137,6 +136,7 @@ def lookup_vehicle(
     app_root: Path,
     vrn: str,
     *,
+    store: CorrespondenceStore | None = None,
     catalog: SourceCatalog | None = None,
     descriptors: Mapping[str, SourceDescriptor] | None = None,
 ) -> dict[str, Any]:
@@ -146,7 +146,14 @@ def lookup_vehicle(
     observed = canon_vrn(vrn)
     held_catalog = catalog if catalog is not None else SourceCatalog.from_app(app_root)
     held_desc = descriptors if descriptors is not None else load_wrapper_descriptors()
-    evaluation = evaluate_query(q1_for_vrn(observed), held_catalog, held_desc)
+    snapshot = (store if store is not None else load_store(app_root)).accepted_set()
+    evaluation = evaluate_query(
+        q1_for_vrn(observed),
+        held_catalog,
+        held_desc,
+        accepted=snapshot.members,
+        mapping_version=snapshot.content_hash,
+    )
     document = search_document(evaluation, observed=observed)
     if document["kind"] == "found":
         result = apply_stp(

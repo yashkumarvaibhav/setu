@@ -46,6 +46,9 @@
         <a class="btn btn--ghost" href="/trace/{{ canonical }}">View federation trace</a>
       </p>
     </div>
+  {% elif kind == "mapping_review" %}
+    {{ error_state("Mapping review incomplete", message) }}
+    <p><a class="btn btn--ghost" href="/review">Review mappings</a></p>
   {% elif kind == "unavailable" %}
     {{ unavailable_state(unavailable_source, "Setu could not complete this vehicle view because the registry did not answer. Retry before relying on the result.", retry_href="/vehicle/" ~ canonical) }}
     <p class="view-360__trace">

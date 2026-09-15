@@ -96,6 +96,12 @@ def http_lookup(canon: str, *, base_url: str) -> dict[str, Any]:
     try:
         with httpx.Client(timeout=10.0) as client:
             response = client.get(f"{base_url}/lookup", params={"vrn": canon})
+            if response.status_code == 409:
+                return {
+                    "kind": "mapping_review",
+                    "canonical": canon,
+                    "message": _http_detail(response),
+                }
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
@@ -111,6 +117,13 @@ def http_trace(query: str, vrn: str, *, base_url: str) -> dict[str, Any]:
     try:
         with httpx.Client(timeout=30.0) as client:
             response = client.get(f"{base_url}/trace", params=params)
+            if response.status_code == 409:
+                return {
+                    "kind": "mapping_review",
+                    "canonical": vrn,
+                    "query": {"label": query},
+                    "message": _http_detail(response),
+                }
             if response.status_code == 400:
                 raise ValueError(_http_detail(response))
             response.raise_for_status()
@@ -341,7 +354,13 @@ def create_app(
 
     @app.get("/search")
     def search(request: Request, q: str = "") -> Response:
-        return templates.TemplateResponse(request, "home.html", _page_context(q, held))
+        context = _page_context(q, held)
+        return templates.TemplateResponse(
+            request,
+            "home.html",
+            context,
+            status_code=409 if context.get("state") == "mapping_review" else 200,
+        )
 
     @app.get("/login")
     def login_form(request: Request, next: str = "/search") -> Response:
@@ -427,7 +446,9 @@ def create_app(
                 },
                 status_code=502,
             )
-        return JSONResponse(document)
+        return JSONResponse(
+            document, status_code=409 if document.get("kind") == "mapping_review" else 200
+        )
 
     @app.get("/vehicle/{vrn}")
     def vehicle(request: Request, vrn: str) -> Response:
@@ -448,10 +469,14 @@ def create_app(
                 vehicle_view.unavailable_vehicle_context(parsed.canonical, str(exc)),
                 status_code=502,
             )
+        context = vehicle_view.context_from_document(
+            document, canonical=parsed.canonical
+        )
         return templates.TemplateResponse(
             request,
             "vehicle.html",
-            vehicle_view.context_from_document(document, canonical=parsed.canonical),
+            context,
+            status_code=409 if context.get("kind") == "mapping_review" else 200,
         )
 
     @app.get("/trace")
@@ -769,12 +794,14 @@ def _trace_page(
             trace_view.unavailable_trace_context(plate, str(exc), query_label),
             status_code=502,
         )
+    context = trace_view.context_from_document(
+        document, query_label=query_label, canonical=plate
+    )
     return templates.TemplateResponse(
         request,
         "trace.html",
-        trace_view.context_from_document(
-            document, query_label=query_label, canonical=plate
-        ),
+        context,
+        status_code=409 if context.get("kind") == "mapping_review" else 200,
     )
 
 
