@@ -96,6 +96,8 @@ def http_lookup(canon: str, *, base_url: str) -> dict[str, Any]:
     try:
         with httpx.Client(timeout=10.0) as client:
             response = client.get(f"{base_url}/lookup", params={"vrn": canon})
+            if response.status_code == 409:
+                raise MediatorUnreachable(_http_detail(response))
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
@@ -111,7 +113,7 @@ def http_trace(query: str, vrn: str, *, base_url: str) -> dict[str, Any]:
     try:
         with httpx.Client(timeout=30.0) as client:
             response = client.get(f"{base_url}/trace", params=params)
-            if response.status_code == 400:
+            if response.status_code in (400, 409):
                 raise ValueError(_http_detail(response))
             response.raise_for_status()
     except httpx.HTTPError as exc:

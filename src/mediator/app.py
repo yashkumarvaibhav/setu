@@ -16,12 +16,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from match.review import queue_document, run_into_store
-from match.store import CorrespondenceStore, PairKey, load_store
+from match.store import CorrespondenceStore, IncompleteMapping, PairKey, load_store
 from mediator.catalog import SourceCatalog
 from mediator.lookup import lookup_vehicle
 from mediator.matview import document_of, status_of
@@ -86,6 +86,20 @@ def create_app(
     app.state.app_root = app_root
     app.state.autorun = autorun
 
+    @app.exception_handler(IncompleteMapping)
+    async def incomplete_mapping(_request: Request, exc: IncompleteMapping) -> Response:
+        return _json(
+            {
+                "detail": (
+                    f"Mapping review incomplete. {exc}. "
+                    "Open Schema match review to approve the required mappings."
+                ),
+                "relation": exc.relation,
+                "unmapped": list(exc.unmapped),
+            },
+            status=409,
+        )
+
     @app.get("/health")
     def health() -> JSONResponse:
         return JSONResponse({"status": "HEALTHY", "source_id": "mediator"})
@@ -96,7 +110,7 @@ def create_app(
         plate = vrn.strip()
         if not plate:
             raise HTTPException(status_code=400, detail="vrn is required")
-        return _json(lookup_vehicle(app.state.app_root, plate))
+        return _json(lookup_vehicle(app.state.app_root, plate, store=held))
 
     @app.get("/trace")
     def trace(query: str = "Q1", vrn: str = "") -> Response:
@@ -110,6 +124,8 @@ def create_app(
                 vrn=plate,
                 store=held,
             )
+        except IncompleteMapping:
+            raise
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return _json(document)
