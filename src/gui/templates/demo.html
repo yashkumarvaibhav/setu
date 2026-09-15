@@ -7,8 +7,8 @@
 <div class="container view-demo">
   <header class="demo-head">
     <p class="eyebrow">Demo controls</p>
-    <h1>Restore or refresh the demonstration</h1>
-    <p class="lede">The dashboard warning reports the age of its stored count summary. A page reload does not recompute those counts.</p>
+    <h1>Restore the demonstration</h1>
+    <p class="lede">The dashboard warning reports the age of its stored count summary. A page reload does not recompute those counts; resetting the demo rebuilds them from fresh synthetic data.</p>
   </header>
 
   {% if action_kind == "unavailable" %}
@@ -18,34 +18,18 @@
   {% endif %}
 
   <div class="demo-actions">
-    <section class="card demo-card" aria-labelledby="refresh-h">
-      <div>
-        <p class="eyebrow">Safe maintenance</p>
-        <h2 id="refresh-h">Refresh dashboard counts</h2>
-        <p>Recompute the counts from current source data. New or changed records are included, and existing source records, correspondence decisions, review items and filed cases are preserved.</p>
-      </div>
-      <form method="post" action="/demo/refresh">
-        <button class="btn" type="submit">Refresh dashboard counts</button>
-      </form>
-    </section>
-
     <section class="card demo-card demo-card--danger" aria-labelledby="reset-h">
       <div>
-        <p class="eyebrow">Destructive reset</p>
+        <p class="eyebrow">One-step demo reset</p>
         <h2 id="reset-h">Reset synthetic demo data</h2>
-        <p>This replaces all five synthetic source stores with the committed seed. It removes filed MoRTH cases created during the demo. Correspondence decisions and the review queue are preserved. Setu checks that mapping review permits count maintenance before starting, then rebuilds dashboard counts from empty.</p>
-        <p class="hint">If Setu reports incomplete mappings, finish <a href="/review">Schema review</a> before resetting.</p>
+        <p>This replaces all five synthetic source stores with the committed seed and removes filed MoRTH cases created during the demo. Required schema mappings return to the committed demo baseline, the case review queue is preserved, and dashboard counts are rebuilt from empty.</p>
       </div>
       <form method="post" action="/demo/reset" data-confirm="Reset all five synthetic source stores and remove filed MoRTH cases?">
-        <label class="demo-acknowledge">
-          <input type="checkbox" name="acknowledge" value="yes" required>
-          <span>I understand which demo records will be replaced.</span>
-        </label>
         <button class="btn btn--danger" type="submit">Reset synthetic demo data</button>
       </form>
     </section>
   </div>
 
-  <p class="demo-footnote">Use refresh for an outdated dashboard. Use reset only when the whole synthetic scenario needs to return to its starting state.</p>
+  <p class="demo-footnote">After a successful reset, Setu returns to Dashboard with fresh counts and the outdated warning is gone.</p>
 </div>
 {% endblock %}

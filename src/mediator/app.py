@@ -24,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from match.review import queue_document, run_into_store
 from match.store import CorrespondenceStore, IncompleteMapping, PairKey, load_store
 from mediator.catalog import SourceCatalog
+from mediator.demo import DemoBaselineError, restore_demo_mapping_baseline
 from mediator.lookup import lookup_vehicle
 from mediator.matview import MatViewSilence, document_of, refresh_document, status_of
 from mediator.review_queue import ReviewQueue
@@ -66,7 +67,7 @@ class ReviewRequest(BaseModel):
 class MatViewRefreshRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    mode: Literal["incremental", "rebuild"] = "incremental"
+    mode: Literal["incremental", "rebuild", "demo-rebuild"] = "incremental"
 
 
 def _json(payload: Any, status: int = 200) -> Response:
@@ -193,12 +194,19 @@ def create_app(
         """Maintain the counts view; silence never becomes an empty table."""
         try:
             with app.state.matview_lock:
+                baseline = None
+                if body.mode == "demo-rebuild":
+                    baseline = restore_demo_mapping_baseline(app.state.app_root, held)
                 document = refresh_document(
                     app.state.app_root,
-                    rebuild=body.mode == "rebuild",
+                    rebuild=body.mode in {"rebuild", "demo-rebuild"},
                 )
         except MatViewSilence as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except DemoBaselineError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        if baseline is not None:
+            document["demo_baseline"] = baseline.as_dict()
         return _json(document)
 
     @app.get("/")

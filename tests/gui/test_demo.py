@@ -1,4 +1,4 @@
-"""Authenticated demo refresh and deterministic synthetic reset (`SETU-0056`)."""
+"""Authenticated deterministic synthetic reset (`SETU-0056`)."""
 
 from __future__ import annotations
 
@@ -38,34 +38,18 @@ def test_demo_is_a_distinct_primary_navigation_destination() -> None:
     assert 'href="/demo"' in html
     assert 'aria-label="Demo controls"' in html
     assert 'aria-current="page"' in html
-    assert "Refresh dashboard counts" in html
     assert "Reset synthetic demo data" in html
     assert "page reload" in html.lower()
+    assert html.count('method="post"') == 1
+    assert 'action="/demo/reset"' in html
 
 
-def test_refresh_runs_incremental_maintenance_only() -> None:
-    calls: list[str] = []
-
-    def refresh(mode: str) -> dict[str, Any]:
-        calls.append(mode)
-        return {"status": {"cycle": 8}}
-
-    response = _client(refresh=refresh, reset=_unused_reset).post(
-        "/demo/refresh", follow_redirects=False
-    )
-    assert response.status_code == 303
-    assert response.headers["location"] == "/dashboard?notice=counts-refreshed"
-    assert calls == ["incremental"]
+def test_separate_refresh_action_is_not_exposed() -> None:
+    response = _client(refresh=_unused_refresh, reset=_unused_reset).post("/demo/refresh")
+    assert response.status_code == 404
 
 
-def test_reset_requires_server_checked_acknowledgement() -> None:
-    response = _client(refresh=_unused_refresh, reset=_unused_reset).post("/demo/reset")
-    assert response.status_code == 400
-    assert "confirm that you understand" in response.text.lower()
-    assert "Demo data was reset" not in response.text
-
-
-def test_reset_reseeds_then_forces_a_full_count_rebuild() -> None:
+def test_reset_reseeds_then_restores_the_demo_mapping_baseline_and_counts() -> None:
     calls: list[str] = []
 
     def reset() -> str:
@@ -77,66 +61,62 @@ def test_reset_reseeds_then_forces_a_full_count_rebuild() -> None:
         return {"status": {"cycle": 9}}
 
     response = _client(refresh=refresh, reset=reset).post(
-        "/demo/reset",
-        data={"acknowledge": "yes"},
-        follow_redirects=False,
+        "/demo/reset", follow_redirects=False
     )
     assert response.status_code == 303
     assert response.headers["location"] == "/dashboard?notice=demo-reset"
-    assert calls == ["incremental", "reset", "rebuild"]
+    assert calls == ["reset", "demo-rebuild"]
 
 
-def test_reset_preflight_blocks_data_loss_when_mapping_review_is_incomplete() -> None:
+def test_reset_does_not_require_preexisting_mapping_review() -> None:
     calls: list[str] = []
 
     def refresh(mode: str) -> dict[str, Any]:
         calls.append(mode)
-        raise ValueError("Mapping review incomplete")
+        return {"status": {"cycle": 9}}
 
-    response = _client(refresh=refresh, reset=_unused_reset).post(
-        "/demo/reset", data={"acknowledge": "yes"}
+    def reset() -> str:
+        calls.append("reset")
+        return "loaded five isolated stores"
+
+    response = _client(refresh=refresh, reset=reset).post(
+        "/demo/reset", follow_redirects=False
     )
-    assert response.status_code == 409
-    assert calls == ["incremental"]
-    assert "reset did not start" in response.text.lower()
-    assert 'href="/review"' in response.text
+    assert response.status_code == 303
+    assert calls == ["reset", "demo-rebuild"]
 
 
 def test_reset_copy_names_destroyed_and_preserved_state() -> None:
     html = _client(refresh=_unused_refresh, reset=_unused_reset).get("/demo").text
+    copy = html.lower()
     assert "all five synthetic source stores" in html
     assert "filed MoRTH cases" in html
-    assert "correspondence decisions" in html
+    assert "required schema mappings" in copy
+    assert "committed demo baseline" in html
     assert "review queue" in html
-    assert 'name="acknowledge"' in html
-    assert "I understand" in html
+    assert 'name="acknowledge"' not in html
+    assert "Refresh dashboard counts" not in html
     assert (
         'data-confirm="Reset all five synthetic source stores and remove filed MoRTH cases?"'
         in html
     )
 
 
-@pytest.mark.parametrize("action", ("refresh", "reset"))
-def test_action_failure_is_visible_and_never_redirects_to_success(action: str) -> None:
+def test_reset_command_failure_is_visible_and_never_redirects_to_success() -> None:
     def refresh(_mode: str) -> dict[str, Any]:
-        raise MediatorUnreachable("The count service did not answer. Existing counts were kept.")
+        return {"status": {"cycle": 8}}
 
     def reset() -> str:
         raise DemoResetError("Reset did not complete. Check all five source services.")
 
     client = _client(refresh=refresh, reset=reset)
-    response = (
-        client.post("/demo/refresh")
-        if action == "refresh"
-        else client.post("/demo/reset", data={"acknowledge": "yes"})
-    )
+    response = client.post("/demo/reset")
     assert response.status_code == 502
     assert "state-error" in response.text or "state-unavailable" in response.text
-    assert "Dashboard counts refreshed" not in response.text
     assert "Synthetic demo data was reset" not in response.text
 
 
-def test_rebuild_failure_says_the_sources_were_already_reset() -> None:
+def test_demo_rebuild_failure_says_the_sources_were_already_reset() -> None:
     calls: list[str] = []
 
     def reset() -> str:
@@ -145,15 +125,13 @@ def test_rebuild_failure_says_the_sources_were_already_reset() -> None:
 
     def refresh(mode: str) -> dict[str, Any]:
         calls.append(mode)
-        if mode == "rebuild":
+        if mode == "demo-rebuild":
             raise MediatorUnreachable("The count rebuild did not answer.")
-        return {"status": {"cycle": 8}}
+        raise AssertionError(f"unexpected refresh mode {mode}")
 
-    response = _client(refresh=refresh, reset=reset).post(
-        "/demo/reset", data={"acknowledge": "yes"}
-    )
+    response = _client(refresh=refresh, reset=reset).post("/demo/reset")
     assert response.status_code == 502
-    assert calls == ["incremental", "reset", "rebuild"]
+    assert calls == ["reset", "demo-rebuild"]
     assert "source data was reset" in response.text.lower()
     assert "dashboard counts were not rebuilt" in response.text.lower()
 

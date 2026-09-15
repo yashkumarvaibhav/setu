@@ -801,63 +801,8 @@ def create_app(
     def demo(request: Request) -> Response:
         return _demo_page(request, templates)
 
-    @app.post("/demo/refresh")
-    def demo_refresh(request: Request) -> Response:
-        try:
-            held_matview_refresh("incremental")
-        except MediatorUnreachable as exc:
-            return _demo_page(
-                request,
-                templates,
-                action_kind="unavailable",
-                action_message=str(exc),
-                status_code=502,
-            )
-        except ValueError as exc:
-            return _demo_page(
-                request,
-                templates,
-                action_kind="error",
-                action_message=str(exc),
-                status_code=409,
-            )
-        return RedirectResponse("/dashboard?notice=counts-refreshed", status_code=303)
-
     @app.post("/demo/reset")
-    def demo_reset_action(
-        request: Request,
-        acknowledge: Annotated[str, Form()] = "",
-    ) -> Response:
-        if acknowledge != "yes":
-            return _demo_page(
-                request,
-                templates,
-                action_kind="error",
-                action_message=(
-                    "Confirm that you understand which demo records are replaced, then retry."
-                ),
-                status_code=400,
-            )
-        try:
-            held_matview_refresh("incremental")
-        except MediatorUnreachable as exc:
-            return _demo_page(
-                request,
-                templates,
-                action_kind="unavailable",
-                action_message=f"Reset did not start. {exc}",
-                status_code=502,
-            )
-        except ValueError as exc:
-            return _demo_page(
-                request,
-                templates,
-                action_kind="error",
-                action_message=(
-                    f"Reset did not start. {exc} Complete Schema review, then retry."
-                ),
-                status_code=409,
-            )
+    def demo_reset_action(request: Request) -> Response:
         try:
             held_demo_reset()
         except DemoResetError as exc:
@@ -869,7 +814,7 @@ def create_app(
                 status_code=502,
             )
         try:
-            held_matview_refresh("rebuild")
+            held_matview_refresh("demo-rebuild")
         except (MediatorUnreachable, ValueError) as exc:
             return _demo_page(
                 request,
@@ -960,7 +905,6 @@ _NOTICES: dict[str, str] = {
     "rerun": "Matcher re-ran. Human accept and reject decisions were preserved.",
     "filed": "Case filed through MoRTH. The queue records the operator decision.",
     "dismissed": "Item dismissed. Nothing was filed. The decision persists across reload.",
-    "counts-refreshed": "Dashboard counts refreshed from the current source data.",
     "demo-reset": "Synthetic demo data was reset and dashboard counts rebuilt.",
 }
 

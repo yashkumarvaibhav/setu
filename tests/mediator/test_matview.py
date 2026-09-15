@@ -35,6 +35,7 @@ from mapping.views import GAV_VIEWS
 from match.store import Correspondence, CorrespondenceStore, IncompleteMapping, ReviewState
 from mediator.app import create_app
 from mediator.catalog import SourceCatalog, SourceRegistration
+from mediator.demo import DemoBaseline
 from mediator.execute import query_params
 from mediator.matview import (
     COLUMNS,
@@ -706,6 +707,36 @@ class TestHttp:
         assert response.status_code == 200
         assert response.json()["status"]["cycle"] == 7
         assert calls == [(tmp_path, rebuild)]
+
+    def test_demo_rebuild_restores_mapping_baseline_before_counts(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[str] = []
+
+        def baseline(root: Path, store: object) -> DemoBaseline:
+            assert root == tmp_path
+            assert store is not None
+            calls.append("baseline")
+            return DemoBaseline(accepted_count=52, mapping_set_version="demo-v1")
+
+        def refresh(root: Path, *, rebuild: bool = False) -> dict[str, object]:
+            assert root == tmp_path
+            assert rebuild is True
+            calls.append("rebuild")
+            return {"table": "uninsured_sighting_daily", "rows": [], "status": {"cycle": 7}}
+
+        monkeypatch.setattr(mediator_app, "restore_demo_mapping_baseline", baseline)
+        monkeypatch.setattr(mediator_app, "refresh_document", refresh)
+        response = TestClient(create_app(tmp_path, autorun=False)).post(
+            "/matview/refresh", json={"mode": "demo-rebuild"}
+        )
+
+        assert response.status_code == 200
+        assert calls == ["baseline", "rebuild"]
+        assert response.json()["demo_baseline"] == {
+            "accepted_count": 52,
+            "mapping_set_version": "demo-v1",
+        }
 
     def test_refresh_route_keeps_source_silence_distinct_from_zero(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
