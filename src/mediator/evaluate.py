@@ -54,8 +54,7 @@ def evaluate_query(
     """Dispatch the plan, then assemble a 360 envelope when the query names a plate."""
     # Offline demonstrations may use the catalog; live entry points supply review.
     if accepted is not None:
-        for relation in query.relations:
-            compile_relation(relation, accepted=accepted)
+        require_reviewed_mappings(query, accepted)
     plan = plan_query(query, descriptors, catalog.registrations)
     executed = run_execute(plan, catalog, descriptors, transport=transport)
     plate = _plate_of(query)
@@ -97,6 +96,14 @@ def evaluate_query(
         response=response,
         verdict=decide(response),
     )
+
+
+def require_reviewed_mappings(
+    query: GlobalQuery, accepted: Sequence[AcceptedMember]
+) -> None:
+    """Fail before planning or dispatch unless every query relation can compile."""
+    for relation in query.relations:
+        compile_relation(relation, accepted=accepted)
 
 
 def _plate_of(query: GlobalQuery) -> str | None:

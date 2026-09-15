@@ -30,6 +30,8 @@ from common.query import (
 )
 from common.verdict import VehicleVerdict
 from common.vocabulary import StorageEngine, WireFormat
+from mapping.views import GAV_VIEWS
+from match.store import Correspondence, CorrespondenceStore, IncompleteMapping, ReviewState
 from mediator.app import create_app
 from mediator.catalog import SourceCatalog, SourceRegistration
 from mediator.execute import query_params
@@ -280,7 +282,7 @@ def _view(
     *,
     hang: frozenset[str] | None = None,
     budget_ms: int = 2000,
-    mapping_version: str = "test-set",
+    mapping_version: str | None = "test-set",
     now: datetime | None = None,
 ) -> tuple[MatView, HotFleet]:
     rows = _merge(*(fleet_rows_for(corpus, vrn) for vrn in fixtures))
@@ -308,6 +310,33 @@ def _view(
         now=lambda: clock,
     )
     return view, fleet
+
+
+def _proposed_store(root: Path) -> CorrespondenceStore:
+    rows = {}
+    for view in GAV_VIEWS:
+        for rule in view.rules:
+            key = rule.pairing_key()
+            if key is None or not rule.requires_accepted:
+                continue
+            rows[key] = Correspondence(
+                source_id=key[0],
+                source_relation=key[1],
+                source_attribute=key[2],
+                global_relation=key[3],
+                global_attribute=key[4],
+                lsim=1.0,
+                ssim=1.0,
+                isim=1.0,
+                wsim=1.0,
+                matcher_verdict="proposed",
+                constraint_reasons=(),
+                source_samples=(),
+                state=ReviewState.PROPOSED,
+                actor=None,
+                decided_at=None,
+            )
+    return CorrespondenceStore(root, _items=rows)
 
 
 def _day_of(captured_at: object) -> date:
@@ -510,6 +539,48 @@ class TestInvalidation:
         assert state.mapping_set_version == "gav:two"
         assert state.cycle > first_cycle
         assert state.last_mode == "rebuild"
+
+
+class TestMappingReview:
+    def test_reject_blocks_without_dispatch_or_overwriting_last_good_state(
+        self, corpus: Corpus, tmp_path: Path
+    ) -> None:
+        store = _proposed_store(tmp_path)
+        view, fleet = _view(
+            tmp_path,
+            corpus,
+            (FIXTURE_NEVER_INSURED,),
+            mapping_version=None,
+        )
+
+        with pytest.raises(IncompleteMapping):
+            view.rebuild()
+        assert fleet.seen == []
+
+        for row in store.all():
+            store.accept(row.key, "reviewer")
+        first = view.rebuild()
+        assert first.mapping_set_version == store.accepted_set().content_hash
+        before = (tmp_path / STORE_RELATIVE).read_bytes()
+        before_hwm = first.high_water_mark
+
+        key = next(
+            row.key
+            for row in store.all()
+            if row.global_relation == "Vehicle" and row.global_attribute == "make"
+        )
+        store.reject(key, "reviewer")
+        fleet.seen.clear()
+        with pytest.raises(IncompleteMapping):
+            view.incremental()
+        assert fleet.seen == []
+        assert (tmp_path / STORE_RELATIVE).read_bytes() == before
+        assert view.load().high_water_mark == before_hwm
+
+        store.accept(key, "reviewer")
+        restored = view.incremental()
+        assert fleet.seen
+        assert restored.mapping_set_version == store.accepted_set().content_hash
 
 
 class TestStatus:
