@@ -3,9 +3,9 @@
 | Name | Roll number | Role |
 |---|---|---|
 | Yash Kumar Vaibhav | MT25091 | Team lead |
-| Harsha Verma | MT25024 | — |
-| Priyanshu | MT25077 | — |
-| Pinaksh Kumar Jha | MT25075 | — |
+| Harsha Verma | MT25024 | Member |
+| Priyanshu | MT25077 | Member |
+| Pinaksh Kumar Jha | MT25075 | Member |
 
 Rubric item 8 is 3 marks: integrate the query results and present them through a
 GUI. Normalization (`§11`), identity (`§12`), fusion (`§13`), the verdict (`§14`)
