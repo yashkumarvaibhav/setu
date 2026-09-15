@@ -33,7 +33,8 @@
       <div>
         <p class="eyebrow">Destructive reset</p>
         <h2 id="reset-h">Reset synthetic demo data</h2>
-        <p>This replaces all five synthetic source stores with the committed seed. It removes filed MoRTH cases created during the demo. Correspondence decisions and the review queue are preserved. Dashboard counts are then rebuilt from empty.</p>
+        <p>This replaces all five synthetic source stores with the committed seed. It removes filed MoRTH cases created during the demo. Correspondence decisions and the review queue are preserved. Setu checks that mapping review permits count maintenance before starting, then rebuilds dashboard counts from empty.</p>
+        <p class="hint">If Setu reports incomplete mappings, finish <a href="/review">Schema review</a> before resetting.</p>
       </div>
       <form method="post" action="/demo/reset" data-confirm="Reset all five synthetic source stores and remove filed MoRTH cases?">
         <label class="demo-acknowledge">

@@ -839,6 +839,26 @@ def create_app(
                 status_code=400,
             )
         try:
+            held_matview_refresh("incremental")
+        except MediatorUnreachable as exc:
+            return _demo_page(
+                request,
+                templates,
+                action_kind="unavailable",
+                action_message=f"Reset did not start. {exc}",
+                status_code=502,
+            )
+        except ValueError as exc:
+            return _demo_page(
+                request,
+                templates,
+                action_kind="error",
+                action_message=(
+                    f"Reset did not start. {exc} Complete Schema review, then retry."
+                ),
+                status_code=409,
+            )
+        try:
             held_demo_reset()
         except DemoResetError as exc:
             return _demo_page(

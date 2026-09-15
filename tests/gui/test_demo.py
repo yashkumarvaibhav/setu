@@ -83,7 +83,23 @@ def test_reset_reseeds_then_forces_a_full_count_rebuild() -> None:
     )
     assert response.status_code == 303
     assert response.headers["location"] == "/dashboard?notice=demo-reset"
-    assert calls == ["reset", "rebuild"]
+    assert calls == ["incremental", "reset", "rebuild"]
+
+
+def test_reset_preflight_blocks_data_loss_when_mapping_review_is_incomplete() -> None:
+    calls: list[str] = []
+
+    def refresh(mode: str) -> dict[str, Any]:
+        calls.append(mode)
+        raise ValueError("Mapping review incomplete")
+
+    response = _client(refresh=refresh, reset=_unused_reset).post(
+        "/demo/reset", data={"acknowledge": "yes"}
+    )
+    assert response.status_code == 409
+    assert calls == ["incremental"]
+    assert "reset did not start" in response.text.lower()
+    assert 'href="/review"' in response.text
 
 
 def test_reset_copy_names_destroyed_and_preserved_state() -> None:
@@ -129,13 +145,15 @@ def test_rebuild_failure_says_the_sources_were_already_reset() -> None:
 
     def refresh(mode: str) -> dict[str, Any]:
         calls.append(mode)
-        raise MediatorUnreachable("The count rebuild did not answer.")
+        if mode == "rebuild":
+            raise MediatorUnreachable("The count rebuild did not answer.")
+        return {"status": {"cycle": 8}}
 
     response = _client(refresh=refresh, reset=reset).post(
         "/demo/reset", data={"acknowledge": "yes"}
     )
     assert response.status_code == 502
-    assert calls == ["reset", "rebuild"]
+    assert calls == ["incremental", "reset", "rebuild"]
     assert "source data was reset" in response.text.lower()
     assert "dashboard counts were not rebuilt" in response.text.lower()
 
