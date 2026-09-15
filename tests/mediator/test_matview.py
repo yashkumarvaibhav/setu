@@ -18,6 +18,7 @@ import pytest
 from fastapi.testclient import TestClient
 from test_failure import fleet_rows_for
 
+import mediator.app as mediator_app
 from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.query import (
     Cell,
@@ -680,3 +681,49 @@ class TestHttp:
         body = json.loads(client.get("/matview").text)
         assert body["rows"] == []
         assert json.loads(client.get("/matview/status").text)["high_water_mark"] == 0
+
+    @pytest.mark.parametrize(
+        ("mode", "rebuild"),
+        (("incremental", False), ("rebuild", True)),
+    )
+    def test_refresh_route_runs_the_requested_maintenance_mode(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        mode: str,
+        rebuild: bool,
+    ) -> None:
+        calls: list[tuple[Path, bool]] = []
+
+        def refresh(root: Path, *, rebuild: bool = False) -> dict[str, object]:
+            calls.append((root, rebuild))
+            return {"table": "uninsured_sighting_daily", "rows": [], "status": {"cycle": 7}}
+
+        monkeypatch.setattr(mediator_app, "refresh_document", refresh, raising=False)
+        response = TestClient(create_app(tmp_path, autorun=False)).post(
+            "/matview/refresh", json={"mode": mode}
+        )
+        assert response.status_code == 200
+        assert response.json()["status"]["cycle"] == 7
+        assert calls == [(tmp_path, rebuild)]
+
+    def test_refresh_route_keeps_source_silence_distinct_from_zero(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def silent(_root: Path, *, rebuild: bool = False) -> dict[str, object]:
+            del rebuild
+            raise MatViewSilence("anpr did not answer")
+
+        monkeypatch.setattr(mediator_app, "refresh_document", silent, raising=False)
+        response = TestClient(create_app(tmp_path, autorun=False)).post(
+            "/matview/refresh", json={"mode": "incremental"}
+        )
+        assert response.status_code == 503
+        assert "did not answer" in response.json()["detail"]
+        assert response.json().get("rows") is None
+
+    def test_refresh_route_rejects_an_unknown_mode(self, tmp_path: Path) -> None:
+        response = TestClient(create_app(tmp_path, autorun=False)).post(
+            "/matview/refresh", json={"mode": "seed"}
+        )
+        assert response.status_code == 422

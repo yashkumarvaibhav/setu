@@ -1274,7 +1274,7 @@ main:focus-visible {
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0;
     height: var(--shell-mobile-nav-height);
     padding: var(--space-1);
@@ -1926,6 +1926,81 @@ main:focus-visible {
 .view-dash {
   overflow-x: clip;
   max-width: 100%;
+}
+
+.view-demo {
+  max-width: 64rem;
+}
+
+.demo-head {
+  max-width: var(--measure-copy);
+  margin-bottom: var(--space-6);
+}
+
+.demo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.demo-card h2 {
+  margin: var(--space-2) 0;
+}
+
+.demo-card p,
+.demo-card form {
+  margin: 0;
+}
+
+.demo-card--danger {
+  border-color: color-mix(in srgb, var(--danger) 38%, transparent);
+}
+
+.demo-card form {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.demo-acknowledge {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  color: var(--body);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.demo-acknowledge input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.demo-footnote {
+  max-width: var(--measure-copy);
+  margin: var(--space-6) 0 0;
+  color: var(--faint);
+}
+
+@media (max-width: 768px) {
+  .demo-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .nav--app .nav-links a {
+    font-size: 0.68rem;
+  }
 }
 
 .dash-staleness {

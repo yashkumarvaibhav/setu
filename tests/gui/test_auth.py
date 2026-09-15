@@ -78,10 +78,24 @@ def test_health_and_static_stay_public(client: TestClient) -> None:
 
 
 def test_operator_routes_redirect_to_login(client: TestClient) -> None:
-    for path in ("/search", "/dashboard", "/trace", "/review", "/shell", "/vehicle/ZZ0AAA0001"):
+    for path in (
+        "/search",
+        "/dashboard",
+        "/trace",
+        "/review",
+        "/shell",
+        "/demo",
+        "/vehicle/ZZ0AAA0001",
+    ):
         response = client.get(path)
         assert response.status_code == 303, path
         assert response.headers["location"].startswith("/login"), path
+
+
+def test_demo_reset_cannot_run_without_an_operator_cookie(client: TestClient) -> None:
+    response = client.post("/demo/reset", data={"acknowledge": "yes"})
+    assert response.status_code == 303
+    assert response.headers["location"].startswith("/login")
 
 
 def test_api_search_is_unauthorized_without_a_cookie(client: TestClient) -> None:

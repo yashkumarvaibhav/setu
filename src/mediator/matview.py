@@ -549,6 +549,16 @@ def status_of(app_root: Path, *, now: datetime | None = None) -> MatViewStatus:
     )
 
 
+def refresh_document(app_root: Path, *, rebuild: bool = False) -> dict[str, object]:
+    """Run one maintenance cycle and return the resulting counts document."""
+    view = MatView.from_app(app_root)
+    if rebuild:
+        view.rebuild()
+    else:
+        view.incremental()
+    return view.as_document()
+
+
 def document_of(app_root: Path, *, now: datetime | None = None) -> dict[str, object]:
     state = load_state(app_root)
     rows = [] if state is None else [row.as_dict() for row in state.rows]

@@ -13,8 +13,9 @@ It holds no database credential (`D-009`). Correspondences arrive from
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
@@ -24,7 +25,7 @@ from match.review import queue_document, run_into_store
 from match.store import CorrespondenceStore, IncompleteMapping, PairKey, load_store
 from mediator.catalog import SourceCatalog
 from mediator.lookup import lookup_vehicle
-from mediator.matview import document_of, status_of
+from mediator.matview import MatViewSilence, document_of, refresh_document, status_of
 from mediator.review_queue import ReviewQueue
 from mediator.stp import dismiss_queued, file_queued
 from mediator.trace import lookup_trace
@@ -62,6 +63,12 @@ class ReviewRequest(BaseModel):
         )
 
 
+class MatViewRefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["incremental", "rebuild"] = "incremental"
+
+
 def _json(payload: Any, status: int = 200) -> Response:
     return Response(
         content=json.dumps(payload, indent=2, ensure_ascii=True) + "\n",
@@ -85,6 +92,7 @@ def create_app(
     app.state.store = held
     app.state.app_root = app_root
     app.state.autorun = autorun
+    app.state.matview_lock = threading.Lock()
 
     @app.exception_handler(IncompleteMapping)
     async def incomplete_mapping(_request: Request, exc: IncompleteMapping) -> Response:
@@ -180,11 +188,24 @@ def create_app(
         """High-water mark and lag (`§18.3`)."""
         return _json(status_of(app.state.app_root).as_dict())
 
+    @app.post("/matview/refresh")
+    def matview_refresh(body: MatViewRefreshRequest) -> Response:
+        """Maintain the counts view; silence never becomes an empty table."""
+        try:
+            with app.state.matview_lock:
+                document = refresh_document(
+                    app.state.app_root,
+                    rebuild=body.mode == "rebuild",
+                )
+        except MatViewSilence as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        return _json(document)
+
     @app.get("/")
     def index() -> PlainTextResponse:
         return PlainTextResponse(
             "Setu mediator. Operations: /health /lookup /trace /stp/queue "
-            "/stp/file /stp/dismiss /matview /matview/status "
+            "/stp/file /stp/dismiss /matview /matview/status /matview/refresh "
             "/match/queue /match/run /match/accept /match/reject /match/edit "
             "/match/accepted /match/completeness /match/versions\n"
         )

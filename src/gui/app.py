@@ -16,6 +16,7 @@ not call `/matview`.
 from __future__ import annotations
 
 import hashlib
+import subprocess
 import tomllib
 from collections.abc import Awaitable, Callable
 from datetime import date
@@ -49,12 +50,18 @@ QueueFn = Callable[[], dict[str, Any]]
 MatchActionFn = Callable[[str, dict[str, Any]], dict[str, Any]]
 MatchRunFn = Callable[[], dict[str, Any]]
 MatviewFn = Callable[[], dict[str, Any]]
+MatviewRefreshFn = Callable[[str], dict[str, Any]]
 StpQueueFn = Callable[[], dict[str, Any]]
 StpActionFn = Callable[[str, dict[str, Any]], dict[str, Any]]
+DemoResetFn = Callable[[], str]
 
 
 class MediatorUnreachable(Exception):
     """The GUI asked the mediator and got no usable search document."""
+
+
+class DemoResetError(RuntimeError):
+    """The existing deterministic seed command did not complete."""
 
 
 def static_versions(static_root: Path = STATIC) -> dict[str, str]:
@@ -210,6 +217,51 @@ def http_matview(*, base_url: str) -> dict[str, Any]:
     return _response_object(response, "The count summary")
 
 
+def http_matview_refresh(mode: str, *, base_url: str) -> dict[str, Any]:
+    try:
+        with httpx.Client(timeout=120.0) as client:
+            response = client.post(f"{base_url}/matview/refresh", json={"mode": mode})
+            if response.status_code == 409:
+                raise ValueError(_http_detail(response))
+            if response.status_code == 503:
+                raise MediatorUnreachable(_http_detail(response))
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "Setu could not refresh the dashboard counts. Existing counts were kept."
+        ) from exc
+    return _response_object(response, "The refreshed count summary")
+
+
+def reset_demo_data(*, app_root: Path = APP_ROOT) -> str:
+    """Use the established five-loader seed path; never open a source store here."""
+    command = app_root / "bin" / "setu"
+    try:
+        result = subprocess.run(
+            [str(command), "seed"],
+            cwd=app_root,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            shell=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise DemoResetError(
+            "The synthetic-data reset timed out. Check all five source services before retrying."
+        ) from exc
+    except OSError as exc:
+        raise DemoResetError(
+            "The synthetic-data reset could not start. Check the Setu installation."
+        ) from exc
+    if result.returncode != 0:
+        raise DemoResetError(
+            "Reset did not complete. One or more source stores may already have been replaced; "
+            "check all five source services before retrying."
+        )
+    return result.stdout.strip()
+
+
 def http_stp_queue(*, base_url: str) -> dict[str, Any]:
     try:
         with httpx.Client(timeout=15.0) as client:
@@ -251,8 +303,10 @@ def create_app(
     match_action: MatchActionFn | None = None,
     match_run: MatchRunFn | None = None,
     matview: MatviewFn | None = None,
+    matview_refresh: MatviewRefreshFn | None = None,
     stp_queue: StpQueueFn | None = None,
     stp_action: StpActionFn | None = None,
+    demo_reset: DemoResetFn | None = None,
     mediator_url: str | None = None,
     require_login: bool = True,
     operator_auth: OperatorAuth | None = None,
@@ -333,11 +387,19 @@ def create_app(
     held_matview: MatviewFn = matview if matview is not None else (
         lambda: http_matview(base_url=base)
     )
+    held_matview_refresh: MatviewRefreshFn = (
+        matview_refresh
+        if matview_refresh is not None
+        else lambda mode: http_matview_refresh(mode, base_url=base)
+    )
     held_stp_queue: StpQueueFn = stp_queue if stp_queue is not None else (
         lambda: http_stp_queue(base_url=base)
     )
     held_stp_action: StpActionFn = stp_action if stp_action is not None else (
         lambda verb, body: http_stp_action(verb, body, base_url=base)
+    )
+    held_demo_reset: DemoResetFn = (
+        demo_reset if demo_reset is not None else reset_demo_data
     )
 
     @app.get("/health")
@@ -735,6 +797,72 @@ def create_app(
             body,
         )
 
+    @app.get("/demo")
+    def demo(request: Request) -> Response:
+        return _demo_page(request, templates)
+
+    @app.post("/demo/refresh")
+    def demo_refresh(request: Request) -> Response:
+        try:
+            held_matview_refresh("incremental")
+        except MediatorUnreachable as exc:
+            return _demo_page(
+                request,
+                templates,
+                action_kind="unavailable",
+                action_message=str(exc),
+                status_code=502,
+            )
+        except ValueError as exc:
+            return _demo_page(
+                request,
+                templates,
+                action_kind="error",
+                action_message=str(exc),
+                status_code=409,
+            )
+        return RedirectResponse("/dashboard?notice=counts-refreshed", status_code=303)
+
+    @app.post("/demo/reset")
+    def demo_reset_action(
+        request: Request,
+        acknowledge: Annotated[str, Form()] = "",
+    ) -> Response:
+        if acknowledge != "yes":
+            return _demo_page(
+                request,
+                templates,
+                action_kind="error",
+                action_message=(
+                    "Confirm that you understand which demo records are replaced, then retry."
+                ),
+                status_code=400,
+            )
+        try:
+            held_demo_reset()
+        except DemoResetError as exc:
+            return _demo_page(
+                request,
+                templates,
+                action_kind="error",
+                action_message=str(exc),
+                status_code=502,
+            )
+        try:
+            held_matview_refresh("rebuild")
+        except (MediatorUnreachable, ValueError) as exc:
+            return _demo_page(
+                request,
+                templates,
+                action_kind="error",
+                action_message=(
+                    "The source data was reset, but dashboard counts were not rebuilt. "
+                    f"{exc}"
+                ),
+                status_code=502,
+            )
+        return RedirectResponse("/dashboard?notice=demo-reset", status_code=303)
+
     @app.get("/shell")
     def shell(request: Request) -> Response:
         return templates.TemplateResponse(
@@ -812,7 +940,30 @@ _NOTICES: dict[str, str] = {
     "rerun": "Matcher re-ran. Human accept and reject decisions were preserved.",
     "filed": "Case filed through MoRTH. The queue records the operator decision.",
     "dismissed": "Item dismissed. Nothing was filed. The decision persists across reload.",
+    "counts-refreshed": "Dashboard counts refreshed from the current source data.",
+    "demo-reset": "Synthetic demo data was reset and dashboard counts rebuilt.",
 }
+
+
+def _demo_page(
+    request: Request,
+    templates: Jinja2Templates,
+    *,
+    action_kind: str = "",
+    action_message: str = "",
+    status_code: int = 200,
+) -> Response:
+    return templates.TemplateResponse(
+        request,
+        "demo.html",
+        {
+            "page": "demo",
+            "title": "Demo controls — Setu",
+            "action_kind": action_kind,
+            "action_message": action_message,
+        },
+        status_code=status_code,
+    )
 
 
 def _review_page(
