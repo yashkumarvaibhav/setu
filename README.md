@@ -101,6 +101,36 @@ secrets, and creates the gitignored `.env` with mode `0600`. There is no bundled
 database password. `provision` and `up` fail closed with a configure-first message if the file is
 missing, incomplete, or readable by another user.
 
+### Stop Setu and release its ports
+
+Always stop Setu from the same checkout before deleting, moving or recloning its directory:
+
+```sh
+bin/setu down
+bin/setu status
+ss -ltnp '( sport >= :7100 and sport <= :7107 ) or sport = :7200'
+```
+
+`down` stops the seven Python services and the two database containers. It is silent on success
+and preserves the PostgreSQL and MariaDB volumes and all five stores for the next `up`. In the
+following `status`, the seven services should be `down` and both engines should be `stopped`; the
+`ss` command should print only its header because ports 7100–7107 and 7200 are free.
+
+If the directory was deleted or recloned while Setu was still running, its old Python processes
+can outlive the PID files that let `bin/setu down` identify them. Inspect every remaining listener
+before terminating it; never use a broad `pkill` or kill an unverified process:
+
+```sh
+ss -ltnp '( sport >= :7100 and sport <= :7107 ) or sport = :7200'
+stale_pid=652035  # replace with one PID reported by ss
+ps -fp "$stale_pid"
+kill "$stale_pid"  # only if ps identifies a Setu service from the old checkout
+```
+
+Repeat the inspection for each remaining Setu listener, then run `bin/setu down` and the `ss`
+check once more. Do not use `bin/setu teardown`, `bin/setu provision --reset`, or
+`docker compose down -v` merely to stop the app: those commands remove Setu data or volumes.
+
 Then open <http://127.0.0.1:7200> or <https://setu.yashkumarvaibhav.me>. The
 public page explains the project. Search, Vehicle 360, federation trace,
 schema-match review and the enforcement dashboard sit behind the single
