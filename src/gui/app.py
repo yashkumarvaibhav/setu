@@ -97,7 +97,11 @@ def http_lookup(canon: str, *, base_url: str) -> dict[str, Any]:
         with httpx.Client(timeout=10.0) as client:
             response = client.get(f"{base_url}/lookup", params={"vrn": canon})
             if response.status_code == 409:
-                raise MediatorUnreachable(_http_detail(response))
+                return {
+                    "kind": "mapping_review",
+                    "canonical": canon,
+                    "message": _http_detail(response),
+                }
             response.raise_for_status()
     except httpx.HTTPError as exc:
         raise MediatorUnreachable(
@@ -429,7 +433,9 @@ def create_app(
                 },
                 status_code=502,
             )
-        return JSONResponse(document)
+        return JSONResponse(
+            document, status_code=409 if document.get("kind") == "mapping_review" else 200
+        )
 
     @app.get("/vehicle/{vrn}")
     def vehicle(request: Request, vrn: str) -> Response:

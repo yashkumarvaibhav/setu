@@ -182,6 +182,14 @@
       announce("No registry knows " + canon);
       return;
     }
+    if (kind === "mapping_review") {
+      var review = cloneTemplate("tpl-mapping-review");
+      if (review) root.appendChild(review);
+      var detail = root.querySelector("p");
+      if (detail && doc.message) detail.textContent = doc.message;
+      announce("Mapping review incomplete");
+      return;
+    }
     if (kind === "unavailable") {
       var silent = cloneTemplate("tpl-unavailable");
       if (silent) root.appendChild(silent);

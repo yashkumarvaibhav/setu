@@ -102,7 +102,7 @@ def test_gui_preserves_mapping_review_error(
 ) -> None:
     import httpx
 
-    from gui.app import MediatorUnreachable, http_lookup, http_trace
+    from gui.app import http_lookup, http_trace
 
     real_client = httpx.Client
     detail = "Mapping review incomplete. Approve InsuranceCover.cover_status."
@@ -114,8 +114,10 @@ def test_gui_preserves_mapping_review_error(
             )
         ),
     )
-    with pytest.raises((ValueError, MediatorUnreachable), match="Mapping review incomplete"):
-        if trace:
+    if trace:
+        with pytest.raises(ValueError, match="Mapping review incomplete"):
             http_trace("Q1", "ZZ0AAA0001", base_url="http://mediator")
-        else:
-            http_lookup("ZZ0AAA0001", base_url="http://mediator")
+    else:
+        document = http_lookup("ZZ0AAA0001", base_url="http://mediator")
+        assert document["kind"] == "mapping_review"
+        assert document["message"] == detail

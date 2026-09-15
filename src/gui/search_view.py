@@ -161,6 +161,6 @@ def context_from_document(doc: dict[str, Any], *, query: str, canonical: str) ->
             "message": "",
         }
     )
-    if kind == "error":
+    if kind in ("error", "mapping_review"):
         ctx["message"] = str(doc.get("message") or "Setu could not load the search result.")
     return ctx

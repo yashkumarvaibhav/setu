@@ -343,3 +343,19 @@ def test_search_targets_are_at_least_44px() -> None:
     assert "min-height: var(--target-min)" in css
     tokens = (STATIC / "tokens.css").read_text(encoding="utf-8")
     assert "--target-min: 44px" in tokens
+
+
+def test_mapping_review_is_visible_in_search_vehicle_and_api() -> None:
+    message = "Mapping review incomplete. Approve Vehicle.make."
+    client = _client(lambda canon: {
+        "kind": "mapping_review", "canonical": canon, "message": message,
+    })
+    for url in ("/search?q=ZZ0AAA0001", "/vehicle/ZZ0AAA0001"):
+        html = client.get(url).text
+        assert message in html
+        assert 'href="/review">Review mappings</a>' in html
+        assert "Setu did not respond" not in html
+    response = client.get("/api/search?q=ZZ0AAA0001")
+    assert response.status_code == 409
+    assert response.json()["kind"] == "mapping_review"
+    assert response.json()["message"] == message
