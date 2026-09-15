@@ -87,7 +87,9 @@ uv sync                 # create the environment from uv.lock
 bin/setu configure      # choose the operator login; generate this install's secrets
 bin/setu provision      # create the five isolated stores (idempotent)
 bin/setu seed           # rebuild the five source stores from generated data
+bin/setu baseline       # accept the declared GAV pairings (required — see below)
 bin/setu up             # start all seven services: 5 wrappers + mediator + GUI
+uv run python -m src.mediator.matview --rebuild   # counts for the dashboard (~2 min)
 bin/setu status         # health of each, with the engine and database it owns
 bin/setu inspect ZZ0AAA0009   # five column names and five spellings, unnormalized
 bin/setu stop <name>    # kill one source, to watch the mediator degrade honestly
@@ -100,6 +102,25 @@ stores only a salted password verifier, generates independent database and cooki
 secrets, and creates the gitignored `.env` with mode `0600`. There is no bundled login or
 database password. `provision` and `up` fail closed with a configure-first message if the file is
 missing, incomplete, or readable by another user.
+
+`baseline` is not optional, and the reason is the design rather than an oversight. Only
+**accepted** correspondences compile into mappings (`§8.3`), so a fresh clone — whose
+accepted set is empty — refuses every relation and the mediator answers nothing at all.
+That refusal is the gate working.
+
+`baseline` restores the committed demonstration catalog, and it is the same
+`restore_demo_mapping_baseline` the GUI's demo control calls — one implementation, two
+entry points, because a clone that cannot yet reach a browser still has to get there.
+It accepts only pairings the declared GAV rules name (56 of them, `MR-001`…`MR-071`), so
+it cannot enlarge the mapping; it leaves the `H13` rejections and the `needs_review` band
+untouched; and it attributes every row to `committed-demo-baseline` rather than to a
+person, so `/review` still shows the matcher saying no and the ledger still tells a
+shipped baseline from a reviewer's own decision. One pairing (`MR-064`) is never proposed
+against its target at all and is reached by an attributed edit — which is why clicking
+Accept through the whole queue does not finish the job by hand.
+
+`matview --rebuild` fills the counts table the enforcement dashboard reads. Skip it and
+the dashboard correctly reports that it has never been built — honest, but empty.
 
 ### Stop Setu and release its ports
 
