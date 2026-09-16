@@ -114,6 +114,14 @@ def main(argv: list[str] | None = None) -> int:
     # never stop or restart the operator's database containers as a side effect.
     manager = Manager(root, stubs=stubs, engines=not stubs)
     try:
+        if args.command in {"seed", "provision", "teardown", "inspect", "coverage",
+                            "heterogeneity", "diagrams"} and any(
+            not spec.local for spec in manager.registry.services
+        ):
+            raise ManagerError(
+                f"{args.command} operates on all local stores and is disabled with remote sources; "
+                "use source-specific tools on the owning machines. Use sources for remote health."
+            )
         if args.command == "configure":
             path = configure_interactive(root)
             sys.stdout.write(

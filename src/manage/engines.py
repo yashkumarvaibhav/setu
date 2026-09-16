@@ -71,23 +71,29 @@ def _run(argv: list[str], *, timeout_s: float = 60.0) -> subprocess.CompletedPro
     return result
 
 
-def engines_up(app_root: Path, *, timeout_s: float = 120.0) -> None:
+def engines_up(
+    app_root: Path, *, timeout_s: float = 120.0,
+    services: tuple[str, ...] = ENGINE_SERVICES,
+) -> None:
     """`up -d`, then wait until both healthchecks pass.
 
     Starting a wrapper against a database that is still initialising presents as
     a mysterious connection error, so the wait is not optional.
     """
+    _validate_services(services)
+    if not services:
+        return
     compose_file = app_root / COMPOSE_FILE
     if not compose_file.is_file():
         raise EngineError(f"missing {compose_file}")
-    _run(compose_argv(app_root, "up", "-d"), timeout_s=90.0)
+    _run(compose_argv(app_root, "up", "-d", *services), timeout_s=90.0)
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         statuses = engines_status(app_root)
         by_name = {item.name: item for item in statuses}
         if all(
             (item := by_name.get(name)) is not None and item.running and item.health == "healthy"
-            for name in ENGINE_SERVICES
+            for name in services
         ):
             return
         time.sleep(1)
@@ -97,9 +103,16 @@ def engines_up(app_root: Path, *, timeout_s: float = 120.0) -> None:
     )
 
 
-def engines_stop(app_root: Path) -> None:
+def engines_stop(app_root: Path, *, services: tuple[str, ...] = ENGINE_SERVICES) -> None:
     """Stop the project. Volumes stay; destroying data is SETU-0004's reset."""
-    _run(compose_argv(app_root, "stop"), timeout_s=60.0)
+    _validate_services(services)
+    if services:
+        _run(compose_argv(app_root, "stop", *services), timeout_s=60.0)
+
+
+def _validate_services(services: tuple[str, ...]) -> None:
+    if set(services) - set(ENGINE_SERVICES):
+        raise EngineError("unknown database engine requested")
 
 
 def engines_destroy(app_root: Path) -> None:

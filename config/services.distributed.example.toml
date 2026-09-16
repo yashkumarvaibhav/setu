@@ -1,0 +1,32 @@
+# Copy to config/services.local.toml on the website + mediator + RTO host.
+# Replace every REPLACE_* address before starting. The example is not loaded automatically.
+# Base ports/commands/formats stay in services.toml; this file only overrides deployment.
+
+[services.rto]
+local = true
+
+[services.mediator]
+local = true
+
+[services.gui]
+local = true
+
+[services.anpr]
+local = false
+base_url = "http://REPLACE_ANPR_HOST:7101"
+budget_ms = 5000
+
+[services.insurance]
+local = false
+base_url = "http://REPLACE_INSURANCE_HOST:7102"
+budget_ms = 5000
+
+[services.theft]
+local = false
+base_url = "http://REPLACE_THEFT_HOST:7104"
+budget_ms = 5000
+
+[services.morth]
+local = false
+base_url = "http://REPLACE_MORTH_HOST:7105"
+budget_ms = 5000

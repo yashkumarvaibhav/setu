@@ -167,3 +167,10 @@ or ever will. It is coursework modelling a government system, not a government s
 Part A is deterministic end to end: no LLM, no embeddings, no learned weights inside the
 product. The matcher's weights are hand-set and published in the UI, so that Part A is the
 baseline the later parts are measured against.
+
+## Distributed deployment
+
+To host the website, mediator, and RTO locally while other team members host the
+remaining registries, follow [the distributed hosting guide](docs/distributed-hosting.md).
+Per-machine addresses go in the gitignored `config/services.local.toml`; the
+existing all-local setup remains the default.
