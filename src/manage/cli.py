@@ -36,14 +36,32 @@ def build_parser() -> argparse.ArgumentParser:
         help=argparse.SUPPRESS,
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("up", help="start engines, then all seven processes")
+    sub.add_parser("up", help="start owned engines and local services")
     sub.add_parser("configure", help="create private per-install credentials (first run)")
-    sub.add_parser("down", help="stop the seven processes, then stop the engines")
+    sub.add_parser("down", help="stop owned services and engines; preserve data")
     sub.add_parser("status", help="one line per service: name, port, pid, health, engine, rows")
     stop = sub.add_parser("stop", help="stop one service by name (§21 step 9)")
     stop.add_argument("name")
     start = sub.add_parser("start", help="start one service by name")
     start.add_argument("name")
+    join = sub.add_parser("join", help="configure this member's four-machine deployment")
+    join.add_argument("role", choices=("yash", "pinaksh", "harsha", "priyanshu"))
+    for member in ("yash", "pinaksh", "harsha", "priyanshu"):
+        join.add_argument(f"--{member}", required=True, help="member's private LAN/VPN IP")
+    join.add_argument("--replace", action="store_true", help="replace stopped deployment config")
+    deploy_cmd = sub.add_parser("deploy", help="host any combination of main and registry roles")
+    deploy_cmd.add_argument("--host", required=True, help="this machine's private LAN/VPN IP")
+    deploy_cmd.add_argument("--run", nargs="+", required=True,
+                            choices=("main", "anpr", "theft", "insurance", "rto", "morth"))
+    for source in ("anpr", "theft", "insurance", "rto", "morth"):
+        deploy_cmd.add_argument(f"--{source}", required=True, help="registry owner's private IP")
+    deploy_cmd.add_argument("--replace", action="store_true", help="replace stopped config")
+    local_seed = sub.add_parser("seed-local", help="replace owned synthetic stores")
+    local_seed.add_argument("--sources", nargs="+",
+                            choices=("anpr", "theft", "insurance", "rto", "morth"),
+                            help="initialize only selected owned registries; default: all owned")
+    local_seed.add_argument("--yes", action="store_true", help="confirm source/case replacement")
+    sub.add_parser("rebuild-counts", help="refresh dashboard via authenticated mediator HTTP")
     sub.add_parser("seed", help="rebuild the five source stores (SETU-0005..0010)")
     sub.add_parser(
         "baseline",
@@ -116,8 +134,33 @@ def main(argv: list[str] | None = None) -> int:
         stubs = _flag(root).is_file()
     # Health stubs exercise only the seven process-management paths. They must
     # never stop or restart the operator's database containers as a side effect.
-    manager = Manager(root, stubs=stubs, engines=not stubs)
     try:
+        if args.command == "deploy":
+            from manage.deployment import deploy
+
+            addresses = {source: getattr(args, source) for source in
+                         ("anpr", "theft", "insurance", "rto", "morth")}
+            path = deploy(root, args.host, args.run, addresses, replace=args.replace)
+            sys.stdout.write(f"configured hosted roles {', '.join(args.run)}: {path}\n")
+            return 0
+        if args.command == "join":
+            from manage.deployment import join_team
+
+            peers = {member: getattr(args, member) for member in
+                     ("yash", "pinaksh", "harsha", "priyanshu")}
+            path = join_team(root, args.role, peers, replace=args.replace)
+            sys.stdout.write(f"configured {args.role}: {path}\n")
+            return 0
+        manager = Manager(root, stubs=stubs, engines=not stubs)
+        if args.command in {"seed", "provision", "teardown", "inspect", "coverage",
+                            "heterogeneity", "diagrams"} and any(
+            not spec.local for spec in manager.registry.services
+        ):
+            raise ManagerError(
+                f"{args.command} operates on all local stores and is disabled with remote sources; "
+                "use seed-local --yes on each owning machine instead. "
+                "The shared Demo reset cannot reset remote registries; no stores were changed."
+            )
         if args.command == "configure":
             path = configure_interactive(root)
             sys.stdout.write(
@@ -128,6 +171,8 @@ def main(argv: list[str] | None = None) -> int:
             "up",
             "start",
             "seed",
+            "seed-local",
+            "rebuild-counts",
             "inspect",
             "coverage",
             "heterogeneity",
@@ -139,6 +184,20 @@ def main(argv: list[str] | None = None) -> int:
             "teardown",
         }:
             require_configuration(root)
+        if args.command == "seed-local":
+            from manage.local_stores import seed_local
+
+            report = seed_local(root, manager.registry, confirmed=args.yes, sources=args.sources)
+            sys.stdout.write(report + "\n")
+            return 0
+        if args.command == "rebuild-counts":
+            from manage.maintenance import rebuild_counts
+
+            mediator = manager.registry.get("mediator")
+            if not mediator.enabled or not mediator.local:
+                raise ManagerError("run rebuild-counts on Yash's main host")
+            sys.stdout.write(rebuild_counts(root, mediator.url(manager.registry.bind)) + "\n")
+            return 0
         if args.command == "up":
             manager.up()
             _remember_stubs(root, enabled=args.stubs)
@@ -249,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
             teardown_stores(root)
             sys.stdout.write("teardown complete (compose project setu down -v)\n")
             return 0
-    except ManagerError as exc:
+    except (ManagerError, ValueError, OSError) as exc:
         sys.stderr.write(f"bin/setu: {exc}\n")
         return 2 if args.command == "seed" else 1
     raise AssertionError(f"unhandled command {args.command!r}")

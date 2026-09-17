@@ -8,13 +8,13 @@ not as a default that hides the hole `§21` step 9 is meant to open.
 
 from __future__ import annotations
 
-import tomllib
 from enum import StrEnum
 from pathlib import Path
 from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from common.service_config import service_config, service_url
 from common.vocabulary import StorageEngine, WireFormat
 
 REQUIRED_SERVICES: Final[frozenset[str]] = frozenset(
@@ -43,6 +43,13 @@ class ServiceSpec(BaseModel):
     engine: StorageEngine | None = None
     budget_ms: int | None = Field(default=None, ge=1)
     command: tuple[str, ...] | None = None
+    enabled: bool = True
+    local: bool = True
+    base_url: str | None = None
+    host: str | None = None
+
+    def url(self, bind: str) -> str:
+        return service_url(self.model_dump(exclude_none=True), bind)
 
     @model_validator(mode="after")
     def _wrappers_declare_store_and_wire(self) -> ServiceSpec:
@@ -97,7 +104,7 @@ class ServiceRegistry(BaseModel):
 
 
 def load_registry(path: Path) -> ServiceRegistry:
-    raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    raw = service_config(path)
     bind = raw.get("bind")
     compose_project = raw.get("compose_project")
     compose_file = raw.get("compose_file")
@@ -131,6 +138,10 @@ def load_registry(path: Path) -> ServiceRegistry:
                 engine=body.get("engine"),
                 budget_ms=body.get("budget_ms"),
                 command=command_tuple,
+                enabled=body.get("enabled", True),
+                local=body.get("local", True),
+                base_url=body.get("base_url"),
+                host=body.get("host"),
             )
         )
     return ServiceRegistry(

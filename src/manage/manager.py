@@ -57,9 +57,12 @@ class Manager:
         # stubs"; once real wrappers have commands, preferring the real one would make
         # `bin/setu --stubs up` silently start the fleet it was asked not to.
         if self.stubs:
-            return stub_command(spec, self.registry.bind)
+            return stub_command(spec, spec.host or self.registry.bind)
         if spec.command is not None:
-            return [self._resolve(part) for part in spec.command]
+            command = [self._resolve(part) for part in spec.command]
+            if spec.host is not None:
+                command.extend(("--host", spec.host))
+            return command
         raise ManagerError(
             f"no command configured for {spec.name} "
             "(real services land in P02; pass --stubs to run the health stubs)"
@@ -81,7 +84,7 @@ class Manager:
         missing = [
             spec.name
             for spec in self.registry.ordered()
-            if spec.command is None and not self.stubs
+            if spec.enabled and spec.local and spec.command is None and not self.stubs
         ]
         if missing:
             raise ManagerError(
@@ -92,19 +95,22 @@ class Manager:
         if not self.stubs:
             require_configuration(self.app_root)
         if self.engines_enabled:
-            engines_up(self.app_root)
+            engines_up(self.app_root, services=self.local_engines)
         for spec in self.registry.ordered():
-            self.start(spec.name)
+            if spec.enabled and spec.local:
+                self.start(spec.name)
 
     def down(self) -> None:
         errors: list[str] = []
         for spec in reversed(self.registry.ordered()):
+            if not spec.enabled or not spec.local:
+                continue
             try:
-                stop_process(self.app_root, spec, bind=self.registry.bind)
+                stop_process(self.app_root, spec, bind=spec.host or self.registry.bind)
             except ManagerError as exc:
                 errors.append(str(exc))
         if self.engines_enabled:
-            engines_stop(self.app_root)
+            engines_stop(self.app_root, services=self.local_engines)
         if errors:
             raise ManagerError("; ".join(errors))
 
@@ -113,6 +119,10 @@ class Manager:
             spec = self.registry.get(name)
         except KeyError as exc:
             raise ManagerError(str(exc)) from exc
+        if not spec.enabled:
+            raise ManagerError(f"{name} is disabled on this host")
+        if not spec.local:
+            raise ManagerError(f"{name} is remote; start it on its owning machine")
         command = self.command_for(spec)
         environment = (
             operator_environment(self.app_root)
@@ -123,7 +133,7 @@ class Manager:
             self.app_root,
             spec,
             command,
-            bind=self.registry.bind,
+            bind=spec.host or self.registry.bind,
             environment=environment,
             scrub_keys=SENSITIVE_ENV_KEYS,
         )
@@ -135,7 +145,16 @@ class Manager:
             spec = self.registry.get(name)
         except KeyError as exc:
             raise ManagerError(str(exc)) from exc
-        stop_process(self.app_root, spec, bind=self.registry.bind)
+        if not spec.enabled:
+            raise ManagerError(f"{name} is disabled on this host")
+        if not spec.local:
+            raise ManagerError(f"{name} is remote; stop it on its owning machine")
+        stop_process(self.app_root, spec, bind=spec.host or self.registry.bind)
+
+    @property
+    def local_engines(self) -> tuple[str, ...]:
+        return tuple(engine for source, engine in (("rto", "postgres"), ("insurance", "mariadb"))
+                     if self.registry.get(source).local)
 
     def runtime(self) -> tuple[ServiceRuntime, ...]:
         return tuple(self._runtime_one(spec) for spec in self.registry.ordered())
@@ -155,6 +174,7 @@ class Manager:
             lines.append(
                 f"{item.spec.name:<12} {item.spec.port:<5} {pid:>7}  "
                 f"{item.health:<12}  {engine:<16}  {rows}"
+                + (f"  remote={item.spec.url(self.registry.bind)}" if not item.spec.local else "")
             )
         lines.append("")
         lines.extend(self._engine_lines())
@@ -167,6 +187,8 @@ class Manager:
         one after another, each opening only the store it owns; the sequence is a
         convenience for the operator, not a pipeline the sources share.
         """
+        if any(not spec.local for spec in self.registry.services):
+            raise ManagerError("seed operates on all local stores; remote deployment is active")
         from sources.anpr.load import load_app as load_anpr
         from sources.generator import emit_corpus, scale_line
         from sources.insurance.load import load_app as load_insurance
@@ -189,7 +211,7 @@ class Manager:
         )
 
     def _wait_ready(self, spec: ServiceSpec, pid: int, *, timeout_s: float = 8.0) -> None:
-        url = f"http://{self.registry.bind}:{spec.port}{spec.health_path}"
+        url = spec.url(self.registry.bind) + spec.health_path
         deadline = time.monotonic() + timeout_s
         last = HealthSnapshot(
             reachable=False,
@@ -213,6 +235,15 @@ class Manager:
         )
 
     def _runtime_one(self, spec: ServiceSpec) -> ServiceRuntime:
+        if not spec.enabled:
+            return ServiceRuntime(spec, None, "NOT_HOSTED", None, (), "not assigned to this host")
+        if not spec.local:
+            snap = fetch_health(spec.url(self.registry.bind) + spec.health_path, timeout_s=0.6)
+            return ServiceRuntime(
+                spec=spec, pid=None, health=snap.status,
+                engine=snap.engine or (spec.engine.value if spec.engine else None),
+                row_counts=snap.row_counts, detail=snap.detail,
+            )
         recorded = read_pid(pid_path(run_dir(self.app_root), spec.name))
         alive = recorded is not None and pid_alive(recorded)
         configured_engine = spec.engine.value if spec.engine is not None else None
@@ -226,7 +257,7 @@ class Manager:
                 row_counts=(),
                 detail="process not running",
             )
-        url = f"http://{self.registry.bind}:{spec.port}{spec.health_path}"
+        url = spec.url(self.registry.bind) + spec.health_path
         snap = fetch_health(url, timeout_s=0.6)
         if not snap.reachable:
             return ServiceRuntime(
@@ -247,6 +278,8 @@ class Manager:
         )
 
     def _engine_lines(self) -> list[str]:
+        if not self.local_engines:
+            return []
         if not self.engines_enabled:
             return [
                 "postgres     7106       -  not-managed   POSTGRESQL        -",

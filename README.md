@@ -188,3 +188,20 @@ or ever will. It is coursework modelling a government system, not a government s
 Part A is deterministic end to end: no LLM, no embeddings, no learned weights inside the
 product. The matcher's weights are hand-set and published in the UI, so that Part A is the
 baseline the later parts are measured against.
+
+## Distributed deployment
+
+For Yash (GUI/mediator + ANPR/theft), Pinaksh (insurance), Harsha (RTO) and
+Priyanshu (MoRTH), follow [the per-person commands](docs/distributed-hosting.md).
+`bin/setu join <role> --yash <IP> --pinaksh <IP> --harsha <IP> --priyanshu <IP>`
+records the address list in gitignored `config/services.local.toml`; all-local remains
+the default. `bin/setu seed-local --yes` initializes only owned stores;
+`bin/setu up`/`status`/`down` then manage that role. The main host can refresh
+Dashboard with `bin/setu rebuild-counts` after the peer wrappers are ready.
+
+Assignments are transferable: `bin/setu deploy --host <IP> --run <roles...>` plus
+all five registry IP options hosts any combination, including `main` alone or all
+services. Follow [the takeover example](docs/distributed-hosting.md#7-anyone-can-take-one-or-several-roles).
+Use `seed-local --sources <new-source> --yes` to initialize a newly hosted registry
+while preserving existing hosted stores. Seeding restores the synthetic baseline;
+retaining filed cases or review history requires a state transfer/backup.

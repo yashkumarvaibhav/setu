@@ -27,7 +27,6 @@ evidence that the source is fine.
 from __future__ import annotations
 
 import time
-import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -45,6 +44,7 @@ from common.result import (
     NoResponse,
     SourceResult,
 )
+from common.service_config import service_config, service_url
 from common.vocabulary import WireFormat
 
 from .wire import WireError, parse_descriptor, payload_of
@@ -86,7 +86,7 @@ def load_registrations(app_root: Path) -> tuple[SourceRegistration, ...]:
     path = app_root / REGISTRY_RELATIVE
     if not path.is_file():
         raise FileNotFoundError(f"no service registry at {path}")
-    raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    raw = service_config(path)
     bind = raw.get("bind", "127.0.0.1")
     services = raw.get("services")
     if not isinstance(services, dict):
@@ -102,7 +102,7 @@ def load_registrations(app_root: Path) -> tuple[SourceRegistration, ...]:
         out.append(
             SourceRegistration(
                 source_id=name,
-                base_url=f"http://{bind}:{port}",
+                base_url=service_url(body, bind),
                 wire_format=WireFormat(wire),
                 budget_ms=int(body.get("budget_ms", DEFAULT_BUDGET_MS)),
             )

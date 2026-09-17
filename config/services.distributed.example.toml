@@ -1,0 +1,22 @@
+# Yash's main host example only. Prefer bin/setu join with the four real IPs.
+# Replace every 100.80.0.x example with your actual private interface address.
+[services.anpr]
+host = "100.80.0.1"
+base_url = "http://100.80.0.1:7101"
+budget_ms = 5000
+[services.theft]
+host = "100.80.0.1"
+base_url = "http://100.80.0.1:7104"
+budget_ms = 5000
+[services.insurance]
+local = false
+base_url = "http://100.80.0.2:7102"
+budget_ms = 5000
+[services.rto]
+local = false
+base_url = "http://100.80.0.3:7103"
+budget_ms = 5000
+[services.morth]
+local = false
+base_url = "http://100.80.0.4:7105"
+budget_ms = 5000

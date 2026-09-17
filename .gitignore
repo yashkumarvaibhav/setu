@@ -22,3 +22,6 @@ CLAUDE.md
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+# Per-machine deployment addresses; keep team network details out of Git.
+config/services.local.toml

@@ -102,7 +102,7 @@ def mediator_base_url(app_root: Path = APP_ROOT) -> str:
 
 def http_lookup(canon: str, *, base_url: str) -> dict[str, Any]:
     try:
-        with httpx.Client(timeout=10.0) as client:
+        with httpx.Client(timeout=30.0) as client:
             response = client.get(f"{base_url}/lookup", params={"vrn": canon})
             if response.status_code == 409:
                 return {
