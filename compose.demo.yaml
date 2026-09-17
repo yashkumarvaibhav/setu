@@ -1,0 +1,126 @@
+name: setu-demo
+
+x-peers: &peers
+  SETU_ANPR_IP: ${SETU_ANPR_IP:?Set laptop IPs in .demo/peers.env}
+  SETU_THEFT_IP: ${SETU_THEFT_IP:?Set laptop IPs in .demo/peers.env}
+  SETU_INSURANCE_IP: ${SETU_INSURANCE_IP:?Set laptop IPs in .demo/peers.env}
+  SETU_RTO_IP: ${SETU_RTO_IP:?Set laptop IPs in .demo/peers.env}
+  SETU_MORTH_IP: ${SETU_MORTH_IP:?Set laptop IPs in .demo/peers.env}
+
+x-app: &app
+  image: setu-demo:local
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 20s
+  healthcheck:
+    test:
+      - CMD
+      - python
+      - -c
+      - >-
+        from pathlib import Path; import httpx;
+        from manage.config import default_registry;
+        [httpx.get(s.url('127.0.0.1') + s.health_path, timeout=3).raise_for_status()
+        for s in default_registry(Path('/opt/setu')).services if s.local and s.enabled]
+    interval: 10s
+    timeout: 10s
+    start_period: 60s
+    retries: 3
+
+services:
+  main:
+    <<: *app
+    profiles: [main]
+    command: [main]
+    environment:
+      <<: *peers
+      GUI_OPERATOR_USER: ${GUI_OPERATOR_USER:?Run Docker configure}
+      GUI_OPERATOR_PASSWORD_HASH: ${GUI_OPERATOR_PASSWORD_HASH:?Run Docker configure}
+      GUI_OPERATOR_SECRET: ${GUI_OPERATOR_SECRET:?Run Docker configure}
+    ports: ["127.0.0.1:7200:7200"]
+    volumes: ["main-state:/opt/setu/var"]
+  anpr:
+    <<: *app
+    profiles: [anpr]
+    command: [anpr]
+    environment: *peers
+    ports: ["${SETU_ANPR_IP}:7101:7101"]
+    volumes: ["anpr-state:/opt/setu/var"]
+  theft:
+    <<: *app
+    profiles: [theft]
+    command: [theft]
+    environment: *peers
+    ports: ["${SETU_THEFT_IP}:7104:7104"]
+    volumes: ["theft-state:/opt/setu/var"]
+  morth:
+    <<: *app
+    profiles: [morth]
+    command: [morth]
+    environment: *peers
+    ports: ["${SETU_MORTH_IP}:7105:7105"]
+    volumes: ["morth-state:/opt/setu/var"]
+  insurance:
+    <<: *app
+    profiles: [insurance]
+    command: [insurance]
+    environment:
+      <<: *peers
+      SETU_MARIADB_HOST: mariadb
+      SETU_MARIADB_PORT: "3306"
+      SETU_MARIADB_ROOT_PASSWORD: ${SETU_MARIADB_ROOT_PASSWORD:?Run Docker configure}
+      SETU_INSURANCE_PASSWORD: ${SETU_INSURANCE_PASSWORD:?Run Docker configure}
+    ports: ["${SETU_INSURANCE_IP}:7102:7102"]
+    volumes: ["insurance-state:/opt/setu/var"]
+    depends_on:
+      mariadb: {condition: service_healthy}
+  rto:
+    <<: *app
+    profiles: [rto]
+    command: [rto]
+    environment:
+      <<: *peers
+      SETU_PG_HOST: postgres
+      SETU_PG_PORT: "5432"
+      SETU_PG_ADMIN_PASSWORD: ${SETU_PG_ADMIN_PASSWORD:?Run Docker configure}
+      SETU_RTO_PASSWORD: ${SETU_RTO_PASSWORD:?Run Docker configure}
+    ports: ["${SETU_RTO_IP}:7103:7103"]
+    volumes: ["rto-state:/opt/setu/var"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  postgres:
+    image: postgres:16-alpine
+    profiles: [rto]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: setu_admin
+      POSTGRES_DB: setu_admin
+      POSTGRES_PASSWORD: ${SETU_PG_ADMIN_PASSWORD:?Run Docker configure}
+    volumes: ["rto-db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U setu_admin -d setu_admin"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  mariadb:
+    image: mariadb:11
+    profiles: [insurance]
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${SETU_MARIADB_ROOT_PASSWORD:?Run Docker configure}
+    volumes: ["insurance-db:/var/lib/mysql"]
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  main-state:
+  anpr-state:
+  theft-state:
+  morth-state:
+  insurance-state:
+  rto-state:
+  rto-db:
+  insurance-db:

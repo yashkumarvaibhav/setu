@@ -196,7 +196,10 @@ def test_teardown_twice_and_foreign_docker_resources() -> None:
     provision(APP_ROOT)
     before_names = set(_docker(["ps", "-a", "--format", "{{.Names}}"]).split())
     before_volumes = set(_docker(["volume", "ls", "-q"]).split())
-    foreign_names = {name for name in before_names if not name.startswith("setu")}
+    owned_names = set(_docker([
+        "ps", "-a", "--filter", "label=com.docker.compose.project=setu", "--format", "{{.Names}}",
+    ]).split())
+    foreign_names = before_names - owned_names
     foreign_volumes = {name for name in before_volumes if not name.startswith("setu_")}
     subprocess.run(
         ["docker", "volume", "create", CANARY_VOLUME],
@@ -214,8 +217,10 @@ def test_teardown_twice_and_foreign_docker_resources() -> None:
         assert CANARY_VOLUME in after_volumes
         assert "setu_pgdata" not in after_volumes
         assert "setu_mariadata" not in after_volumes
-        running = set(_docker(["ps", "--format", "{{.Names}}"]).split())
-        assert not any(name.startswith("setu-") for name in running)
+        running_owned = _docker([
+            "ps", "--filter", "label=com.docker.compose.project=setu", "--format", "{{.Names}}",
+        ]).split()
+        assert not running_owned
     finally:
         subprocess.run(
             ["docker", "volume", "rm", CANARY_VOLUME],

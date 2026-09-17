@@ -179,3 +179,46 @@ def require_configuration(app_root: Path) -> None:
         operator_environment(app_root)
     except (RuntimeConfigError, SettingsError, ValueError) as exc:
         raise ConfigurationError(str(exc)) from exc
+
+
+def role_configuration(role: str, environ: Mapping[str, str]) -> dict[str, str]:
+    """Main receives no database credentials; a source gets only its own real ones."""
+    if role == "main":
+        missing = [key for key in GUI_ENV_KEYS if not environ.get(key)]
+        if missing:
+            raise ConfigurationError("run the Docker configure command before starting main")
+        return {key: environ[key] for key in sorted(GUI_ENV_KEYS)}
+    if role not in {"anpr", "theft", "insurance", "rto", "morth"}:
+        raise ConfigurationError("choose main/anpr/theft/insurance/rto/morth")
+    # Settings currently validates four independent secrets even for a file store.
+    # Unused ones are freshly generated placeholders, never another source's credentials.
+    values = _configuration_values("container-source", secrets.token_urlsafe(24))
+    for key in GUI_ENV_KEYS:
+        values.pop(key)
+    prefixes = {"insurance": ("SETU_MARIADB_", "SETU_INSURANCE_"),
+                "rto": ("SETU_PG_", "SETU_RTO_")}.get(role, ())
+    for key, value in environ.items():
+        if prefixes and key.startswith(prefixes):
+            values[key] = value
+    return values
+
+
+def write_container_configuration(root: Path, role: str, environ: Mapping[str, str]) -> None:
+    values = role_configuration(role, environ)
+    target = root / ENV_FILE
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as output:
+        output.write("\n".join(f"{key}={value}" for key, value in values.items()) + "\n")
+    target.chmod(0o600)
+
+
+def configure_container_interactive(output: Path) -> None:
+    if (output / "runtime.env").exists():
+        raise ConfigurationError("runtime.env already exists; keep existing credentials")
+    path = configure_interactive(output)
+    from runtime_config import parse_env_file
+
+    values = parse_env_file(path.read_text())
+    # Preserve literal values when Compose processes its env file.
+    path.write_text("\n".join(f"{key}='{value}'" for key, value in values.items()) + "\n")
+    path.rename(output / "runtime.env")

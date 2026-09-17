@@ -1,0 +1,14 @@
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!src/
+!src/**
+!config/
+!config/services.toml
+!config/matcher.toml
+!docs/
+!docs/**
+!bin/
+!bin/**
+**/__pycache__

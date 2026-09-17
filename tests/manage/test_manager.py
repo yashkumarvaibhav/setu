@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -127,6 +128,7 @@ def test_down_releases_every_service_port(fleet: Manager) -> None:
     assert ports_held_by_us(fleet) == ()
 
 
+@pytest.mark.skipif(shutil.which("lsof") is None, reason="optional system lsof unavailable")
 def test_macos_inspection_supports_real_lifecycle(
     fleet: Manager, monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -1,5 +1,13 @@
 # Run Setu on four machines
 
+For the demo on **Windows, Linux or macOS**, use the
+[complete Docker setup in README](../README.md#four-laptop-demo--windows-linux-or-macos-with-docker).
+It builds the application into Linux containers, so Python/uv and native process
+tools need not be installed on each laptop. Each source retains its own volume,
+and insurance/RTO have their own private engine containers. The commands below
+describe the alternative native installation; do not mix native and Docker
+deployments on the same ports.
+
 All four members clone the same repository and use the same main revision. Each
 machine keeps its own database credentials and source data. Only wrapper HTTP
 requests cross the network; no database password or database port is shared.
@@ -36,9 +44,9 @@ localhost and wildcard addresses are rejected. See Tailscale's
 [device connection guide](https://tailscale.com/docs/how-to/connect-to-devices).
 Setu neither installs a VPN nor authenticates anyone to it.
 
-Run Setu from Linux (including Ubuntu inside WSL2 on Windows). Install `git` and
-`uv`; Pinaksh and Harsha also need working Docker Compose. The launcher uses Linux
-process/port inspection. On WSL2 the private IP must belong to the **Linux environment
+Run native Setu from Linux, macOS, or Ubuntu inside WSL2 on Windows. Install `git` and
+`uv`; Pinaksh and Harsha also need working Docker Compose. The native launcher uses
+Linux ss/proc inspection or macOS ps/lsof. On WSL2 the private IP must belong to the **Linux environment
 running the wrapper**. Follow the [official WSL2 network setup](https://tailscale.com/docs/install/windows/wsl2)
 if using Tailscale there, including its simultaneous Windows/WSL client limitations.
 

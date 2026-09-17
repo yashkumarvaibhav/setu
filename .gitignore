@@ -25,3 +25,5 @@ CLAUDE.md
 
 # Per-machine deployment addresses; keep team network details out of Git.
 config/services.local.toml
+# Docker demo credentials and laptop addresses.
+.demo/

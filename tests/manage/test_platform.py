@@ -1,6 +1,7 @@
 """Mac inspection must preserve lifecycle and foreign-listener protections."""
 
 import os
+import shutil
 import socket
 import subprocess
 
@@ -59,6 +60,7 @@ def test_mac_missing_inspector_is_not_a_free_port(monkeypatch: pytest.MonkeyPatc
         ports.holder_on(7102)
 
 
+@pytest.mark.skipif(shutil.which("lsof") is None, reason="optional system lsof unavailable")
 def test_real_lsof_listener_and_release() -> None:
     """Exercise the Mac-format parser against an actual ephemeral TCP socket."""
     sock = socket.socket()
