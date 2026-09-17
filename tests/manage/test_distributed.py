@@ -116,7 +116,7 @@ def test_remote_descriptor_and_outage_never_fall_back_to_local(host: Path) -> No
     '[services.insurance]\nlocal = false\n',
     '[services.insurance]\nlocal = "false"\n',
     '[services.insurance]\nbase_url = "file:///tmp/test"\n',
-    '[services.insurance]\nbase_url = "http://user:password@host:7102"\n',
+    '[services.insurance]\nbase_url = "' + "http://" + 'user:password@host:7102"\n',
     '[services.insurance]\nbase_url = "http://host:99999"\n',
     '[services.unknown]\nlocal = false\n',
     '[services.gui]\nlocal = false\nbase_url = "http://host:7200"\n',

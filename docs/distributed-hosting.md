@@ -228,3 +228,84 @@ curl --fail --max-time 15 https://setu.yashkumarvaibhav.me/health
 Both return healthy on the configured VM. The public hostname points to the VM's
 GUI, not Yash's laptop; moving the main role to a laptop does not move DNS.
 No changes to other tunnel hostnames are needed.
+
+## 7. Anyone can take one or several roles
+
+The member names in `join` are initial presets. Use `deploy` for a new assignment.
+`--run` accepts any combination of `main`, `anpr`, `theft`, `insurance`, `rto`, and
+`morth`; `main` means GUI + mediator. One machine can host all roles, or the main
+website can run alone while all five sources are remote. Stores remain separate.
+Every source has an explicit host address, even when several share a laptop.
+The same commands work for any member; the logged-in person's name is irrelevant.
+
+Install Docker Compose on a replacement that takes insurance or RTO. Linux/WSL2,
+uv and private network reachability are still required. A machine taking `main`
+uses its own configured operator login. If taking only `main`, skip `seed-local`;
+run `baseline`, `up`, and `rebuild-counts` after configuring the source addresses.
+
+Example: Pinaksh is absent and **Priyanshu takes insurance while retaining MoRTH**.
+If Pinaksh is reachable, first stop his insurance wrapper with `bin/setu stop insurance`.
+Have only one active owner endpoint for each source during the demonstration.
+On Priyanshu's machine, with the same address variables from section 2:
+
+```bash
+bin/setu down
+bin/setu deploy --host "$SETU_PRIYANSHU_IP" --run insurance morth --anpr "$SETU_YASH_IP" --theft "$SETU_YASH_IP" --insurance "$SETU_PRIYANSHU_IP" --rto "$SETU_HARSHA_IP" --morth "$SETU_PRIYANSHU_IP" --replace
+bin/setu seed-local --sources insurance --yes
+bin/setu up
+```
+
+`--sources insurance` initializes only the newly hosted registry. It preserves
+Priyanshu's existing MoRTH cases. **Do not omit `--sources` during this handover**:
+the default reseeds all hosted registries and would reset MoRTH too.
+
+On Yash's main host, update the insurance destination:
+
+```bash
+bin/setu down
+bin/setu deploy --host "$SETU_YASH_IP" --run main anpr theft --anpr "$SETU_YASH_IP" --theft "$SETU_YASH_IP" --insurance "$SETU_PRIYANSHU_IP" --rto "$SETU_HARSHA_IP" --morth "$SETU_PRIYANSHU_IP" --replace
+bin/setu up
+bin/setu sources
+bin/setu rebuild-counts
+```
+
+The main catalog now asks Priyanshu:7102 for insurance, and continues asking
+Priyanshu:7105 for MoRTH. Query `ZZ0AAA0001` to confirm Insured. Other teammates can
+update their address lists similarly for accurate status probes. Never re-run an
+old named `join` preset after a takeover without checking the assignment: it would
+restore the original owner destinations.
+
+For another combination change `--run` and all five registry addresses. Every
+locally selected registry's address must equal `--host`. Remote addresses may be
+shared by a peer hosting several registries. Example: a single laptop hosting all
+roles selects `--run main anpr theft insurance rto morth` and supplies its private
+IP for all five source options.
+
+### Preserve history during a planned handover
+
+A replacement's generated baseline is suitable for this synthetic coursework
+scenario. It is **not a replica** of the absent host's latest data. Filed cases and
+human decisions cannot be reconstructed from the generator.
+
+Stop the old owning wrapper before copying its state, and stop the corresponding
+replacement wrapper while restoring it. For file stores transfer only that source's
+private store (`var/db/anpr.sqlite`, `var/db/theft.sqlite`, or the whole
+`var/db/morth/` directory), preserving its synthetic evidence. Copy a stopped
+SQLite store rather than a live database/WAL file. For relational stores use a
+source-owner database dump/restore; keep the replacement's locally generated
+credentials. Do not copy `.env` or share database passwords. If you restore a store,
+**skip seeding that store** afterwards or you will overwrite the restored history.
+
+A main-host transfer additionally needs `var/correspondences/` and `var/review/`
+from the old main, plus an optional counts snapshot (`var/matview.json`, rebuildable).
+If transferring those directories, skip `baseline` to preserve deliberate mapping
+review decisions. Stop the old main and the replacement's GUI/mediator while copying.
+Keep the replacement's own `.env` and login. Review accepted mappings and rebuild
+counts after changing source destinations.
+
+If the old machine is inaccessible and no backup exists, its unbacked state is
+unavailable: announce a restored **synthetic baseline**, not recovered history.
+This implementation supports explicit takeovers; it does not auto-elect a host,
+mirror stores, migrate histories, or change the website domain. Moving `main`
+away from the configured VM leaves the public hostname pointing to that VM until
+the owner separately reconfigures the tunnel; localhost works on the replacement.

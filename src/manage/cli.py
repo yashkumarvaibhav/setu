@@ -49,7 +49,17 @@ def build_parser() -> argparse.ArgumentParser:
     for member in ("yash", "pinaksh", "harsha", "priyanshu"):
         join.add_argument(f"--{member}", required=True, help="member's private LAN/VPN IP")
     join.add_argument("--replace", action="store_true", help="replace stopped deployment config")
+    deploy_cmd = sub.add_parser("deploy", help="host any combination of main and registry roles")
+    deploy_cmd.add_argument("--host", required=True, help="this machine's private LAN/VPN IP")
+    deploy_cmd.add_argument("--run", nargs="+", required=True,
+                            choices=("main", "anpr", "theft", "insurance", "rto", "morth"))
+    for source in ("anpr", "theft", "insurance", "rto", "morth"):
+        deploy_cmd.add_argument(f"--{source}", required=True, help="registry owner's private IP")
+    deploy_cmd.add_argument("--replace", action="store_true", help="replace stopped config")
     local_seed = sub.add_parser("seed-local", help="replace owned synthetic stores")
+    local_seed.add_argument("--sources", nargs="+",
+                            choices=("anpr", "theft", "insurance", "rto", "morth"),
+                            help="initialize only selected owned registries; default: all owned")
     local_seed.add_argument("--yes", action="store_true", help="confirm source/case replacement")
     sub.add_parser("rebuild-counts", help="refresh dashboard via authenticated mediator HTTP")
     sub.add_parser("seed", help="rebuild the five source stores (SETU-0005..0010)")
@@ -125,6 +135,14 @@ def main(argv: list[str] | None = None) -> int:
     # Health stubs exercise only the seven process-management paths. They must
     # never stop or restart the operator's database containers as a side effect.
     try:
+        if args.command == "deploy":
+            from manage.deployment import deploy
+
+            addresses = {source: getattr(args, source) for source in
+                         ("anpr", "theft", "insurance", "rto", "morth")}
+            path = deploy(root, args.host, args.run, addresses, replace=args.replace)
+            sys.stdout.write(f"configured hosted roles {', '.join(args.run)}: {path}\n")
+            return 0
         if args.command == "join":
             from manage.deployment import join_team
 
@@ -169,7 +187,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "seed-local":
             from manage.local_stores import seed_local
 
-            sys.stdout.write(seed_local(root, manager.registry, confirmed=args.yes) + "\n")
+            report = seed_local(root, manager.registry, confirmed=args.yes, sources=args.sources)
+            sys.stdout.write(report + "\n")
             return 0
         if args.command == "rebuild-counts":
             from manage.maintenance import rebuild_counts

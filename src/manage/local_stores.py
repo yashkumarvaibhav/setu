@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from manage.config import ServiceRegistry
@@ -9,7 +10,13 @@ from manage.engines import engines_up
 from manage.errors import ManagerError
 
 
-def seed_local(root: Path, registry: ServiceRegistry, *, confirmed: bool) -> str:
+def seed_local(
+    root: Path,
+    registry: ServiceRegistry,
+    *,
+    confirmed: bool,
+    sources: Sequence[str] | None = None,
+) -> str:
     if not confirmed:
         raise ManagerError(
             "seed-local replaces owned synthetic stores and filed MoRTH cases; "
@@ -20,6 +27,13 @@ def seed_local(root: Path, registry: ServiceRegistry, *, confirmed: bool) -> str
     from sources.settings import load_settings
 
     names = tuple(spec.name for spec in registry.ordered() if spec.kind == "wrapper" and spec.local)
+    if sources is not None:
+        requested = frozenset(sources)
+        if not requested or requested - set(names):
+            raise ManagerError(
+                "seed-local --sources must select only this machine's owned registries"
+            )
+        names = tuple(name for name in names if name in requested)
     if not names:
         raise ManagerError("this machine owns no source stores")
     for name in names:

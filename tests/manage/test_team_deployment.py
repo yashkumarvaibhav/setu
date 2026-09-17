@@ -240,3 +240,131 @@ def test_fresh_file_store_roles_seed_real_stores_without_docker(
         assert not (db / "anpr.sqlite").exists()
         assert not (db / "theft.sqlite").exists()
     docker.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "roles",
+    [
+        ("insurance", "rto"),
+        ("main",),
+        ("main", "anpr", "theft", "morth"),
+        ("main", "anpr", "theft", "insurance", "rto", "morth"),
+    ],
+)
+def test_any_member_can_host_arbitrary_roles(
+    tmp_path: Path,
+    roles: tuple[str, ...],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from manage.deployment import deploy
+
+    root = clone(tmp_path)
+    addresses = {
+        "anpr": PEERS["yash"],
+        "theft": PEERS["yash"],
+        "insurance": PEERS["pinaksh"],
+        "rto": PEERS["harsha"],
+        "morth": PEERS["priyanshu"],
+    }
+    host = "100.80.0.9"
+    for name in roles:
+        if name != "main":
+            addresses[name] = host
+    deploy(root, host, roles, addresses)
+    manager = Manager(root)
+    start, stop = Mock(), Mock()
+    monkeypatch.setattr(manager, "start", start)
+    monkeypatch.setattr("manage.manager.stop_process", stop)
+    monkeypatch.setattr("manage.manager.require_configuration", Mock())
+    monkeypatch.setattr("manage.manager.engines_up", Mock())
+    monkeypatch.setattr("manage.manager.engines_stop", Mock())
+    expected = set(roles) - {"main"}
+    if "main" in roles:
+        expected |= {"gui", "mediator"}
+    manager.up()
+    assert {call.args[0] for call in start.call_args_list} == expected
+    manager.down()
+    assert {call.args[1].name for call in stop.call_args_list} == expected
+    expected_engines = tuple(
+        engine
+        for source, engine in (("rto", "postgres"), ("insurance", "mariadb"))
+        if source in roles
+    )
+    assert manager.local_engines == expected_engines
+    assert len(load_registrations(root)) == 5
+
+
+def test_takeover_changes_the_explicit_source_destination(tmp_path: Path) -> None:
+    from manage.deployment import deploy
+
+    root = clone(tmp_path)
+    join_team(root, "yash", PEERS)
+    addresses = {
+        item.source_id: item.base_url.split(":")[1].strip("/") for item in load_registrations(root)
+    }
+    addresses["insurance"] = PEERS["yash"]
+    deploy(root, PEERS["yash"], ("main", "anpr", "theft", "insurance"), addresses, replace=True)
+    manager = Manager(root)
+    assert manager.registry.get("insurance").local
+    assert manager.local_engines == ("mariadb",)
+    assert {item.source_id: item.base_url for item in load_registrations(root)}[
+        "insurance"
+    ] == f"http://{PEERS['yash']}:7102"
+
+
+def test_inconsistent_takeover_is_rejected_without_writing_config(tmp_path: Path) -> None:
+    from manage.deployment import deploy
+
+    root = clone(tmp_path)
+    addresses = {
+        "anpr": PEERS["yash"],
+        "theft": PEERS["yash"],
+        "insurance": PEERS["pinaksh"],
+        "rto": PEERS["harsha"],
+        "morth": PEERS["priyanshu"],
+    }
+    with pytest.raises(ManagerError, match="local"):
+        deploy(root, PEERS["yash"], ("insurance",), addresses)
+    assert not (root / "config/services.local.toml").exists()
+
+
+def test_seeding_a_new_role_preserves_the_existing_morth_store(tmp_path: Path) -> None:
+    from manage.deployment import deploy
+    from manage.setup import write_configuration
+
+    root = clone(tmp_path)
+    write_configuration(root, "operator", "role-test-password-1234")
+    host = "100.80.0.9"
+    addresses = {
+        "anpr": PEERS["yash"],
+        "theft": host,
+        "insurance": PEERS["pinaksh"],
+        "rto": PEERS["harsha"],
+        "morth": host,
+    }
+    deploy(root, host, ("theft", "morth"), addresses)
+    registry = default_registry(root)
+    seed_local(root, registry, confirmed=True, sources=("morth",))
+    morth = root / "var/db/morth"
+    before = {
+        str(path.relative_to(morth)): path.read_bytes()
+        for path in morth.rglob("*")
+        if path.is_file()
+    }
+    assert before
+    seed_local(root, registry, confirmed=True, sources=("theft",))
+    after = {
+        str(path.relative_to(morth)): path.read_bytes()
+        for path in morth.rglob("*")
+        if path.is_file()
+    }
+    assert after == before
+    assert (root / "var/db/theft.sqlite").is_file()
+
+
+def test_seed_subset_cannot_initialize_a_remote_role(tmp_path: Path) -> None:
+    root = clone(tmp_path)
+    join_team(root, "priyanshu", PEERS)
+    with pytest.raises(ManagerError, match="owned"):
+        seed_local(root, default_registry(root), confirmed=True, sources=("insurance",))
+    assert not (root / "var/corpus").exists()

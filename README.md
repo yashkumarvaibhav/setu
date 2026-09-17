@@ -198,3 +198,10 @@ records the address list in gitignored `config/services.local.toml`; all-local r
 the default. `bin/setu seed-local --yes` initializes only owned stores;
 `bin/setu up`/`status`/`down` then manage that role. The main host can refresh
 Dashboard with `bin/setu rebuild-counts` after the peer wrappers are ready.
+
+Assignments are transferable: `bin/setu deploy --host <IP> --run <roles...>` plus
+all five registry IP options hosts any combination, including `main` alone or all
+services. Follow [the takeover example](docs/distributed-hosting.md#7-anyone-can-take-one-or-several-roles).
+Use `seed-local --sources <new-source> --yes` to initialize a newly hosted registry
+while preserving existing hosted stores. Seeding restores the synthetic baseline;
+retaining filed cases or review history requires a state transfer/backup.
