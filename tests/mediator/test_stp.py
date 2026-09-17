@@ -475,7 +475,7 @@ def test_review_queue_refresh_does_not_duplicate(tmp_path: Path) -> None:
 
 
 def test_stp_queue_route_is_empty_when_nothing_is_waiting(tmp_path: Path) -> None:
-    client = TestClient(create_app(tmp_path, autorun=False))
+    client = TestClient(create_app(tmp_path, autorun=False, require_token=False))
     response = client.get("/stp/queue")
     assert response.status_code == 200
     body = json.loads(response.text)
@@ -502,10 +502,14 @@ def test_stp_modules_do_not_import_wrappers_or_sources() -> None:
             assert head not in {"psycopg", "pymysql", "sqlite3"}
 
 
-def _queued_item(vrn: str, window: str = "2026-07-01/2026-07-01") -> ReviewItem:
+def _queued_item(
+    vrn: str,
+    window: str = "2026-07-01/2026-07-01",
+    verdict: str = "INSUFFICIENT_EVIDENCE",
+) -> ReviewItem:
     return ReviewItem(
         vrn=vrn,
-        verdict="INSUFFICIENT_EVIDENCE",
+        verdict=verdict,
         identity_outcome="RESOLVED",
         reason="INSUFFICIENT_EVIDENCE — never auto-filed: insurance did not answer (TIMEOUT)",
         sighting_window=window,
@@ -541,7 +545,9 @@ def test_dismiss_persists_and_does_not_file(tmp_path: Path) -> None:
 
 def test_human_file_records_the_case_and_survives_requeue(tmp_path: Path) -> None:
     queue = ReviewQueue(tmp_path)
-    item = _queued_item(FIXTURE_NEVER_INSURED)
+    # A reviewer may overrule a *confidence* hold; only UNINSURED, EXPIRED and
+    # STOLEN_OR_SCRAPPED reach this path at all (`FILEABLE_VERDICTS`, §17.1).
+    item = _queued_item(FIXTURE_NEVER_INSURED, verdict="UNINSURED")
     queue.enqueue(item)
 
     def filer(request: FileCaseRequest) -> FileCaseResponse:
@@ -582,7 +588,7 @@ def test_stp_dismiss_route_persists(tmp_path: Path) -> None:
     queue = ReviewQueue(tmp_path)
     item = _queued_item(FIXTURE_NEVER_INSURED)
     queue.enqueue(item)
-    client = TestClient(create_app(tmp_path, autorun=False))
+    client = TestClient(create_app(tmp_path, autorun=False, require_token=False))
     response = client.post(
         "/stp/dismiss",
         json={
@@ -599,3 +605,55 @@ def test_stp_dismiss_route_persists(tmp_path: Path) -> None:
     assert stored is not None
     assert stored.status == "DISMISSED"
 
+
+
+def test_a_timeout_cannot_be_filed_as_uninsured_after_the_source_returns(
+    tmp_path: Path,
+) -> None:
+    """Innovation claim 1, enforced at the write rather than only at the verdict.
+
+    `apply_stp` already refuses to *auto*-file `INSUFFICIENT_EVIDENCE`. The hole was
+    the human path: the queue row is a snapshot taken while insurance was silent, and
+    filing it later stamped the fall-through category `UNINSURED` on a vehicle that may
+    by then hold a live policy. A reviewer may overrule a confidence hold; they may not
+    convert missing evidence into a penalty.
+    """
+    queue = ReviewQueue(tmp_path)
+    item = _queued_item(FIXTURE_NEVER_INSURED)
+    assert item.verdict == "INSUFFICIENT_EVIDENCE"
+    queue.enqueue(item)
+
+    def never_called(request: FileCaseRequest) -> FileCaseResponse:
+        raise AssertionError(f"no case may be filed for {request.vehicle_id}")
+
+    with pytest.raises(ValueError, match="does not support an enforcement case"):
+        file_queued(
+            tmp_path,
+            vrn=item.vrn,
+            sighting_window=item.sighting_window,
+            verdict=item.verdict,
+            actor="operator",
+            queue=queue,
+            file_case=never_called,
+        )
+    stored = queue.find(item.vrn, item.sighting_window, item.verdict)
+    assert stored is not None
+    assert stored.status == "OPEN"
+    assert stored.case_ref is None
+
+
+def test_insured_is_not_fileable_either(tmp_path: Path) -> None:
+    """The other direction: evidence that supports a verdict carrying no penalty."""
+    queue = ReviewQueue(tmp_path)
+    item = _queued_item(FIXTURE_NEVER_INSURED, verdict="INSURED")
+    queue.enqueue(item)
+    with pytest.raises(ValueError, match="does not support an enforcement case"):
+        file_queued(
+            tmp_path,
+            vrn=item.vrn,
+            sighting_window=item.sighting_window,
+            verdict=item.verdict,
+            actor="operator",
+            queue=queue,
+            file_case=lambda _r: pytest.fail("must not reach the wrapper"),
+        )

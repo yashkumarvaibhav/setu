@@ -19,8 +19,22 @@ state code.
 
 GUI: <http://127.0.0.1:7200> (also <https://setu.yashkumarvaibhav.me>).
 `/` is the public introduction. The operator screens start after login, at
-`/search`. Start from a clone with only this repository: `uv sync && bin/setu
-configure && bin/setu provision && bin/setu seed && bin/setu up`.
+`/search`. Start from a clone with only this repository:
+
+```sh
+uv sync && bin/setu configure && bin/setu provision && bin/setu seed \
+  && bin/setu baseline && bin/setu up
+uv run python -m src.mediator.matview --rebuild    # S5 counts; ~2 min
+```
+
+`baseline` is required, not a convenience. An empty accepted set fails the `§8.3`
+gate for every relation, so without it S2–S5 render the mapping-review refusal
+instead of a vehicle — the gate doing its job, and not a demo. It runs the same
+`restore_demo_mapping_baseline` as the GUI's demo control, accepts only the pairings
+the declared GAV rules name, leaves the `H13` rejections and the `needs_review` band
+exactly as the matcher left them, and attributes its rows to
+`committed-demo-baseline`, so step 2 below still shows the matcher refusing three
+pairs.
 
 ## Screens, both themes
 

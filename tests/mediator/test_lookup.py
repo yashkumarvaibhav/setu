@@ -11,9 +11,17 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from common.result import Outcome
 from common.verdict import VehicleVerdict, VerdictDocument
 from mediator.app import create_app
-from mediator.lookup import banner_payload, search_kind
+from mediator.lookup import banner_payload, search_kind, unresolved_document
+from mediator.resolve import (
+    Corroboration,
+    IdentityOutcome,
+    RankedCandidate,
+    ResolutionPath,
+    VehicleResolution,
+)
 
 
 def _chips(*pairs: tuple[str, str]) -> list[dict[str, str]]:
@@ -134,3 +142,66 @@ def test_insufficient_banner_carries_reason_and_hint() -> None:
     assert "theft did not answer" in banner["reason"]
     assert "restore theft" in banner["resolution_hint"]
     assert banner["failed_sources"] == ["theft"]
+
+
+def _resolution(
+    *,
+    outcome: IdentityOutcome,
+    anchor: Outcome | None,
+    candidates: tuple[RankedCandidate, ...] = (),
+) -> VehicleResolution:
+    return VehicleResolution(
+        outcome=outcome,
+        observed="ZZOAOI15O8",
+        observed_canon="ZZOAOI15O8",
+        path=ResolutionPath.BLOCKED,
+        resolved_vrn=None,
+        candidates=candidates,
+        truncated=False,
+        reason="test",
+        anchor_outcome=anchor,
+    )
+
+
+def test_a_quiet_anchor_is_unavailable_not_not_found() -> None:
+    """`§14.2` again, one stage earlier: stage 1 can fail for two different reasons."""
+    doc = unresolved_document(
+        _resolution(outcome=IdentityOutcome.UNRESOLVED, anchor=Outcome.NO_RESPONSE)
+    )
+    assert doc["kind"] == "unavailable"
+    assert doc["identity_outcome"] == "UNRESOLVED"
+    assert doc["verdict"] is None
+    states = {item["source_id"]: item["state"] for item in doc["sources"]}
+    assert states["rto"] == "no-response"
+
+
+def test_an_answering_anchor_with_no_close_candidate_is_not_found() -> None:
+    doc = unresolved_document(
+        _resolution(outcome=IdentityOutcome.UNRESOLVED, anchor=Outcome.ANSWERED)
+    )
+    assert doc["kind"] == "not_found"
+    states = {item["source_id"]: item["state"] for item in doc["sources"]}
+    assert states["rto"] == "empty"
+
+
+def test_ambiguous_keeps_its_own_name_and_carries_the_candidates() -> None:
+    """"Several vehicles look like this" must not read as "no vehicle does"."""
+    ranked = (
+        RankedCandidate(
+            vrn="ZZ0AOI1508",
+            source_spelling="ZZ-0A-OI-1508",
+            distance_tenths=6,
+            corroboration=Corroboration(),
+        ),
+    )
+    doc = unresolved_document(
+        _resolution(
+            outcome=IdentityOutcome.AMBIGUOUS, anchor=Outcome.ANSWERED, candidates=ranked
+        )
+    )
+    assert doc["identity_outcome"] == "AMBIGUOUS"
+    identity = doc["identity"]
+    assert isinstance(identity, dict)
+    assert identity["candidates"] == [
+        {"vrn": "ZZ0AOI1508", "source_spelling": "ZZ-0A-OI-1508", "distance": 0.6}
+    ]

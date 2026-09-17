@@ -26,10 +26,11 @@ from mapping.compile import (
     compile_relation,
     format_view,
 )
+from mapping.rules import MappingRule
 from mapping.transforms import evaluate_cover_status
 from mapping.views import GAV_VIEWS
 from match.gate import Verdict
-from match.global_schema import MEDIATED_SCHEMA
+from match.global_schema import MEDIATED_SCHEMA, STRUCTURAL_ATTRIBUTES
 from match.store import (
     AcceptedMember,
     Correspondence,
@@ -287,3 +288,27 @@ def test_format_view_prints_fetches_not_create_view() -> None:
     assert "CREATE VIEW" not in text
     assert "fetch  rto / relation=registration" in text
     assert "apply  MR-005" in text
+
+
+def test_structural_attributes_are_exactly_the_unpairable_ones() -> None:
+    """`STRUCTURAL_ATTRIBUTES` is declared in `match`, which may not import `mapping`.
+
+    Recompute it from the rules so the declaration cannot drift away from them: an
+    attribute belongs there when *every* rule feeding it is a constant with no pairing
+    key, because then no reviewer action could ever mark it mapped (`§8.3`, `§9.7`).
+    """
+    by_target: dict[tuple[str, str], list[MappingRule]] = {}
+    for view in GAV_VIEWS:
+        for rule in view.rules:
+            by_target.setdefault((view.relation, rule.target_attribute), []).append(rule)
+
+    unpairable = {
+        target
+        for target, rules in by_target.items()
+        if all(
+            not rule.requires_accepted and rule.pairing_key() is None for rule in rules
+        )
+    }
+    assert unpairable == set(STRUCTURAL_ATTRIBUTES)
+    # The one we reasoned about, named so a reader sees why the set is not empty.
+    assert ("Adverse", "kind") in STRUCTURAL_ATTRIBUTES

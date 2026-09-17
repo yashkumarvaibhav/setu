@@ -662,7 +662,7 @@ class TestIsolation:
 
 class TestHttp:
     def test_empty_matview_route_is_counts_only_not_a_360(self, tmp_path: Path) -> None:
-        client = TestClient(create_app(tmp_path, autorun=False))
+        client = TestClient(create_app(tmp_path, autorun=False, require_token=False))
         response = client.get("/matview")
         assert response.status_code == 200
         body = json.loads(response.text)
@@ -678,7 +678,7 @@ class TestHttp:
         path = tmp_path / STORE_RELATIVE
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"not-a-source-store")
-        client = TestClient(create_app(tmp_path, autorun=False))
+        client = TestClient(create_app(tmp_path, autorun=False, require_token=False))
         body = json.loads(client.get("/matview").text)
         assert body["rows"] == []
         assert json.loads(client.get("/matview/status").text)["high_water_mark"] == 0
@@ -701,7 +701,7 @@ class TestHttp:
             return {"table": "uninsured_sighting_daily", "rows": [], "status": {"cycle": 7}}
 
         monkeypatch.setattr(mediator_app, "refresh_document", refresh, raising=False)
-        response = TestClient(create_app(tmp_path, autorun=False)).post(
+        response = TestClient(create_app(tmp_path, autorun=False, require_token=False)).post(
             "/matview/refresh", json={"mode": mode}
         )
         assert response.status_code == 200
@@ -727,7 +727,7 @@ class TestHttp:
 
         monkeypatch.setattr(mediator_app, "restore_demo_mapping_baseline", baseline)
         monkeypatch.setattr(mediator_app, "refresh_document", refresh)
-        response = TestClient(create_app(tmp_path, autorun=False)).post(
+        response = TestClient(create_app(tmp_path, autorun=False, require_token=False)).post(
             "/matview/refresh", json={"mode": "demo-rebuild"}
         )
 
@@ -746,7 +746,7 @@ class TestHttp:
             raise MatViewSilence("anpr did not answer")
 
         monkeypatch.setattr(mediator_app, "refresh_document", silent, raising=False)
-        response = TestClient(create_app(tmp_path, autorun=False)).post(
+        response = TestClient(create_app(tmp_path, autorun=False, require_token=False)).post(
             "/matview/refresh", json={"mode": "incremental"}
         )
         assert response.status_code == 503
@@ -754,7 +754,7 @@ class TestHttp:
         assert response.json().get("rows") is None
 
     def test_refresh_route_rejects_an_unknown_mode(self, tmp_path: Path) -> None:
-        response = TestClient(create_app(tmp_path, autorun=False)).post(
+        response = TestClient(create_app(tmp_path, autorun=False, require_token=False)).post(
             "/matview/refresh", json={"mode": "seed"}
         )
         assert response.status_code == 422

@@ -87,7 +87,7 @@ def test_live_routes_report_missing_review_before_dispatch(
     monkeypatch.setattr("mediator.trace.load_wrapper_descriptors", lambda: {})
     dispatch = Mock()
     monkeypatch.setattr("mediator.evaluate.run_execute", dispatch)
-    client = TestClient(create_app(tmp_path, autorun=False))
+    client = TestClient(create_app(tmp_path, autorun=False, require_token=False))
     response = client.get(endpoint, params={"vrn": "ZZ0AAA0001"})
     assert response.status_code == 409
     assert "Mapping review incomplete" in response.json()["detail"]

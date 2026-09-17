@@ -34,7 +34,7 @@ from typing import Any, Final
 from common.profile import AttributeProfile, ProfileScalar
 
 from .gate import Verdict
-from .global_schema import MEDIATED_SCHEMA
+from .global_schema import MEDIATED_SCHEMA, STRUCTURAL_ATTRIBUTES
 from .wsim import GoldMetrics, MatchResult, ScoredPair
 
 type PairKey = tuple[str, str, str, str, str]
@@ -480,12 +480,16 @@ class CorrespondenceStore:
         relations: list[RelationCompleteness] = []
         for relation in MEDIATED_SCHEMA.relations:
             names = tuple(attribute.name for attribute in relation.attributes)
-            held = accepted.get(relation.name, set())
+            # A constant-valued attribute has no correspondence to accept, so counting
+            # it unmapped would strand the review at "incomplete" for good.
+            settled = accepted.get(relation.name, set()) | {
+                name for (owner, name) in STRUCTURAL_ATTRIBUTES if owner == relation.name
+            }
             relations.append(
                 RelationCompleteness(
                     relation=relation.name,
-                    mapped=tuple(name for name in names if name in held),
-                    unmapped=tuple(name for name in names if name not in held),
+                    mapped=tuple(name for name in names if name in settled),
+                    unmapped=tuple(name for name in names if name not in settled),
                 )
             )
         return CompletenessReport(relations=tuple(relations))
