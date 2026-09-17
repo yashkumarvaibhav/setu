@@ -191,7 +191,10 @@ baseline the later parts are measured against.
 
 ## Distributed deployment
 
-To host the website, mediator, and RTO locally while other team members host the
-remaining registries, follow [the distributed hosting guide](docs/distributed-hosting.md).
-Per-machine addresses go in the gitignored `config/services.local.toml`; the
-existing all-local setup remains the default.
+For Yash (GUI/mediator + ANPR/theft), Pinaksh (insurance), Harsha (RTO) and
+Priyanshu (MoRTH), follow [the per-person commands](docs/distributed-hosting.md).
+`bin/setu join <role> --yash <IP> --pinaksh <IP> --harsha <IP> --priyanshu <IP>`
+records the address list in gitignored `config/services.local.toml`; all-local remains
+the default. `bin/setu seed-local --yes` initializes only owned stores;
+`bin/setu up`/`status`/`down` then manage that role. The main host can refresh
+Dashboard with `bin/setu rebuild-counts` after the peer wrappers are ready.

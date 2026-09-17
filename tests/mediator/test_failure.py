@@ -232,9 +232,7 @@ def fleet_rows_for(corpus: Corpus, vrn: str) -> dict[tuple[str, str], tuple[dict
     insurers = [row for row in corpus.insurers if row["insurer_code"] in insurer_codes]
     thefts = [row for row in corpus.theft_reports if keyed(row, "veh_reg_num")]
     scraps = [row for row in corpus.scrappage if keyed(row, "veh_reg_num")]
-    cases = [
-        _flatten_case(row) for row in corpus.enforcement_cases if keyed(row, "vehicle_id")
-    ]
+    cases = [_flatten_case(row) for row in corpus.enforcement_cases if keyed(row, "vehicle_id")]
     obs_ids = {row["read_id"] for row in reads}
     observed = [row for row in corpus.observed_vehicle if row["read_id"] in obs_ids]
     cam_ids = {row["camera_id"] for row in reads}
@@ -298,9 +296,7 @@ class TestFailureMatrix:
     """Each source stopped independently, against `FIXTURE_CLEAN_INSURED` unless noted."""
 
     @pytest.mark.parametrize("source_id", ["rto", "insurance", "theft"])
-    def test_critical_outage_is_insufficient_evidence(
-        self, corpus: Corpus, source_id: str
-    ) -> None:
+    def test_critical_outage_is_insufficient_evidence(self, corpus: Corpus, source_id: str) -> None:
         live = decide_from_fusion(input_for(corpus, FIXTURE_CLEAN_INSURED))
         assert live.verdict is VehicleVerdict.INSURED
         assert live.completeness == 1.0
@@ -440,9 +436,7 @@ class TestBlockedIsNotEmpty:
 
 class TestNoRetryNoCacheAsLive:
     def test_a_hung_source_is_asked_once_per_relation_not_retried(self, corpus: Corpus) -> None:
-        _evaluation, fleet = _evaluate(
-            corpus, FIXTURE_CLEAN_INSURED, hang=frozenset({"insurance"})
-        )
+        _evaluation, fleet = _evaluate(corpus, FIXTURE_CLEAN_INSURED, hang=frozenset({"insurance"}))
         relations = [req.relation for sid, req in fleet.seen if sid == "insurance"]
         assert relations, "insurance must be asked so the timeout is a query fact"
         assert len(relations) == len(set(relations))
@@ -615,3 +609,47 @@ class TestOpenSessionWiring:
 
     def test_change_kind_attribute_dropped_is_breaking(self) -> None:
         assert ChangeKind.ATTRIBUTE_DROPPED.value == "ATTRIBUTE_DROPPED"
+
+
+def test_four_machine_addresses_preserve_insurance_outage_semantics(
+    tmp_path: Path,
+    corpus: Corpus,
+) -> None:
+    from manage.deployment import join_team
+
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/services.toml").write_text((APP / "config/services.toml").read_text())
+    peers = {
+        "yash": "100.80.0.1",
+        "pinaksh": "100.80.0.2",
+        "harsha": "100.80.0.3",
+        "priyanshu": "100.80.0.4",
+    }
+    join_team(tmp_path, "yash", peers)
+    catalog = SourceCatalog.from_app(tmp_path)
+    fleet = FakeFleet(catalog, rows=fleet_rows_for(corpus, FIXTURE_CLEAN_INSURED))
+    hosts: set[str] = set()
+    insurance_available = True
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        hosts.add(request.url.host)
+        if request.url.host == peers["pinaksh"] and not insurance_available:
+            raise httpx.ConnectError("insurance peer offline", request=request)
+        return await fleet.handle(request)
+
+    transport = httpx.MockTransport(handle)
+    live = evaluate_query(
+        q1_for_vrn(FIXTURE_CLEAN_INSURED), catalog, DESCRIPTORS, transport=transport
+    )
+    assert live.verdict is not None
+    assert live.verdict.verdict is VehicleVerdict.INSURED
+    assert hosts == set(peers.values())
+    insurance_available = False
+    dead = evaluate_query(
+        q1_for_vrn(FIXTURE_CLEAN_INSURED), catalog, DESCRIPTORS, transport=transport
+    )
+    assert dead.verdict is not None
+    assert dead.verdict.verdict is VehicleVerdict.INSUFFICIENT_EVIDENCE
+    assert "insurance" in dead.verdict.failed_sources
+    assert "insurance" in dead.verdict.missing_required
+    assert "127.0.0.1" not in hosts

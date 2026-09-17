@@ -43,6 +43,7 @@ class ServiceSpec(BaseModel):
     engine: StorageEngine | None = None
     budget_ms: int | None = Field(default=None, ge=1)
     command: tuple[str, ...] | None = None
+    enabled: bool = True
     local: bool = True
     base_url: str | None = None
     host: str | None = None
@@ -137,6 +138,7 @@ def load_registry(path: Path) -> ServiceRegistry:
                 engine=body.get("engine"),
                 budget_ms=body.get("budget_ms"),
                 command=command_tuple,
+                enabled=body.get("enabled", True),
                 local=body.get("local", True),
                 base_url=body.get("base_url"),
                 host=body.get("host"),

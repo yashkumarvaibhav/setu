@@ -1,116 +1,230 @@
-# Distributed hosting: website, mediator, and RTO on this laptop
+# Run Setu on four machines
 
-Each registry's database and API wrapper run on its assigned physical machine.
-This laptop runs the GUI (:7200), mediator (:7100), and RTO wrapper (:7103), with
-PostgreSQL in the existing local Docker container (:7106). The other four
-registries are reached over their owners' HTTP APIs. PostgreSQL remains bound to
-loopback; sharing the database password or exposing its port is unnecessary.
+All four members clone the same repository and use the same main revision. Each
+machine keeps its own database credentials and source data. Only wrapper HTTP
+requests cross the network; no database password or database port is shared.
 
-## Configuration
+| Member / role | Local services | Local store | Wrapper ports |
+|---|---|---|---|
+| Yash Kumar Vaibhav / `yash` | GUI, mediator, ANPR, theft | Two separate SQLite files | 7101, 7104 |
+| Pinaksh / `pinaksh` | Insurance wrapper | MariaDB container | 7102 |
+| Harsha / `harsha` | RTO wrapper | PostgreSQL container | 7103 |
+| Priyanshu / `priyanshu` | MoRTH wrapper | JSON filesystem | 7105 |
 
-`config/services.toml` remains the common service definition. An optional,
-gitignored `config/services.local.toml` overrides deployment settings on each host.
-Without this file, the existing all-local deployment behaves as before.
+GUI stays at `http://127.0.0.1:7200` on Yash's machine; mediator stays on
+`127.0.0.1:7100`. PostgreSQL 7106 and MariaDB 7107 also stay on loopback.
+The source wrappers bind to the owner's specified private interface IP.
 
-After the team network and the remote wrappers are ready:
+## 1. Make the machines reachable
 
-1. While still using the old all-local configuration, run `bin/setu down` to stop
-   the old local services. This preserves database volumes and local review data.
-2. Copy `config/services.distributed.example.toml` to `config/services.local.toml`.
-3. Replace all four `REPLACE_*_HOST` placeholders with real peer addresses.
-4. Run `bin/setu up`.
-5. Run `bin/setu status` and `bin/setu sources` to verify the deployment.
+Use a shared LAN with peer traffic allowed, or a private VPN. Being connected to
+the same campus Wi-Fi does not guarantee peer connectivity (client isolation can
+block it). A hostname published for the website does not connect the source hosts.
 
-The example marks only RTO, the mediator, and GUI as local. In this mode `up`
-starts only PostgreSQL and those three processes. `down` stops only those local
-processes and PostgreSQL. `start insurance` or `stop insurance` refuses to act on
-a remote registry. Existing unused local databases are retained, not deleted.
-Status probes remote endpoints without requiring a local PID and prints their URLs.
-
-Example remote service entry (replace the example address):
-
-```toml
-[services.insurance]
-local = false
-base_url = "http://100.80.0.3:7102"
-budget_ms = 5000
-```
-
-Every remote wrapper requires its own explicit URL. A missing address is a
-configuration error; an unreachable peer produces a source failure. Neither case
-falls back to the old local copy of that registry. A URL may include a path prefix
-for a reverse proxy. Do not put credentials into it.
-
-The override supports `local`, `base_url`, `host`, and `budget_ms` for known
-services. `host` is a local process's listen address, whereas `base_url` is the
-address used by clients. The shared `bind` setting is not changed when one peer
-moves to another machine.
-
-## Preparing this laptop's RTO data
-
-Keep the existing seeded PostgreSQL data if already installed. For a fresh RTO
-host, after `uv sync` and `bin/setu configure`, the source-specific setup is:
+For separate networks, one option is [Tailscale](https://tailscale.com/docs/install).
+Install its client on each participating Linux environment, sign in to the same
+team network or arrange device sharing, then record each device's address:
 
 ```bash
-docker compose -p setu up -d postgres
-# Wait until PostgreSQL reports healthy.
-uv run python -m src.sources.generator --out var/corpus
-uv run python -m src.sources.rto
+sudo tailscale up
+tailscale ip -4
+tailscale status
 ```
 
-The generator writes synthetic corpus files; the RTO loader creates/loads only
-RTO's PostgreSQL store. The other source owners load their own source using the
-same generator version and seed, so shared vehicle identities line up.
+Use those private addresses in the commands below. Each member has a different IP;
+localhost and wildcard addresses are rejected. See Tailscale's
+[device connection guide](https://tailscale.com/docs/how-to/connect-to-devices).
+Setu neither installs a VPN nor authenticates anyone to it.
 
-Whole-install `seed`, `provision`, `teardown`, `inspect`, `coverage`,
-`heterogeneity`, and `diagrams` commands are refused while remote services are
-configured: these commands access all stores locally and would misrepresent a
-distributed deployment. Use source-specific loaders on each owner machine and
-`bin/setu sources` for the mediator's remote health view.
+Run Setu from Linux (including Ubuntu inside WSL2 on Windows). Install `git` and
+`uv`; Pinaksh and Harsha also need working Docker Compose. The launcher uses Linux
+process/port inspection. On WSL2 the private IP must belong to the **Linux environment
+running the wrapper**. Follow the [official WSL2 network setup](https://tailscale.com/docs/install/windows/wsl2)
+if using Tailscale there, including its simultaneous Windows/WSL client limitations.
 
-## Teammates' wrappers
+Allow Yash's private IP to reach Pinaksh:7102, Harsha:7103 and Priyanshu:7105.
+Allow the team to reach Yash:7101/7104 when testing wrapper health. Wrappers are
+intended for the trusted team network; MoRTH's write API must stay private.
+Do not expose 7100–7107 publicly or disable a whole firewall. Allow only the needed
+wrapper traffic on the private interface. HTTP checks below prove application
+reachability; a VPN ping alone does not prove the wrapper port is accessible.
 
-Each teammate runs their database and wrapper on their own machine. For example,
-on the insurance host, after its source has been provisioned and seeded:
+## 2. Everyone clones and records the same address list
 
 ```bash
-PYTHONPATH=src uv run python -m wrappers.serve insurance --host YOUR_VPN_IP --port 7102
+git clone https://github.com/yashkumarvaibhav/setu.git
+cd setu
+uv sync
+bin/setu configure
 ```
 
-Replace `YOUR_VPN_IP` with an address assigned to that machine. The wrapper must
-listen on an address reachable from the mediator, rather than only 127.0.0.1.
-The other wrapper names/ports are `anpr`/7101, `theft`/7104, and `morth`/7105.
-From the mediator host, test each peer before starting the demo:
+The private repository requires your GitHub access. Configure creates an independent
+private `.env` and asks for an operator username/password. Only Yash's login is
+used by the website; each member keeps their own generated secrets. Never copy
+`.env` between members. On an existing clone skip configure if `.env` already exists.
+
+In each terminal set the **same four addresses**, replacing these example values
+with your actual addresses:
 
 ```bash
-curl http://PEER_IP:7102/health
+export SETU_YASH_IP=100.80.0.1
+export SETU_PINAKSH_IP=100.80.0.2
+export SETU_HARSHA_IP=100.80.0.3
+export SETU_PRIYANSHU_IP=100.80.0.4
 ```
 
-To use the manager for a local wrapper's network binding, its local override may
-contain:
+If a clone already runs the old all-local system, run `bin/setu down` **before**
+joining. Existing volumes and stores are retained. Do not delete `.env` or reset
+volumes to switch deployments.
 
-```toml
-[services.rto]
-host = "100.80.0.1"
+## 3. Each person runs their own commands
+
+### Pinaksh — insurance
+
+```bash
+bin/setu join pinaksh --yash "$SETU_YASH_IP" --pinaksh "$SETU_PINAKSH_IP" --harsha "$SETU_HARSHA_IP" --priyanshu "$SETU_PRIYANSHU_IP"
+bin/setu seed-local --yes
+bin/setu up
+bin/setu status
 ```
 
-RTO can remain on loopback when the mediator and RTO run on this same laptop.
+Expected: only MariaDB and the insurance wrapper start. Insurance reports healthy
+at port 7102 with its policy/insurer/claim row counts. GUI and mediator say
+`NOT_HOSTED`. Remote wrappers may say no response until their owners start them.
 
-## Website and approval checks
+### Harsha — RTO
 
-The GUI remains at http://127.0.0.1:7200 and calls the local mediator. Public HTTPS
-hosting or private VPN website access is a separate network setup step; this
-change does not publish the website or install Tailscale.
+```bash
+bin/setu join harsha --yash "$SETU_YASH_IP" --pinaksh "$SETU_PINAKSH_IP" --harsha "$SETU_HARSHA_IP" --priyanshu "$SETU_PRIYANSHU_IP"
+bin/setu seed-local --yes
+bin/setu up
+bin/setu status
+```
 
-Once the remote APIs respond:
+Expected: only PostgreSQL and the RTO wrapper start. RTO reports healthy at port
+7103 with registration/owner/fitness/hypothecation counts; GUI/mediator are NOT_HOSTED.
 
-- Capture current descriptors/profiles using `bin/setu snapshot`.
-- Re-run schema matching and review required mappings through the GUI. Existing
-  local review decisions remain stored under `var/`.
-- Search `ZZ0AAA0001` and inspect its federation trace.
-- Stop a wrapper on its actual owner machine, then repeat the search to
-  demonstrate independent failure across machines.
-- Restore that wrapper before rebuilding or incrementally updating the dashboard.
+### Priyanshu — MoRTH
 
-Remote connectivity must be tested with the real team addresses; automated tests
-exercise URL selection, remote responses/failures, and local service/engine scope.
+```bash
+bin/setu join priyanshu --yash "$SETU_YASH_IP" --pinaksh "$SETU_PINAKSH_IP" --harsha "$SETU_HARSHA_IP" --priyanshu "$SETU_PRIYANSHU_IP"
+bin/setu seed-local --yes
+bin/setu up
+bin/setu status
+```
+
+Expected: only the MoRTH wrapper starts, on 7105 using its local JSON store.
+Docker is unnecessary on this role. GUI/mediator are NOT_HOSTED.
+
+### Yash — main website, ANPR and theft
+
+Start after the three source owners have initialized their stores:
+
+```bash
+bin/setu join yash --yash "$SETU_YASH_IP" --pinaksh "$SETU_PINAKSH_IP" --harsha "$SETU_HARSHA_IP" --priyanshu "$SETU_PRIYANSHU_IP"
+bin/setu seed-local --yes
+bin/setu baseline
+bin/setu up
+bin/setu sources
+bin/setu rebuild-counts
+```
+
+Expected: ANPR, theft, mediator and GUI start. No PostgreSQL/MariaDB is started
+on this host. `sources` reports all five source IDs healthy, each with its engine.
+`baseline` installs only the committed, attributed demonstration mapping pairings.
+`rebuild-counts` calls the authenticated mediator's HTTP maintenance API and may
+take several minutes; it changes summary counts and does not reseed source data.
+If a required registry is unavailable it reports failure and retains previous counts.
+
+Open `http://127.0.0.1:7200` on this machine and log in using **its own** configured
+operator account. Search `ZZ0AAA0001`; expect Insured and explicit states for all
+five sources. The Sources screen reports the peer engines and row counts.
+
+## 4. Reachability and failure proof
+
+From Yash's terminal:
+
+```bash
+curl --fail --max-time 5 "http://$SETU_PINAKSH_IP:7102/health"
+curl --fail --max-time 5 "http://$SETU_HARSHA_IP:7103/health"
+curl --fail --max-time 5 "http://$SETU_PRIYANSHU_IP:7105/health"
+bin/setu status
+bin/setu sources
+```
+
+Health payloads use each wrapper's own wire format (insurance is XML, theft CSV).
+`status` labels remote endpoints and does not demand a local PID for them.
+No missing or failing endpoint ever falls back to a local database copy.
+
+1. Pinaksh runs `bin/setu stop insurance` on his machine.
+2. Yash repeats the `ZZ0AAA0001` lookup. Expect Insufficient evidence and the
+   insurance source labelled no response; the system does not file an uninsured case.
+3. Pinaksh runs `bin/setu start insurance`; repeating the lookup returns Insured.
+4. Harsha and Priyanshu can stop their own wrappers similarly. RTO outage also
+   means Insufficient evidence; MoRTH outage blocks filing while retaining the verdict.
+
+Keep all four machines awake and connected during the demo. A sleeping machine
+is an unavailable source; there is no mirrored replacement database on Yash's host.
+
+## 5. Daily use, reseeding and recovery
+
+After initial setup each person uses:
+
+```bash
+bin/setu down
+git pull --ff-only
+uv sync
+bin/setu up
+bin/setu status
+# End of the session:
+bin/setu down
+```
+
+Stop Setu before updating code (`bin/setu down`), then pull/sync/start. On Yash's
+host, `bin/setu rebuild-counts` refreshes the Dashboard after source changes.
+Each member controls only their owned processes/engines. `start`/`stop` of a remote
+wrapper is refused. `down` preserves stores, correspondence decisions and cases.
+
+`seed-local --yes` is for initial setup or a deliberate synthetic reset. It replaces
+only this host's source data; on Priyanshu's machine this **destroys filed MoRTH demo
+cases**. Stop local wrappers before reseeding, then restart them. All four hosts
+must use the same revision and committed generator seed for aligned vehicle IDs.
+Yash then runs `baseline` (if needed) and `rebuild-counts`.
+
+Whole-install `seed`, `provision`, `teardown`, `inspect`, `coverage`, `heterogeneity`
+and `diagrams` refuse a distributed deployment because they access all five stores
+locally. The GUI Demo five-store reset also refuses and tells you to reseed on the
+owning machines. Use `seed-local` on each owner; no remote reset API is added.
+
+To change addresses/roles: run `bin/setu down` with the old configuration, then
+repeat `join` with the new list and `--replace`. Joining the identical configuration
+is harmless. To return to all-local mode, stop first and move/remove only
+`config/services.local.toml`, then use README.md's normal installation sequence.
+Keep `.env` and volumes. An existing volume initialized with older credentials
+requires diagnosing the mismatch, not blindly deleting shared state.
+
+If bind fails, confirm the chosen IP exists inside the environment running Setu
+(`ip address`) and check VPN/interface status. For peer timeouts check the wrapper
+owner's `status`, then the specific private-interface firewall/ACL and `/health`.
+No credentials belong in `services.local.toml`; it is gitignored.
+
+## 6. Local laptop versus VM domain
+
+Yash can host the main role on either his laptop or the VM. Use that host's actual
+private IP for SETU_YASH_IP on **all four machines**. Run one main role at a time;
+its mapping/review/count state is local to that installation.
+
+On a laptop the website is at `http://127.0.0.1:7200`. On this project's configured
+VM, the existing Cloudflare tunnel maps `setu.yashkumarvaibhav.me` to the same
+`http://127.0.0.1:7200`. Starting the GUI restores the public website if the tunnel
+and DNS are healthy; no new tunnel or public wrapper endpoint is needed.
+A fresh unrelated VM does not automatically own that domain or tunnel.
+
+```bash
+curl --fail --max-time 10 http://127.0.0.1:7200/health
+curl --fail --max-time 15 https://setu.yashkumarvaibhav.me/health
+```
+
+Both return healthy on the configured VM. The public hostname points to the VM's
+GUI, not Yash's laptop; moving the main role to a laptop does not move DNS.
+No changes to other tunnel hostnames are needed.

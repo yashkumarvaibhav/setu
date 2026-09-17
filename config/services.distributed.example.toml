@@ -1,32 +1,22 @@
-# Copy to config/services.local.toml on the website + mediator + RTO host.
-# Replace every REPLACE_* address before starting. The example is not loaded automatically.
-# Base ports/commands/formats stay in services.toml; this file only overrides deployment.
-
-[services.rto]
-local = true
-
-[services.mediator]
-local = true
-
-[services.gui]
-local = true
-
+# Yash's main host example only. Prefer bin/setu join with the four real IPs.
+# Replace every 100.80.0.x example with your actual private interface address.
 [services.anpr]
-local = false
-base_url = "http://REPLACE_ANPR_HOST:7101"
+host = "100.80.0.1"
+base_url = "http://100.80.0.1:7101"
 budget_ms = 5000
-
+[services.theft]
+host = "100.80.0.1"
+base_url = "http://100.80.0.1:7104"
+budget_ms = 5000
 [services.insurance]
 local = false
-base_url = "http://REPLACE_INSURANCE_HOST:7102"
+base_url = "http://100.80.0.2:7102"
 budget_ms = 5000
-
-[services.theft]
+[services.rto]
 local = false
-base_url = "http://REPLACE_THEFT_HOST:7104"
+base_url = "http://100.80.0.3:7103"
 budget_ms = 5000
-
 [services.morth]
 local = false
-base_url = "http://REPLACE_MORTH_HOST:7105"
+base_url = "http://100.80.0.4:7105"
 budget_ms = 5000

@@ -1,0 +1,64 @@
+"""Initialize only stores owned by this machine, one source loader at a time."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from manage.config import ServiceRegistry
+from manage.engines import engines_up
+from manage.errors import ManagerError
+
+
+def seed_local(root: Path, registry: ServiceRegistry, *, confirmed: bool) -> str:
+    if not confirmed:
+        raise ManagerError(
+            "seed-local replaces owned synthetic stores and filed MoRTH cases; "
+            "pass --yes after reading the deployment guide"
+        )
+    from manage.procs import pid_alive, pid_path, read_pid, run_dir
+    from sources.generator import emit_corpus
+    from sources.settings import load_settings
+
+    names = tuple(spec.name for spec in registry.ordered() if spec.kind == "wrapper" and spec.local)
+    if not names:
+        raise ManagerError("this machine owns no source stores")
+    for name in names:
+        pid = read_pid(pid_path(run_dir(root), name))
+        if pid is not None and pid_alive(pid):
+            raise ManagerError("stop this machine's wrappers with bin/setu down before seed-local")
+    engines = tuple(
+        engine
+        for source, engine in (("rto", "postgres"), ("insurance", "mariadb"))
+        if source in names
+    )
+    # Pure corpus emission never opens a store. All members use the committed seed/version.
+    emit_corpus(root / "var/corpus")
+    settings = load_settings(root)
+    engines_up(root, services=engines)
+    reports: list[str] = []
+    report: object
+    for name in names:
+        if name == "anpr":
+            from sources.anpr.load import load_app as load_anpr
+
+            report = load_anpr(root, settings)
+        elif name == "theft":
+            from sources.theft.load import load_app as load_theft
+
+            report = load_theft(root, settings)
+        elif name == "insurance":
+            from sources.insurance.load import load_app as load_insurance
+
+            report = load_insurance(root, settings)
+        elif name == "rto":
+            from sources.rto.load import load_app as load_rto
+
+            report = load_rto(root, settings)
+        elif name == "morth":
+            from sources.morth.load import load_app as load_morth
+
+            report = load_morth(root, settings)
+        else:
+            raise ManagerError(f"unknown owned source {name}")
+        reports.append(f"{name}: {report}")
+    return "\n".join(reports)

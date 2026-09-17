@@ -84,7 +84,7 @@ class Manager:
         missing = [
             spec.name
             for spec in self.registry.ordered()
-            if spec.local and spec.command is None and not self.stubs
+            if spec.enabled and spec.local and spec.command is None and not self.stubs
         ]
         if missing:
             raise ManagerError(
@@ -97,13 +97,13 @@ class Manager:
         if self.engines_enabled:
             engines_up(self.app_root, services=self.local_engines)
         for spec in self.registry.ordered():
-            if spec.local:
+            if spec.enabled and spec.local:
                 self.start(spec.name)
 
     def down(self) -> None:
         errors: list[str] = []
         for spec in reversed(self.registry.ordered()):
-            if not spec.local:
+            if not spec.enabled or not spec.local:
                 continue
             try:
                 stop_process(self.app_root, spec, bind=spec.host or self.registry.bind)
@@ -119,6 +119,8 @@ class Manager:
             spec = self.registry.get(name)
         except KeyError as exc:
             raise ManagerError(str(exc)) from exc
+        if not spec.enabled:
+            raise ManagerError(f"{name} is disabled on this host")
         if not spec.local:
             raise ManagerError(f"{name} is remote; start it on its owning machine")
         command = self.command_for(spec)
@@ -143,6 +145,8 @@ class Manager:
             spec = self.registry.get(name)
         except KeyError as exc:
             raise ManagerError(str(exc)) from exc
+        if not spec.enabled:
+            raise ManagerError(f"{name} is disabled on this host")
         if not spec.local:
             raise ManagerError(f"{name} is remote; stop it on its owning machine")
         stop_process(self.app_root, spec, bind=spec.host or self.registry.bind)
@@ -231,6 +235,8 @@ class Manager:
         )
 
     def _runtime_one(self, spec: ServiceSpec) -> ServiceRuntime:
+        if not spec.enabled:
+            return ServiceRuntime(spec, None, "NOT_HOSTED", None, (), "not assigned to this host")
         if not spec.local:
             snap = fetch_health(spec.url(self.registry.bind) + spec.health_path, timeout_s=0.6)
             return ServiceRuntime(
@@ -272,6 +278,8 @@ class Manager:
         )
 
     def _engine_lines(self) -> list[str]:
+        if not self.local_engines:
+            return []
         if not self.engines_enabled:
             return [
                 "postgres     7106       -  not-managed   POSTGRESQL        -",

@@ -21,13 +21,21 @@ def service_config(path: Path) -> dict[str, Any]:
         for name, settings in local["services"].items():
             if name not in services or not isinstance(settings, dict):
                 raise ValueError(f"{override}: unknown or invalid service {name!r}")
-            allowed = {"local", "base_url", "host", "budget_ms"}
+            allowed = {"local", "base_url", "host", "budget_ms", "enabled"}
             if set(settings) - allowed:
                 raise ValueError(f"{override}: unsupported overrides for {name}")
             services[name].update(settings)
     for name, body in services.items():
         if not isinstance(body, dict):
             raise ValueError(f"service {name!r} must be a table")
+        enabled = body.get("enabled", True)
+        if not isinstance(enabled, bool):
+            raise ValueError(f"{name}: enabled must be a boolean")
+        if not enabled and body.get("kind") == "wrapper":
+            raise ValueError(f"{name}: source wrappers cannot be disabled; configure remote URLs")
+        budget = body.get("budget_ms")
+        if budget is not None and (type(budget) is not int or budget < 1):
+            raise ValueError(f"{name}: budget_ms must be a positive integer")
         local_service = body.get("local", True)
         if not isinstance(local_service, bool):
             raise ValueError(f"{name}: local must be a boolean")
