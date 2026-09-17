@@ -1,11 +1,14 @@
-name: setu-demo
+# Portable four-laptop demo (`D-047`, `D-048`).
+#
+# A source laptop passes no environment file and no peer addresses: it hosts registries,
+# it never calls one. Engine passwords are generated per laptop into that registry's own
+# volume by the `secrets-*` one-shot, which the engine then reads — nothing is bundled
+# here and nothing is shared between laptops.
+#
+# Only the main host needs `--env-file .demo/runtime.env`, and that file holds the
+# operator login and API secret only. It never holds a database credential (`§4.7`).
 
-x-peers: &peers
-  SETU_ANPR_IP: ${SETU_ANPR_IP:?Set laptop IPs in .demo/peers.env}
-  SETU_THEFT_IP: ${SETU_THEFT_IP:?Set laptop IPs in .demo/peers.env}
-  SETU_INSURANCE_IP: ${SETU_INSURANCE_IP:?Set laptop IPs in .demo/peers.env}
-  SETU_RTO_IP: ${SETU_RTO_IP:?Set laptop IPs in .demo/peers.env}
-  SETU_MORTH_IP: ${SETU_MORTH_IP:?Set laptop IPs in .demo/peers.env}
+name: setu-demo
 
 x-app: &app
   image: setu-demo:local
@@ -27,67 +30,104 @@ x-app: &app
     start_period: 60s
     retries: 3
 
+x-secrets: &secrets
+  image: setu-demo:local
+  restart: "no"
+
 services:
+  # ── the main host: GUI and mediator, no registries, no database credentials ──
   main:
     <<: *app
     profiles: [main]
     command: [main]
     environment:
-      <<: *peers
-      GUI_OPERATOR_USER: ${GUI_OPERATOR_USER:?Run Docker configure}
-      GUI_OPERATOR_PASSWORD_HASH: ${GUI_OPERATOR_PASSWORD_HASH:?Run Docker configure}
-      GUI_OPERATOR_SECRET: ${GUI_OPERATOR_SECRET:?Run Docker configure}
+      # Left unset rather than required, so `exec main ...` needs no --env-file. A main
+      # started without one fails in the container, which says what to run, instead of
+      # failing in Compose, which says which variable is missing.
+      GUI_OPERATOR_USER: ${GUI_OPERATOR_USER:-}
+      GUI_OPERATOR_PASSWORD_HASH: ${GUI_OPERATOR_PASSWORD_HASH:-}
+      GUI_OPERATOR_SECRET: ${GUI_OPERATOR_SECRET:-}
+    # Loopback only: the operator console is not published to the Wi-Fi.
     ports: ["127.0.0.1:7200:7200"]
     volumes: ["main-state:/opt/setu/var"]
+
+  # ── registries: one command, no addresses, no shared credentials ─────────────
   anpr:
     <<: *app
     profiles: [anpr]
     command: [anpr]
-    environment: *peers
-    ports: ["${SETU_ANPR_IP}:7101:7101"]
+    ports: ["7101:7101"]
     volumes: ["anpr-state:/opt/setu/var"]
+
   theft:
     <<: *app
     profiles: [theft]
     command: [theft]
-    environment: *peers
-    ports: ["${SETU_THEFT_IP}:7104:7104"]
+    ports: ["7104:7104"]
     volumes: ["theft-state:/opt/setu/var"]
+
   morth:
     <<: *app
     profiles: [morth]
     command: [morth]
-    environment: *peers
-    ports: ["${SETU_MORTH_IP}:7105:7105"]
+    ports: ["7105:7105"]
     volumes: ["morth-state:/opt/setu/var"]
+
   insurance:
     <<: *app
     profiles: [insurance]
     command: [insurance]
     environment:
-      <<: *peers
       SETU_MARIADB_HOST: mariadb
       SETU_MARIADB_PORT: "3306"
-      SETU_MARIADB_ROOT_PASSWORD: ${SETU_MARIADB_ROOT_PASSWORD:?Run Docker configure}
-      SETU_INSURANCE_PASSWORD: ${SETU_INSURANCE_PASSWORD:?Run Docker configure}
-    ports: ["${SETU_INSURANCE_IP}:7102:7102"]
+    ports: ["7102:7102"]
     volumes: ["insurance-state:/opt/setu/var"]
     depends_on:
       mariadb: {condition: service_healthy}
+
   rto:
     <<: *app
     profiles: [rto]
     command: [rto]
     environment:
-      <<: *peers
       SETU_PG_HOST: postgres
       SETU_PG_PORT: "5432"
-      SETU_PG_ADMIN_PASSWORD: ${SETU_PG_ADMIN_PASSWORD:?Run Docker configure}
-      SETU_RTO_PASSWORD: ${SETU_RTO_PASSWORD:?Run Docker configure}
-    ports: ["${SETU_RTO_IP}:7103:7103"]
+    ports: ["7103:7103"]
     volumes: ["rto-state:/opt/setu/var"]
     depends_on:
       postgres: {condition: service_healthy}
+
+  # ── per-laptop engine credentials, written before the engine first starts ────
+  secrets-insurance:
+    <<: *secrets
+    profiles: [insurance]
+    command: [secrets, insurance]
+    volumes: ["insurance-state:/opt/setu/var"]
+
+  secrets-rto:
+    <<: *secrets
+    profiles: [rto]
+    command: [secrets, rto]
+    volumes: ["rto-state:/opt/setu/var"]
+
+  # ── engines: private to their registry, never published to the Wi-Fi ─────────
+  mariadb:
+    image: mariadb:11
+    profiles: [insurance]
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD_FILE: /state/secrets/SETU_MARIADB_ROOT_PASSWORD
+    volumes:
+      - "insurance-db:/var/lib/mysql"
+      - "insurance-state:/state:ro"
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      secrets-insurance: {condition: service_completed_successfully}
+
   postgres:
     image: postgres:16-alpine
     profiles: [rto]
@@ -95,25 +135,17 @@ services:
     environment:
       POSTGRES_USER: setu_admin
       POSTGRES_DB: setu_admin
-      POSTGRES_PASSWORD: ${SETU_PG_ADMIN_PASSWORD:?Run Docker configure}
-    volumes: ["rto-db:/var/lib/postgresql/data"]
+      POSTGRES_PASSWORD_FILE: /state/secrets/SETU_PG_ADMIN_PASSWORD
+    volumes:
+      - "rto-db:/var/lib/postgresql/data"
+      - "rto-state:/state:ro"
     healthcheck:
       test: [CMD-SHELL, "pg_isready -U setu_admin -d setu_admin"]
       interval: 2s
       timeout: 5s
       retries: 30
-  mariadb:
-    image: mariadb:11
-    profiles: [insurance]
-    restart: unless-stopped
-    environment:
-      MARIADB_ROOT_PASSWORD: ${SETU_MARIADB_ROOT_PASSWORD:?Run Docker configure}
-    volumes: ["insurance-db:/var/lib/mysql"]
-    healthcheck:
-      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
-      interval: 2s
-      timeout: 5s
-      retries: 30
+    depends_on:
+      secrets-rto: {condition: service_completed_successfully}
 
 volumes:
   main-state:

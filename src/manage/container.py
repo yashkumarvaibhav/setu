@@ -10,15 +10,20 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+import httpx
+
 from manage.attach import attached_addresses, unattached_url, url_for, write_local
 from manage.deployment import SOURCE_PORTS
 from manage.errors import ManagerError
 from manage.setup import (
     configure_container_interactive,
+    ensure_engine_secrets,
     write_container_configuration,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
+
+RELOAD_FLAG = Path("var") / "reload-mediator"
 
 
 def prepare(root: Path, role: str, _environ: Mapping[str, str] | None = None) -> None:
@@ -30,7 +35,10 @@ def prepare(root: Path, role: str, _environ: Mapping[str, str] | None = None) ->
     GUI comes up reporting five sources that did not answer, and `manage.attach` fills
     them in one at a time while it stays up.
     """
-    environ = _environ if _environ is not None else {}
+    environ = dict(_environ if _environ is not None else {})
+    # Generated last so they win: the engine container reads these same files, and a
+    # value handed in from the host would disagree with the one the database has.
+    environ.update(ensure_engine_secrets(root, role))
     write_container_configuration(root, role, environ)
     # A restart must not drop the federation the operator assembled by hand.
     already = attached_addresses(root)
@@ -105,8 +113,42 @@ def finalize(root: Path) -> None:
         compile_all(accepted=store.accepted_set().members)
     else:
         restore_demo_mapping_baseline(root, store)
-    print("  mappings installed; rebuilding dashboard counts (about two minutes)", flush=True)
+    # The mediator read the review ledger into memory when it started, and this ran in a
+    # different process, so it is still serving the empty set it was born with. Counts
+    # must not be rebuilt until it is serving the baseline instead.
+    print("  mappings installed; reloading the mediator", flush=True)
+    reload_mediator(root)
+    print("  rebuilding dashboard counts (about two minutes)", flush=True)
     print(f"  {rebuild_counts(root, 'http://127.0.0.1:7100')}", flush=True)
+
+
+def reload_mediator(root: Path, *, timeout_s: float = 90.0) -> None:
+    """Ask the supervising `main` process to restart the mediator, and wait for it.
+
+    `connect` runs in a short-lived `exec` process, which does not own the mediator's
+    pid. Restarting it from here would orphan the child and trip the supervisor's own
+    liveness check, so the request goes through a flag the supervisor watches.
+    """
+    flag = root / RELOAD_FLAG
+    flag.parent.mkdir(parents=True, exist_ok=True)
+    flag.write_text("mapping baseline installed out of process\n")
+    deadline = time.monotonic() + timeout_s
+    while flag.exists():
+        if time.monotonic() > deadline:
+            raise ManagerError(
+                "the main container did not act on the mediator reload request. "
+                "Check `docker compose logs main`."
+            )
+        time.sleep(0.25)
+    while True:
+        try:
+            if httpx.get("http://127.0.0.1:7100/health", timeout=2).status_code == 200:
+                return
+        except httpx.HTTPError:
+            pass
+        if time.monotonic() > deadline:
+            raise ManagerError("the mediator did not come back after reloading")
+        time.sleep(0.25)
 
 
 def finalize_if_ready(root: Path) -> None:
@@ -149,11 +191,19 @@ def run_main(root: Path) -> None:
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
+    flag = root / RELOAD_FLAG
     try:
         manager.start("mediator")
         manager.start("gui")
         print("main ready: GUI :7200; mediator private inside container", flush=True)
         while not stopping:
+            if flag.exists():
+                # `connect` installed the mapping baseline on disk; this process owns the
+                # mediator's pid, so the restart that picks it up has to happen here.
+                print("reloading mediator with the new mapping baseline", flush=True)
+                manager.stop("mediator")
+                manager.start("mediator")
+                flag.unlink(missing_ok=True)
             for name in ("mediator", "gui"):
                 pid = read_pid(pid_path(run_dir(root), name))
                 if pid is None or not pid_alive(pid):
@@ -196,6 +246,14 @@ def main(argv: list[str] | None = None) -> int:
             output.mkdir(parents=True, exist_ok=True)
             configure_container_interactive(output)
             print("created .demo/runtime.env; keep private and do not commit it")
+            return 0
+        if role == "secrets":
+            # Runs to completion before the engine container starts, because the engine
+            # reads the same file this writes.
+            if len(args) != 2:
+                raise ManagerError("usage: secrets <registry>")
+            ensure_engine_secrets(ROOT, args[1])
+            print(f"  {args[1]} engine credentials ready", flush=True)
             return 0
         if role == "counts":
             from manage.maintenance import rebuild_counts

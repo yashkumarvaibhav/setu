@@ -51,9 +51,11 @@ than a claim in a report.
 
 ## Ports
 
-The single-machine setup binds to `127.0.0.1`. For the four-laptop Docker demo,
-wrappers use the specified laptop Wi-Fi IP; GUI remains on localhost and the
-databases stay inside Docker with no published ports.
+The single-machine setup binds to `127.0.0.1`. In the four-laptop Docker demo a registry
+publishes its wrapper port so its peers can reach it over the Wi-Fi; the operator console
+stays on `localhost`, and the databases stay inside Docker with no published ports at all.
+A wrapper is read-only over synthetic data, so what it exposes on the network is a
+registry's public API and nothing else.
 
 | | |
 |---|---|
@@ -70,43 +72,49 @@ collide with anything else on the host.
 
 ## Four-laptop demo — Windows, Linux or macOS with Docker
 
-Use this section for the team demo. Everyone clones the same repository; **Python
-and uv run inside the image**. Docker Desktop uses Linux containers on Windows and
-macOS; Linux uses Docker Engine with Compose v2. These commands are verified on
-Compose v2.27; install the current Docker release rather than reusing an old one, because
-section 4 needs `--wait` and section 7 needs `--profile "*"`. No Ubuntu terminal is needed on Windows
-for this Docker setup. Docker installation: [Windows](https://docs.docker.com/desktop/setup/install/windows-install/),
-[macOS](https://docs.docker.com/desktop/setup/install/mac-install/),
+Everyone runs the same Linux image, so every command below is identical in Windows
+PowerShell, a Linux terminal and macOS Terminal. Python and uv run inside the image;
+you install neither.
+
+The demo deliberately **starts empty**. The console comes up reporting five registries
+that did not answer, and you attach them one at a time while it stays open. That opening
+is the argument the project is making: a source that did not answer is not a source that
+answered nothing (`§14.2`), and a system that was already complete when the examiner
+arrived cannot show the difference.
+
+Who hosts what is yours to choose — the commands take registry names, so one laptop can
+host one registry or several.
+
+| Laptop | Hosts | Tells the console laptop |
+|---|---|---|
+| Yash | the console (`main`), `anpr`, `theft` | — |
+| Pinaksh | `insurance` | their Wi-Fi IP |
+| Harsha | `rto` | their Wi-Fi IP |
+| Priyanshu | `morth` | their Wi-Fi IP |
+
+### 1. Install Docker, once per laptop
+
+Docker Desktop runs Linux containers on Windows and macOS; Linux uses Docker Engine with
+Compose. These commands are verified on Compose v2.27 — install the current Docker release
+rather than reusing an old one. No Ubuntu terminal is needed on Windows.
+Installers: [Windows](https://docs.docker.com/desktop/setup/install/windows-install/) ·
+[macOS](https://docs.docker.com/desktop/setup/install/mac-install/) ·
 [Linux](https://docs.docker.com/engine/install/).
 
-### 1. Install tools and find each laptop's Wi-Fi IP
-
-**Windows — PowerShell:** install Git and Docker Desktop if absent, then launch
-Docker Desktop and finish its setup. If it asks to install/update WSL or reboot,
-complete that before continuing. Reopen PowerShell after installation.
+**Windows — PowerShell.** If it offers to install or update WSL, or to reboot, finish that
+first and reopen PowerShell.
 
 ```powershell
 winget install --exact --id Git.Git
 winget install --exact --id Docker.DockerDesktop
-docker version
 docker compose version
-ipconfig
 ```
 
-Read **IPv4 Address** under the active **Wireless LAN adapter Wi-Fi**, e.g.
-`10.20.30.11`. Ignore Docker/WSL virtual adapters and loopback addresses.
-
-**Ubuntu Linux — terminal:** install Git/curl if absent:
+**Ubuntu Linux — terminal.** Skip the Docker block if `docker compose version` already
+works; other distributions use their own steps from the Linux link above.
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y git curl ca-certificates
-```
-
-On a fresh Ubuntu laptop without Docker, use the
-[official Ubuntu repository](https://docs.docker.com/engine/install/ubuntu/):
-
-```bash
+sudo apt-get update && sudo apt-get install -y git curl ca-certificates
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 sudo chmod a+r /etc/apt/keyrings/docker.asc
@@ -121,243 +129,223 @@ EOF
 sudo apt-get update
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo systemctl start docker
-sudo usermod -aG docker "$USER"
-newgrp docker
+sudo usermod -aG docker "$USER" && newgrp docker
 ```
 
-Skip that installation block if Docker already works. Other Linux distributions,
-including Debian, use their own steps from the Linux link above. `docker version`
-must show a working server, and Docker must be usable by your login without sudo; follow
+Docker must work as your own login. Follow
 [Docker's post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/)
-if necessary. Do not run the Setu commands as root just to bypass socket permissions.
+if it does not, rather than running Setu as root.
 
-```bash
-docker version
-docker compose version
-ip -4 address
-```
-
-Read the `inet` address on the active Wi-Fi interface (`wlan0`/`wlp...`), excluding
-the subnet suffix `/24`.
-
-**macOS — Terminal:** install Git tools if absent, install Docker Desktop from the
-macOS link above (choose Apple silicon or Intel), and open Docker. `en0` is common
-for Wi-Fi; the command below lists the actual interface if yours differs.
+**macOS — Terminal.** Install Docker Desktop from the link above (Apple silicon or Intel)
+and open it.
 
 ```bash
 xcode-select --install
 open -a Docker
-docker version
 docker compose version
-networksetup -listallhardwareports
-ipconfig getifaddr en0
 ```
 
-If the Wi-Fi device listed is `en1`, use `ipconfig getifaddr en1` instead.
-Allow incoming connections to the Setu Python process/Docker backend if your OS
-firewall asks. Keep the four laptops awake and on institute Wi-Fi during the demo.
-We use its private IPs directly; this setup does not require a VPN.
+### 2. Everyone: clone and build
 
-Record all four actual addresses before continuing:
-
-| Laptop | Hosted roles | IP example — replace it |
-|---|---|---|
-| Yash | `main`, `anpr`, `theft` | `10.20.30.11` |
-| Pinaksh | `insurance` | `10.20.30.12` |
-| Harsha | `rto` | `10.20.30.13` |
-| Priyanshu | `morth` | `10.20.30.14` |
-
-### 2. Everyone clones and builds
-
-Run these in PowerShell on Windows or Terminal on Linux/macOS. The repository is
-private, so use your own GitHub access when asked. On an existing checkout, stop
-its deployment first and run `git pull --ff-only` instead of cloning again.
+The repository is private, so use your own GitHub access when asked. On an existing
+checkout, stop it first (section 8) and `git pull --ff-only` instead of cloning.
 
 ```sh
 git clone https://github.com/yashkumarvaibhav/setu.git
 cd setu
-mkdir .demo
 docker build -t setu-demo:local .
 ```
 
 If a native Setu installation is running on this laptop, stop it with `bin/setu down`
-in its original Linux/macOS/WSL terminal before starting these containers. The same
-ports cannot serve two installations. Docker demo volumes are independent of native
-Setu stores; this first setup creates a new synthetic baseline.
+first — the same ports cannot serve two installations.
 
-### 3. Everyone configures their own login and the same five source addresses
+### 3. Registry laptops: one command
 
-Run this **once per laptop**. Configure asks for an operator username and a password
-of at least 14 characters (twice, hidden). Yash's chosen login is the website login.
-Each laptop generates independent secrets; do not copy `runtime.env` between laptops.
+Name the registries this laptop hosts. Nothing else: no addresses, no passwords, no
+configuration file, and no waiting for the rest of the team. The first start generates
+that registry's own synthetic store and its own database password inside its own volume;
+later starts keep both.
+
+```sh
+docker compose -f compose.demo.yaml up -d --wait insurance
+```
+
+Harsha runs the same line with `rto`, Priyanshu with `morth`. Hosting two registries is
+the same command with two names — they stay separate stores on separate ports:
+
+```sh
+docker compose -f compose.demo.yaml up -d --wait insurance morth
+```
+
+Then read this laptop's Wi-Fi IP and send it to whoever runs the console:
+
+| | |
+|---|---|
+| Windows | `ipconfig` — IPv4 Address under **Wireless LAN adapter Wi-Fi** |
+| Linux | `ip -4 address` — the `inet` on `wlan0`/`wlp…`, without the `/24` |
+| macOS | `ipconfig getifaddr en0` (try `en1` if that is empty) |
+
+Ignore Docker, WSL and loopback addresses. Allow the connection if the OS firewall asks.
+
+### 4. Console laptop: choose a login, then start
+
+Once, to set the operator username and a password of at least 14 characters (typed twice,
+hidden). This laptop's login is the one the demo uses.
 
 **Windows — PowerShell:**
 
 ```powershell
+mkdir .demo
 docker run --rm -it -v "${PWD}/.demo:/output" setu-demo:local configure
-docker run --rm -it -v "${PWD}/.demo:/output" setu-demo:local peers
 ```
 
-**Linux/macOS — Terminal:** use your own user ID so the output files belong to you.
+**Linux/macOS — Terminal** (your own user id, so the file belongs to you):
 
 ```bash
+mkdir .demo
 docker run --rm -it --user "$(id -u):$(id -g)" -v "${PWD}/.demo:/output" setu-demo:local configure
-docker run --rm -it --user "$(id -u):$(id -g)" -v "${PWD}/.demo:/output" setu-demo:local peers
 ```
 
-The `peers` command prompts in this order. **Everyone enters the same addresses**:
-
-| Prompt | Enter |
-|---|---|
-| `anpr laptop Wi-Fi IP:` | Yash's IP |
-| `insurance laptop Wi-Fi IP:` | Pinaksh's IP |
-| `rto laptop Wi-Fi IP:` | Harsha's IP |
-| `theft laptop Wi-Fi IP:` | Yash's IP again |
-| `morth laptop Wi-Fi IP:` | Priyanshu's IP |
-
-Generated files are `.demo/runtime.env` (private credentials) and `.demo/peers.env`
-(addresses); both are gitignored. Keep the credentials file private. Skip these
-two setup commands on later demos when the files already exist. If Wi-Fi assigns
-new IPs, stop your containers and edit `.demo/peers.env` on every laptop first.
-
-### 4. Each member starts their roles
-
-These commands are identical in Windows PowerShell, Linux and macOS terminals.
-Start the three other members first, then Yash. Initial source startup generates
-and loads **only that source's fresh synthetic store**. Subsequent starts retain
-data and filed cases. Initial main startup captures the five wrappers' schema/profile
-snapshot and installs the committed demo mapping baseline; later starts retain reviews.
-
-**Pinaksh — insurance + its MariaDB:**
+Start any registries this laptop hosts, then the console:
 
 ```sh
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml --profile insurance up -d --wait
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml ps
+docker compose -f compose.demo.yaml up -d --wait anpr theft
+docker compose --env-file .demo/runtime.env -f compose.demo.yaml up -d --wait main
 ```
 
-**Harsha — RTO + its PostgreSQL:**
+`.demo/runtime.env` holds the operator login and this install's API secret. It never holds
+a database password — the console is not allowed to reach a registry's store (`§4.7`), only
+its wrapper. Keep it private; it is gitignored, and every laptop generates its own.
+
+**Open <http://localhost:7200> and log in now, before attaching anything.** Go to
+**Sources**: all five registries are listed, and every one reads **no response**. That is
+the demo's starting position, not a fault — the console knows the federation has five
+members and knows it has heard from none of them.
+
+Searching `ZZ0AAA0001` at this point answers **"Mapping review incomplete"** rather than a
+verdict. That is correct and worth pointing at: no registry has been profiled yet, so
+there are no mappings to compile, and the console will not manufacture an answer out of a
+schema it has never seen. A *verdict* of Insufficient evidence needs mappings first — you
+will see the real one in section 6, when a registry that was answering stops.
+
+### 5. Console laptop: attach the registries one at a time
+
+One command per registry, with its name and that laptop's Wi-Fi IP. Reload the GUI between
+them: each one turns its own chip to answering and leaves the rest alone.
 
 ```sh
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml --profile rto up -d --wait
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml ps
+docker compose -f compose.demo.yaml exec main python -m manage.container connect insurance 10.20.30.12
+docker compose -f compose.demo.yaml exec main python -m manage.container connect rto 10.20.30.13
+docker compose -f compose.demo.yaml exec main python -m manage.container connect morth 10.20.30.14
+docker compose -f compose.demo.yaml exec main python -m manage.container connect anpr 10.20.30.11
+docker compose -f compose.demo.yaml exec main python -m manage.container connect theft 10.20.30.11
 ```
 
-**Priyanshu — MoRTH:**
+Replace the example addresses with the real ones. Each command reports what answered and
+what is still missing:
+
+```
+  insurance  10.20.30.12:7102  answering (MARIADB)
+  still to attach: anpr, morth, rto, theft
+```
+
+The console stays open throughout and no container is recreated. Attaching refuses a
+loopback or public address, an address nothing answers on, and — the one that saves a demo
+— an address whose wrapper says it is a *different* registry, which is what two laptops
+swapping IPs looks like.
+
+The fifth one does the remaining work by itself: it captures the profiling snapshot,
+installs the mapping baseline and rebuilds the dashboard counts. That takes about two
+minutes and prints its progress:
+
+```
+  rto  10.20.30.13:7103  answering (POSTGRESQL)
+  all five registries attached — building mappings...
+  mappings installed; reloading the mediator
+  rebuilding dashboard counts (about two minutes)
+  dashboard ready
+```
+
+The mediator reloads once here, because the mapping baseline was installed while it was
+already running. It takes a second or two, the GUI stays up, and it happens before anyone
+has searched for anything.
+
+Reload and search `ZZ0AAA0001` again: **Insured**, with all five registries answering.
+To see the whole federation at any point:
 
 ```sh
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml --profile morth up -d --wait
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml ps
+docker compose -f compose.demo.yaml exec main python -m manage.container sources
 ```
 
-**Yash — ANPR/theft first, then the main website:**
+### 6. Show what an outage does
+
+This is the point of the project, so run it. The insurance laptop stops its registry:
 
 ```sh
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml --profile anpr --profile theft up -d --wait
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml --profile main up -d --wait
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml exec main python -m manage.container sources
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml exec main python -m manage.container counts
+docker compose -f compose.demo.yaml stop insurance
 ```
 
-Wait for all five Sources to report healthy before rebuilding counts (several
-minutes). Open **http://localhost:7200** on Yash's laptop, use Yash's configured
-login, and search **`ZZ0AAA0001`**. Expected verdict: **Insured**. The Sources page
-shows SQLite, MariaDB, PostgreSQL, SQLite and filesystem JSON at the chosen hosts.
-Mediator/database ports are not published by this Compose file; GUI is published
-only on host loopback. Wrapper ports 7101–7105 use their assigned Wi-Fi IP.
-
-On the project's already configured VM, the existing tunnel still forwards
-`setu.yashkumarvaibhav.me` to loopback 7200. Running main on a laptop gives localhost;
-it does not move that domain away from the VM.
-
-### 5. Prove peer connectivity and insurance failure
-
-From Yash, replace the three example IPs below with actual peer IPs. Use `curl.exe`
-in Windows PowerShell and `curl` in Linux/macOS. A successful response can be XML
-for insurance; that is expected.
+Search `ZZ0AAA0001` again on the console. The verdict falls back to **Insufficient
+evidence**, the insurance chip reads **no response**, and no MoRTH case is filed —
+the system refuses to call a vehicle uninsured on the strength of a registry that never
+answered. Start it again and the verdict returns to **Insured**; nobody re-runs `connect`.
 
 ```sh
-curl --fail --max-time 5 http://10.20.30.12:7102/health
-curl --fail --max-time 5 http://10.20.30.13:7103/health
-curl --fail --max-time 5 http://10.20.30.14:7105/health
+docker compose -f compose.demo.yaml start insurance
 ```
 
-Windows PowerShell equivalent:
+If a registry never answers from the console but works locally, check that laptop's
+firewall for its wrapper port (7101–7105). That is a host firewall question, not a campus
+Wi-Fi restriction — peer connections on this network are known to work.
 
-```powershell
-curl.exe --fail --max-time 5 http://10.20.30.12:7102/health
-curl.exe --fail --max-time 5 http://10.20.30.13:7103/health
-curl.exe --fail --max-time 5 http://10.20.30.14:7105/health
-```
+### 7. Taking over a registry
 
-Pinaksh runs:
+Any laptop can host any registry (`D-046`). If Pinaksh's machine dies, Priyanshu starts
+insurance beside MoRTH and the console is pointed at the new address — one command each:
 
 ```sh
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml stop insurance
+docker compose -f compose.demo.yaml up -d --wait insurance        # on Priyanshu's laptop
+docker compose -f compose.demo.yaml exec main python -m manage.container connect insurance 10.20.30.14
 ```
 
-Yash repeats the lookup: **Insufficient evidence**, insurance **no response**.
-Pinaksh restores it; the next lookup returns **Insured**:
+Priyanshu's existing MoRTH store is untouched; the newly taken insurance role starts from
+a fresh synthetic baseline in its own volume. Filed cases and review history live on the
+laptop that held them — re-pointing an address is not a backup, and the system does not
+pretend otherwise.
+
+To drop a registry without replacing it, `... exec main python -m manage.container
+disconnect insurance`. It returns to no response.
+
+### 8. Stop, restart, update and read logs
+
+Everyone stops their own laptop's containers. **Do not add `-v`** — that deletes this
+demo's stores, filed cases and review decisions.
 
 ```sh
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml start insurance
+docker compose -f compose.demo.yaml --profile "*" down
 ```
 
-If a health check times out, check that owner's logs/status and allow the wrapper
-port through that laptop's firewall for the team IPs. This does not imply a campus
-Wi-Fi restriction. Optional native/network troubleshooting is in the
-[distributed guide](docs/distributed-hosting.md).
+`--profile "*"` is required: a plain `down` leaves profiled containers running. If an older
+Compose rejects the wildcard, name the profiles you started instead, for example
+`--profile insurance --profile morth down`.
 
-### 6. Any member can take several roles
-
-For example, Priyanshu takes insurance while keeping MoRTH:
-
-1. Stop the old insurance container if Pinaksh's machine is reachable.
-2. On every laptop, stop the Docker demo using the command below, then change
-   **only `SETU_INSURANCE_IP`** in `.demo/peers.env` to Priyanshu's IP. Keep credentials.
-3. Priyanshu starts both profiles:
+For the next demo, keep `.demo/` and the volumes, then repeat from section 3 — the console
+remembers which registries were attached, and only addresses that changed need attaching
+again. For a code update: stop, `git pull --ff-only`, rebuild with
+`docker build -t setu-demo:local .`, start again. Do not re-run `configure`; it refuses
+anyway, because regenerated secrets would no longer match the stores you kept.
 
 ```sh
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml --profile insurance --profile morth up -d --wait
+docker compose -f compose.demo.yaml ps
+docker compose -f compose.demo.yaml logs --tail 50
 ```
 
-Yash restarts ANPR/theft and main using section 4, then checks Sources and refreshes
-counts. Other active members restart their profiles with the updated file.
-Priyanshu's existing MoRTH volume is retained; the newly taken insurance role gets
-a fresh synthetic baseline on its first startup. To retain Pinaksh's latest insurance
-history, transfer a stopped database backup and its role state/initialization marker
-instead. Network address changes alone cannot recover an absent laptop's unbacked data.
+A registry whose store exists but whose `var/<name>.initialized` marker is missing refuses
+to start rather than silently reseeding over real demo history.
 
-Choose any combination of `--profile main`, `--profile anpr`, `--profile theft`,
-`--profile insurance`, `--profile rto`, `--profile morth`. Each locally hosted source
-must have this laptop's IP in `peers.env`; only one active owner per source.
-
-### 7. Stop, restart, update and see logs
-
-Everyone stops their own containers after the demo. **Do not add `-v`**: it would
-delete this Docker demo's saved databases, cases and review state.
-
-```sh
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml --profile "*" down
-```
-
-`--profile "*"` is required here: a plain `down` leaves profiled containers running.
-If an older Compose rejects the wildcard, repeat the `--profile` flags you started
-with instead — for example `--profile anpr --profile theft --profile main down`.
-
-For the next demo, keep `.demo/` and volumes; verify the Wi-Fi IPs, then repeat
-section 4. For code updates: stop, `git pull --ff-only`, rebuild with
-`docker build -t setu-demo:local .`, then start your profiles. Do not rerun configure.
-
-```sh
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml ps
-docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml logs --tail 50
-```
-
-If a container keeps restarting, logs explain the error. On first main startup,
-all five source APIs must be reachable. Existing stores lacking their corresponding
-`var/<source>.initialized` backup marker are refused rather than silently reseeded.
-The GUI's whole-install Demo reset is unavailable for remote sources; Docker restarts
-preserve data. Use fresh demo volumes only for a deliberate new synthetic baseline.
+On the project VM the existing tunnel still forwards `setu.yashkumarvaibhav.me` to its own
+loopback 7200. Running the console on a laptop gives you `localhost`; it does not move that
+domain.
 
 ---
 

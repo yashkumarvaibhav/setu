@@ -222,3 +222,34 @@ def configure_container_interactive(output: Path) -> None:
     # Preserve literal values when Compose processes its env file.
     path.write_text("\n".join(f"{key}='{value}'" for key, value in values.items()) + "\n")
     path.rename(output / "runtime.env")
+
+
+SECRETS_RELATIVE = Path("var") / "secrets"
+ENGINE_SECRETS: Final[dict[str, tuple[str, ...]]] = {
+    "insurance": ("SETU_MARIADB_ROOT_PASSWORD", "SETU_INSURANCE_PASSWORD"),
+    "rto": ("SETU_PG_ADMIN_PASSWORD", "SETU_RTO_PASSWORD"),
+}
+
+
+def ensure_engine_secrets(root: Path, role: str) -> dict[str, str]:
+    """Generate this laptop's own database passwords, once, into its own volume.
+
+    `D-048` removes the host-side env file, and the alternative — a password written into
+    the compose file — would be a bundled credential shared by every checkout of the
+    repository. These never leave the laptop that generated them, and the engine container
+    reads the same files rather than being handed a copy.
+
+    This lives here rather than beside the container code because credentials have exactly
+    one door (`ARCHITECTURE.md` §6): naming a `SETU_*` key anywhere else is a test failure,
+    and that guard is worth more than the convenience of keeping it next to its caller.
+    """
+    directory = root / SECRETS_RELATIVE
+    values: dict[str, str] = {}
+    for key in ENGINE_SECRETS.get(role, ()):
+        path = directory / key
+        if not path.exists():
+            directory.mkdir(parents=True, exist_ok=True)
+            path.write_text(secrets.token_urlsafe(24))
+            path.chmod(0o600)
+        values[key] = path.read_text().strip()
+    return values

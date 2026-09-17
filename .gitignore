@@ -25,5 +25,7 @@ CLAUDE.md
 
 # Per-machine deployment addresses; keep team network details out of Git.
 config/services.local.toml
-# Docker demo credentials and laptop addresses.
+# Docker demo operator login and API secret. Registry addresses are attached at
+# runtime and live in config/services.local.toml; database passwords never leave
+# the laptop that generated them, inside that registry's own volume.
 .demo/

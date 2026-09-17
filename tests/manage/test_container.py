@@ -3,8 +3,11 @@
 import shutil
 from pathlib import Path
 
+import httpx
 import pytest
 
+from common.health import HealthResponse, ServiceStatus
+from common.vocabulary import StorageEngine
 from manage.container import initialize_source, prepare
 from manage.errors import ManagerError
 from manage.setup import GUI_ENV_KEYS, _configuration_values, role_configuration
@@ -53,3 +56,40 @@ def test_source_restart_preserves_cases_and_missing_marker_refuses_reset(tmp_pat
     with pytest.raises(ManagerError, match="refusing to reseed"):
         initialize_source(tmp_path, "morth")
     assert all(p.read_bytes() == content for p, content in files.items())
+
+
+def test_reload_request_times_out_rather_than_hanging_the_operator(tmp_path: Path) -> None:
+    """Nothing is supervising this tree, so the request can never be acted on."""
+    from manage.container import RELOAD_FLAG, reload_mediator
+
+    with pytest.raises(ManagerError, match="did not act on the mediator reload"):
+        reload_mediator(tmp_path, timeout_s=0.5)
+    # The request is left on disk for a supervisor that may yet arrive.
+    assert (tmp_path / RELOAD_FLAG).is_file()
+
+
+def test_nothing_is_built_until_every_registry_is_attached(tmp_path: Path) -> None:
+    """A four-source snapshot would compile mappings indistinguishable from a real set."""
+    import shutil
+
+    from manage.attach import attach
+    from manage.container import finalize_if_ready, prepare
+    from match.snapshot import MANIFEST, SNAPSHOT_RELATIVE
+
+    (tmp_path / "config").mkdir()
+    shutil.copy(APP / "config/services.toml", tmp_path / "config/services.toml")
+    prepare(tmp_path, "main", environment())
+
+    def answered(request: httpx.Request) -> httpx.Response:
+        source = {7101: "anpr", 7102: "insurance", 7103: "rto",
+                  7104: "theft", 7105: "morth"}[request.url.port or 0]
+        return httpx.Response(200, content=HealthResponse(
+            source_id=source, status=ServiceStatus.HEALTHY, engine=StorageEngine.SQLITE,
+            database=source, schema_version="1", server_time="2026-09-17T09:00:00Z",
+        ).model_dump_json().encode())
+
+    with httpx.Client(transport=httpx.MockTransport(answered)) as client:
+        for source in ("anpr", "insurance", "rto", "theft"):
+            attach(tmp_path, source, "10.20.30.12", client=client)
+    finalize_if_ready(tmp_path)
+    assert not (tmp_path / SNAPSHOT_RELATIVE / MANIFEST).exists()
