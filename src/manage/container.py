@@ -8,8 +8,10 @@ import sys
 import time
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
-from manage.deployment import SOURCE_PORTS, peer_address
+from manage.attach import attached_addresses, unattached_url, url_for, write_local
+from manage.deployment import SOURCE_PORTS
 from manage.errors import ManagerError
 from manage.setup import (
     configure_container_interactive,
@@ -19,28 +21,35 @@ from manage.setup import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def prepare(root: Path, role: str, environ: Mapping[str, str]) -> None:
+def prepare(root: Path, role: str, _environ: Mapping[str, str] | None = None) -> None:
+    """Write this container's topology. No peer addresses (`D-048`).
+
+    A source container never calls another source, so it is told nothing about the rest
+    of the federation — which is what lets a source laptop start alone, before anyone
+    else on the team is ready. A main container starts with all five *unattached*, so the
+    GUI comes up reporting five sources that did not answer, and `manage.attach` fills
+    them in one at a time while it stays up.
+    """
+    environ = _environ if _environ is not None else {}
     write_container_configuration(root, role, environ)
-    lines: list[str] = []
-    for source, port in SOURCE_PORTS.items():
-        address = peer_address(environ.get(f"SETU_{source.upper()}_IP", ""))
-        url_host = f"[{address}]" if ":" in address else address
-        local = source == role
-        # Local wrappers in containers listen on the container interface; their
-        # public private-LAN URL is the laptop's published port.
-        url = f"http://127.0.0.1:{port}" if local else f"http://{url_host}:{port}"
-        lines.extend((f"[services.{source}]", f"local = {str(local).lower()}",
-                      f'base_url = "{url}"', "budget_ms = 5000"))
-        if local:
-            lines.append('host = "0.0.0.0"')
-        lines.append("")
+    # A restart must not drop the federation the operator assembled by hand.
+    already = attached_addresses(root)
+    services: dict[str, dict[str, Any]] = {}
+    for source in SOURCE_PORTS:
+        if source == role:
+            # Wrappers in containers listen on every container interface; the laptop's
+            # published port is what a peer actually reaches.
+            services[source] = {"local": True, "host": "0.0.0.0", "budget_ms": 5000}
+        else:
+            url = url_for(already[source], source) if source in already else unattached_url(source)
+            services[source] = {"local": False, "base_url": url, "budget_ms": 5000}
     if role == "main":
         # GUI is published to host loopback only. Mediator has no host port.
-        lines.extend(("[services.gui]", 'host = "0.0.0.0"'))
+        services["gui"] = {"host": "0.0.0.0"}
     else:
-        lines.extend(("[services.gui]", "enabled = false", "[services.mediator]",
-                      "enabled = false"))
-    (root / "config/services.local.toml").write_text("\n".join(lines) + "\n")
+        services["gui"] = {"enabled": False}
+        services["mediator"] = {"enabled": False}
+    write_local(root, services)
 
 
 def initialize_source(root: Path, role: str) -> None:
@@ -68,25 +77,66 @@ def initialize_source(root: Path, role: str) -> None:
     print(f"initialized fresh {role} synthetic store", flush=True)
 
 
-def run_main(root: Path) -> None:
-    from manage.manager import Manager
-    from manage.procs import pid_alive, pid_path, read_pid, run_dir
+def finalize(root: Path) -> None:
+    """Snapshot, mappings and counts, once all five registries are attached and live.
+
+    This cannot run earlier: `§8` matches across sources, so a four-source snapshot would
+    compile a four-source mapping set that nothing downstream could distinguish from a
+    real one (`§14.2`, arriving in the matcher).
+    """
+    from manage.maintenance import rebuild_counts
     from mapping.compile import compile_all
     from match.snapshot import capture, write
     from match.store import load_store
     from mediator.catalog import SourceCatalog
     from mediator.demo import restore_demo_mapping_baseline
 
+    snapshot = capture(SourceCatalog.from_app(root))
+    if not snapshot.complete:
+        missing = ", ".join(sorted(snapshot.unavailable))
+        raise ManagerError(
+            f"attached, but these registries stopped answering during setup: {missing}. "
+            "Ask their laptops to start them, then run connect for them again."
+        )
+    write(snapshot, root)
     store = load_store(root)
-    if not store.all():
-        snapshot = capture(SourceCatalog.from_app(root))
-        if not snapshot.complete:
-            raise ManagerError("start all five source containers before first starting main")
-        write(snapshot, root)
-        restore_demo_mapping_baseline(root, store)
+    if store.accepted_set().members:
+        # Preserve deliberate review decisions; never reaccept on a later assembly.
+        compile_all(accepted=store.accepted_set().members)
     else:
+        restore_demo_mapping_baseline(root, store)
+    print("  mappings installed; rebuilding dashboard counts (about two minutes)", flush=True)
+    print(f"  {rebuild_counts(root, 'http://127.0.0.1:7100')}", flush=True)
+
+
+def finalize_if_ready(root: Path) -> None:
+    """Called after every attach. The fifth one is the one that does the work."""
+    from match.snapshot import MANIFEST, SNAPSHOT_RELATIVE
+
+    waiting = sorted(set(SOURCE_PORTS) - set(attached_addresses(root)))
+    if waiting:
+        print(f"  still to attach: {', '.join(waiting)}", flush=True)
+        return
+    if (root / SNAPSHOT_RELATIVE / MANIFEST).is_file():
+        print("  all five registries attached; mappings already built", flush=True)
+        return
+    print("  all five registries attached — building mappings...", flush=True)
+    finalize(root)
+    print("  dashboard ready", flush=True)
+
+
+def run_main(root: Path) -> None:
+    from manage.manager import Manager
+    from manage.procs import pid_alive, pid_path, read_pid, run_dir
+    from mapping.compile import compile_all
+    from match.store import load_store
+
+    store = load_store(root)
+    if store.all():
         # Preserve deliberate review decisions; never reaccept on a restart.
         compile_all(accepted=store.accepted_set().members)
+    # No source is required to start (`D-048`). The GUI comes up reporting five
+    # registries that did not answer, and `connect` fills them in while it serves.
     manager = Manager(root, engines=False)
     # A new container cannot own PIDs recorded by its predecessor.
     for name in ("gui", "mediator"):
@@ -117,20 +167,29 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     role = args[0] if args else ""
     try:
-        if role == "peers":
-            output = Path("/output")
-            output.mkdir(parents=True, exist_ok=True)
-            path = output / "peers.env"
-            if path.exists():
+        if role == "connect":
+            from manage.attach import attach
+
+            if len(args) != 3:
                 raise ManagerError(
-                    "peers.env already exists; edit it after stopping this deployment"
+                    "usage: connect <registry> <that laptop's Wi-Fi IP>   e.g. "
+                    "connect insurance 10.20.30.12"
                 )
-            rows = []
-            for source in SOURCE_PORTS:
-                address = peer_address(input(f"{source} laptop Wi-Fi IP: ").strip())
-                rows.append(f"SETU_{source.upper()}_IP={address}")
-            path.write_text("\n".join(rows) + "\n")
-            print("created .demo/peers.env; use the same five addresses on every laptop")
+            health = attach(ROOT, args[1], args[2])
+            print(
+                f"  {health.source_id}  {args[2]}:{SOURCE_PORTS[health.source_id]}  "
+                f"answering ({health.engine})",
+                flush=True,
+            )
+            finalize_if_ready(ROOT)
+            return 0
+        if role == "disconnect":
+            from manage.attach import detach
+
+            if len(args) != 2:
+                raise ManagerError("usage: disconnect <registry>")
+            detach(ROOT, args[1])
+            print(f"  {args[1]} detached; it now reads as no response", flush=True)
             return 0
         if role == "configure":
             output = Path("/output")
