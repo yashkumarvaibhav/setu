@@ -72,7 +72,9 @@ collide with anything else on the host.
 
 Use this section for the team demo. Everyone clones the same repository; **Python
 and uv run inside the image**. Docker Desktop uses Linux containers on Windows and
-macOS; Linux uses Docker Engine with Compose (v2.20 or newer for `--wait`). No Ubuntu terminal is needed on Windows
+macOS; Linux uses Docker Engine with Compose v2. These commands are verified on
+Compose v2.27; install the current Docker release rather than reusing an old one, because
+section 4 needs `--wait` and section 7 needs `--profile "*"`. No Ubuntu terminal is needed on Windows
 for this Docker setup. Docker installation: [Windows](https://docs.docker.com/desktop/setup/install/windows-install/),
 [macOS](https://docs.docker.com/desktop/setup/install/mac-install/),
 [Linux](https://docs.docker.com/engine/install/).
@@ -337,6 +339,10 @@ delete this Docker demo's saved databases, cases and review state.
 ```sh
 docker compose --env-file .demo/runtime.env --env-file .demo/peers.env -f compose.demo.yaml --profile "*" down
 ```
+
+`--profile "*"` is required here: a plain `down` leaves profiled containers running.
+If an older Compose rejects the wildcard, repeat the `--profile` flags you started
+with instead — for example `--profile anpr --profile theft --profile main down`.
 
 For the next demo, keep `.demo/` and volumes; verify the Wi-Fi IPs, then repeat
 section 4. For code updates: stop, `git pull --ff-only`, rebuild with
