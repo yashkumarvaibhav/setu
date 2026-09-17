@@ -227,6 +227,20 @@ The four dropped true positives all land in `needs_review`, not `rejected`:
 | `theft.scrappage.cert_no → Adverse.reference` | 0.818 | 0.747 | needs review |
 | `theft.theft_report.recovery_status → Adverse.resolution` | 0.825 | 0.733 | needs review |
 
+**So why keep the hybrid, when names alone score better?** Because the table is
+measuring the wrong thing to decide that question. Recall here counts what the
+matcher proposes *without being asked*, and the four it gives up are not lost — they
+land in `needs_review`, where a reviewer sees them next to their scores and accepts
+them. Precision is identical either way, so nothing is gained in correctness by
+dropping `Ssim` and `Isim`; what is lost is the two `morth` shared-key pairings
+below, which names alone would never raise at all. Trading four pairs that arrive
+one screen later for two that would otherwise never arrive is the trade `§1.3` ranks
+**trust over completeness**: a reviewer who is shown the evidence and asked can
+correct an under-proposal, and cannot correct a correspondence nobody surfaced.
+That is also why the cost is an honest one to report rather than tune away — raising
+`propose` recall by lowering the threshold would buy it back by proposing pairs the
+instance evidence does not support, which is the failure `H13` exists to catch.
+
 What the hybrid uniquely proposes, names cannot: `morth.enforcement_case.vehicle_id
 → Vehicle.vrn` (L 0.694, I 1.000, W 0.801) and `morth.challan.vehicle_id →
 Vehicle.vrn` (L 0.694, I 1.000, W 0.799). Ablation of `Isim` drops both into the

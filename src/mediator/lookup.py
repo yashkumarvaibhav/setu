@@ -20,7 +20,14 @@ from mediator.catalog import SourceCatalog
 from mediator.evaluate import Evaluation, evaluate_query
 from mediator.execute import SourceReport, SourceState
 from mediator.normalize import canon_vrn
+from mediator.plan import identity_source_id
 from mediator.reformulate import q1_for_vrn
+from mediator.resolve import (
+    SightingEvidence,
+    VehicleResolution,
+    is_exact_identity,
+    resolve_against_rto,
+)
 from mediator.stp import apply_stp
 
 SOURCE_ORDER: tuple[str, ...] = ("anpr", "insurance", "rto", "theft", "morth")
@@ -76,6 +83,51 @@ def banner_payload(verdict: VerdictDocument | None) -> dict[str, Any] | None:
         "missing_required": list(verdict.missing_required),
         "failed_sources": list(verdict.failed_sources),
         "asof": verdict.asof.isoformat(),
+    }
+
+
+def unresolved_document(resolution: VehicleResolution) -> dict[str, Any]:
+    """Stage 1 declined to name a vehicle. Say which silence this was (`§14.2`).
+
+    A quiet anchor is `unavailable` — the registry may hold the vehicle and simply
+    did not answer. An anchor that answered and offered nothing close enough is
+    `not_found`, which is information. `AMBIGUOUS` is also `not_found` at page level
+    (no single vehicle was loaded) but keeps its own `identity_outcome`, because
+    "several vehicles look like this" is not "no vehicle looks like this".
+    """
+    silent = resolution.anchor_outcome is Outcome.NO_RESPONSE
+    anchor = identity_source_id()
+    sources = [
+        {
+            "source_id": source_id,
+            "state": ("no-response" if silent else "empty") if source_id == anchor else "pruned",
+            "latency_ms": None,
+        }
+        for source_id in SOURCE_ORDER
+    ]
+    return {
+        "canonical": resolution.observed_canon,
+        "kind": "unavailable" if silent else "not_found",
+        "identity_outcome": resolution.outcome.value,
+        "verdict": None,
+        "sources": sources,
+        "banner": None,
+        "q1": None,
+        "identity": {
+            "observed": resolution.observed,
+            "observed_canon": resolution.observed_canon,
+            "path": resolution.path.value,
+            "reason": resolution.reason,
+            "truncated": resolution.truncated,
+            "candidates": [
+                {
+                    "vrn": candidate.vrn,
+                    "source_spelling": candidate.source_spelling,
+                    "distance": candidate.distance_tenths / 10.0,
+                }
+                for candidate in resolution.candidates
+            ],
+        },
     }
 
 
@@ -139,22 +191,45 @@ def lookup_vehicle(
     store: CorrespondenceStore | None = None,
     catalog: SourceCatalog | None = None,
     descriptors: Mapping[str, SourceDescriptor] | None = None,
+    sighting: SightingEvidence | None = None,
 ) -> dict[str, Any]:
-    """Run Q1 for a canonical plate and return the search / 360 document."""
+    """Run Q1 for a canonical plate and return the search / 360 document.
+
+    `sighting` is what the camera reported *besides* the characters — body type and
+    the capturing jurisdiction. It is the independent evidence `§12.1` step 3 needs to
+    accept a repaired plate. Without it a damaged plate stays `UNRESOLVED` even when
+    exactly one candidate is close, which is the refusal H12 is meant to demonstrate.
+    """
     from mediator.explain import load_wrapper_descriptors
 
     observed = canon_vrn(vrn)
     held_catalog = catalog if catalog is not None else SourceCatalog.from_app(app_root)
     held_desc = descriptors if descriptors is not None else load_wrapper_descriptors()
     snapshot = (store if store is not None else load_store(app_root)).accepted_set()
+
+    # `§12.1` stage 1. A plate that will not invert is not yet a malformed plate:
+    # OCR damage (H12) is exactly what the identity anchor's candidate block exists
+    # to repair. Only when stage 1 declines does the caller get a non-answer, and
+    # even then it says which kind of non-answer it is (`§14.2`).
+    resolution: VehicleResolution | None = None
+    target = observed
+    if not is_exact_identity(observed):
+        resolution = resolve_against_rto(
+            observed, held_catalog, held_desc, sighting=sighting
+        )
+        if not resolution.fan_out or resolution.resolved_vrn is None:
+            return unresolved_document(resolution)
+        target = resolution.resolved_vrn
+
     evaluation = evaluate_query(
-        q1_for_vrn(observed),
+        q1_for_vrn(target),
         held_catalog,
         held_desc,
         accepted=snapshot.members,
         mapping_version=snapshot.content_hash,
+        identity=resolution,
     )
-    document = search_document(evaluation, observed=observed)
+    document = search_document(evaluation, observed=target)
     if document["kind"] == "found":
         result = apply_stp(
             verdict=evaluation.verdict,

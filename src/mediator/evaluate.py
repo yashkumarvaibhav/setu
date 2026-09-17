@@ -26,7 +26,7 @@ from mediator.fuse import FusedRecord, FusionInput, fuse
 from mediator.normalize import NormalizedRows, canon_vrn, normalize_result
 from mediator.plan import QueryPlan, plan_query
 from mediator.query import GlobalEquality, GlobalQuery
-from mediator.resolve import resolve_identity
+from mediator.resolve import VehicleResolution, resolve_identity
 from mediator.verdict import decide
 
 
@@ -50,8 +50,15 @@ def evaluate_query(
     transport: httpx.AsyncBaseTransport | None = None,
     mapping_version: str | None = None,
     accepted: Sequence[AcceptedMember] | None = None,
+    identity: VehicleResolution | None = None,
 ) -> Evaluation:
-    """Dispatch the plan, then assemble a 360 envelope when the query names a plate."""
+    """Dispatch the plan, then assemble a 360 envelope when the query names a plate.
+
+    `identity` carries a `§12.1` stage-1 decision made *before* this query, for the
+    damaged plates that could not be inverted directly (`D-012`). Passing it keeps the
+    envelope's identity evidence the one that actually resolved the vehicle; omitting it
+    means the plate inverted exactly and the exact path is the honest account.
+    """
     # Offline demonstrations may use the catalog; live entry points supply review.
     if accepted is not None:
         require_reviewed_mappings(query, accepted)
@@ -85,7 +92,7 @@ def evaluate_query(
             fusion=fusion,
             reports=executed.sources,
             mapping_set_version=version,
-            identity=resolve_identity(fusion.vrn),
+            identity=identity if identity is not None else resolve_identity(fusion.vrn),
         )
     )
     return Evaluation(

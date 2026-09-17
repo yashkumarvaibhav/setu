@@ -494,7 +494,7 @@ def test_accepted_payload_excludes_scores_from_the_hash() -> None:
 
 def _client(tmp_path: Path, store: CorrespondenceStore | None = None) -> TestClient:
     held = store if store is not None else _store(tmp_path)
-    return TestClient(create_app(tmp_path, store=held, autorun=False))
+    return TestClient(create_app(tmp_path, store=held, autorun=False, require_token=False))
 
 
 def test_queue_endpoint_returns_proposed_pairs_with_three_sub_scores(

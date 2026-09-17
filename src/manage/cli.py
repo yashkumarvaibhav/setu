@@ -45,6 +45,10 @@ def build_parser() -> argparse.ArgumentParser:
     start = sub.add_parser("start", help="start one service by name")
     start.add_argument("name")
     sub.add_parser("seed", help="rebuild the five source stores (SETU-0005..0010)")
+    sub.add_parser(
+        "baseline",
+        help="accept the declared GAV pairings so a fresh clone can answer (§8.3)",
+    )
     inspect_cmd = sub.add_parser(
         "inspect",
         help="print what each of the five sources holds for one vehicle, unnormalized",
@@ -129,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
             "heterogeneity",
             "sources",
             "snapshot",
+            "baseline",
             "diagrams",
             "provision",
             "teardown",
@@ -156,6 +161,24 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "seed":
             sys.stdout.write(manager.seed() + "\n")
+            return 0
+        if args.command == "baseline":
+            # One implementation, two entry points. The GUI's demo control calls
+            # the same function; this is the path for a clone that cannot reach a
+            # browser yet, which is every clone before `up` succeeds.
+            from match.store import load_store
+            from mediator.demo import DemoBaselineError, restore_demo_mapping_baseline
+
+            store = load_store(root)
+            try:
+                baseline = restore_demo_mapping_baseline(root, store)
+            except DemoBaselineError as exc:
+                sys.stderr.write(f"{exc}\n")
+                return 1
+            sys.stdout.write(
+                f"accepted pairings   {baseline.accepted_count}\n"
+                f"mapping set         {baseline.mapping_set_version[:12]}\n"
+            )
             return 0
         if args.command == "inspect":
             from manage.inspect import format_inspection, inspect

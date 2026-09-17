@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, assert_never
+from typing import Any, Final, assert_never
 
 from common.enforcement import (
     EnforcementCategory,
@@ -38,6 +38,28 @@ UNINSURED_CONFIDENCE = 0.90
 EXPIRED_LONG_CONFIDENCE = 0.90
 STOLEN_CONFIDENCE = 0.80
 EXPIRED_NOTICE_DAYS = 90
+
+FILEABLE_VERDICTS: Final[frozenset[str]] = frozenset(
+    {
+        VehicleVerdict.UNINSURED.value,
+        VehicleVerdict.EXPIRED.value,
+        VehicleVerdict.STOLEN_OR_SCRAPPED.value,
+    }
+)
+"""The only verdicts that may become a MoRTH case, human-filed or not (`§17.1`).
+
+`decide_action` declines the other three for two different reasons, and the
+distinction is the whole of `§14.2`. It declines `UNINSURED` below the confidence
+threshold because it is *unsure enough to want a person* — that one a reviewer may
+overrule, and the queue exists for it. It declines `INSUFFICIENT_EVIDENCE` because
+the evidence does not support any verdict, and `INSURED`/`NOT_COVERED` because the
+evidence supports one that carries no penalty. No amount of reviewer conviction turns
+those into a case: the fix is to look again, not to sign.
+
+Without this gate a queue row captured while insurance was down could be filed as
+`UNINSURED` after the registry came back holding a live policy — a timeout becoming a
+fine, which is precisely what `§14.2` and innovation claim 1 promise cannot happen.
+"""
 WRITE_SOURCE = "morth"
 WRITE_PATH = "/case"
 
@@ -334,6 +356,13 @@ def file_queued(
             case_ref=item.case_ref,
             created=False,
             category=_category_from_item(item),
+        )
+    if item.verdict not in FILEABLE_VERDICTS:
+        raise ValueError(
+            f"{item.verdict} does not support an enforcement case (§17.1): refusing to "
+            f"file {item.vrn}. The queued evidence is a snapshot; if a registry was "
+            "silent when it was taken, re-open the vehicle now that it answers and file "
+            "from a verdict that stands up."
         )
     if item.evidence is None:
         raise ValueError("refusing to file without a §15 evidence envelope")
