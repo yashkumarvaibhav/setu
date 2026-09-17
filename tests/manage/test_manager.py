@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import socket
 import subprocess
+import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -123,6 +124,24 @@ def test_down_releases_every_service_port(fleet: Manager) -> None:
     for item in fleet.runtime():
         assert item.health == "down"
         assert item.pid is None
+    assert ports_held_by_us(fleet) == ()
+
+
+def test_macos_inspection_supports_real_lifecycle(
+    fleet: Manager, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Use real ps/lsof against isolated stubs, including repeat start and stop."""
+    monkeypatch.setattr(sys, "platform", "darwin")
+    fleet.up()
+    before = {item.spec.name: item.pid for item in fleet.runtime()}
+    assert all(item.health == "HEALTHY" for item in fleet.runtime())
+    fleet.up()
+    assert {item.spec.name: item.pid for item in fleet.runtime()} == before
+    fleet.stop("insurance")
+    assert next(item for item in fleet.runtime() if item.spec.name == "insurance").pid is None
+    fleet.start("insurance")
+    assert all(item.health == "HEALTHY" for item in fleet.runtime())
+    fleet.down()
     assert ports_held_by_us(fleet) == ()
 
 

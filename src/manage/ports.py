@@ -10,8 +10,11 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+from manage.errors import ManagerError
 
 PROC = Path("/proc")
 _USERS = re.compile(
@@ -29,6 +32,8 @@ class PortHolder:
 
 def holder_on(port: int) -> PortHolder | None:
     """Return the process listening on ``port``, or None if the port is free."""
+    if sys.platform == "darwin":
+        return _holder_from_lsof(port)
     try:
         result = subprocess.run(
             ["ss", "-ltnp", f"sport = :{port}"],
@@ -62,6 +67,16 @@ def _bind_from_ss(line: str, port: int) -> str:
 
 
 def _cmdline(pid: int) -> str:
+    if sys.platform == "darwin":
+        try:
+            result = subprocess.run(
+                ["ps", "-p", str(pid), "-o", "command="],
+                capture_output=True, text=True, check=False, timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return "unknown"
+        text = result.stdout.strip()
+        return (text[:157] + "..." if len(text) > 160 else text) or "unknown"
     try:
         raw = (PROC / str(pid) / "cmdline").read_bytes()
     except OSError:
@@ -70,6 +85,38 @@ def _cmdline(pid: int) -> str:
     if len(text) > 160:
         return text[:157] + "..."
     return text or "unknown"
+
+
+def _holder_from_lsof(port: int) -> PortHolder | None:
+    """macOS has lsof/ps rather than Linux's ss and /proc."""
+    try:
+        result = subprocess.run(
+            ["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-Fpcn"],
+            capture_output=True, text=True, check=False, timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ManagerError("cannot inspect macOS ports with lsof") from exc
+    if result.returncode == 1 and not result.stdout.strip() and not result.stderr.strip():
+        return None
+    if result.returncode != 0:
+        raise ManagerError("lsof could not inspect listening ports")
+    pid: int | None = None
+    comm, bind = "unknown", "unknown"
+    for line in result.stdout.splitlines():
+        if line.startswith("p"):
+            if pid is not None:
+                break
+            try:
+                pid = int(line[1:])
+            except ValueError as exc:
+                raise ManagerError("lsof returned an invalid process ID") from exc
+        elif line.startswith("c"):
+            comm = line[1:]
+        elif line.startswith("n"):
+            bind = line[1:].removesuffix(f":{port}").strip("[]")
+    if pid is None:
+        raise ManagerError("lsof returned no process ID for a listening port")
+    return PortHolder(pid=pid, comm=comm, cmdline=_cmdline(pid), bind=bind)
 
 
 def _holder_from_proc(port: int) -> PortHolder | None:

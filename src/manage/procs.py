@@ -64,6 +64,16 @@ def pid_alive(pid: int) -> bool:
     except PermissionError:
         return True
     # A zombie still accepts kill(pid, 0). Treat it as gone.
+    if sys.platform == "darwin":
+        try:
+            result = subprocess.run(
+                ["ps", "-p", str(pid), "-o", "stat="],
+                capture_output=True, text=True, check=False, timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise ManagerError("cannot inspect macOS process state with ps") from exc
+        state = result.stdout.strip()
+        return result.returncode == 0 and bool(state) and not state.startswith("Z")
     try:
         stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
     except OSError:
