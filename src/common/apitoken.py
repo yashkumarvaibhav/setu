@@ -60,4 +60,4 @@ def matches(presented: str | None, expected: str) -> bool:
     """Constant-time comparison. A missing header is a mismatch, not an error."""
     if not presented:
         return False
-    return hmac.compare_digest(presented, expected)
+    return hmac.compare_digest(presented.encode("utf-8"), expected.encode("utf-8"))

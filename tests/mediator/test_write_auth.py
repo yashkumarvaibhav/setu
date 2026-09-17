@@ -71,14 +71,14 @@ def test_the_purpose_label_domain_separates(tmp_path: Path) -> None:
     assert derive_token(SECRET) == expected
 
 
-def test_an_unconfigured_install_has_nothing_to_guard(tmp_path: Path) -> None:
-    """No `.env` means no `provision`, `seed` or `up` either — and no data to protect."""
+def test_missing_configuration_fails_closed(tmp_path: Path) -> None:
+    """Losing the credential file must never grant permission to change state."""
     client = TestClient(create_app(tmp_path, autorun=False))
     response = client.post(
         "/stp/dismiss",
         json={"vrn": "ZZ0AAA0004", "sighting_window": "2026-07-01/2026-07-01"},
     )
-    assert response.status_code != 401
+    assert response.status_code == 503
 
 
 def test_require_token_true_fails_closed_without_a_secret(tmp_path: Path) -> None:
@@ -104,3 +104,17 @@ def test_every_review_write_is_gated(tmp_path: Path, path: str) -> None:
         },
     )
     assert response.status_code == 401
+
+
+def test_configuration_loss_does_not_disable_authorization(tmp_path: Path) -> None:
+    root = _configured(tmp_path)
+    client = TestClient(create_app(root, autorun=False))
+    (root / ".env").unlink()
+    response = client.post("/match/run")
+    assert response.status_code == 503
+
+
+def test_non_ascii_token_is_refused_without_server_error() -> None:
+    from common.apitoken import matches
+
+    assert not matches("\u2603", derive_token(SECRET))

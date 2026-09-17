@@ -94,7 +94,7 @@ holding a live policy. That is exactly what innovation claim 1 says cannot happe
 bin/setu stop insurance
 curl -s 'http://127.0.0.1:7100/lookup?vrn=ZZ0AAA0001' | grep verdict   # INSUFFICIENT_EVIDENCE
 bin/setu start insurance
-TOKEN=$(uv run python -c "from pathlib import Path;from common.apitoken import api_token;print(api_token(Path('.')))")
+TOKEN=$(PYTHONPATH=src uv run python -c "from pathlib import Path;from common.apitoken import api_token;print(api_token(Path('.')))")
 curl -s -X POST http://127.0.0.1:7100/stp/file -H "Content-Type: application/json" \
   -H "X-Setu-Token: $TOKEN" \
   -d '{"vrn":"ZZ0AAA0001","sighting_window":"<the queued window>","verdict":"INSUFFICIENT_EVIDENCE","actor":"operator"}'
@@ -221,14 +221,6 @@ keep the hybrid?* — in the course's own terms: the four pairs it gives up land
 uniquely proposes would otherwise never be surfaced at all. **Trust over
 completeness** (`§1.3`): a reviewer can correct an under-proposal and cannot correct a
 correspondence nobody showed them.
-
-## 9 · `PROJECT_CONTEXT.md` §9 is filled in
-
-The brief asks for it and it was still the empty template. It now records the stack,
-where each of the five stores lives, the target schema, the shared key, cold-start
-commands, and what Part B inherits.
-
----
 
 ## Five minutes before a demo
 

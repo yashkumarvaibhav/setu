@@ -475,7 +475,7 @@ def test_review_queue_refresh_does_not_duplicate(tmp_path: Path) -> None:
 
 
 def test_stp_queue_route_is_empty_when_nothing_is_waiting(tmp_path: Path) -> None:
-    client = TestClient(create_app(tmp_path, autorun=False))
+    client = TestClient(create_app(tmp_path, autorun=False, require_token=False))
     response = client.get("/stp/queue")
     assert response.status_code == 200
     body = json.loads(response.text)
@@ -588,7 +588,7 @@ def test_stp_dismiss_route_persists(tmp_path: Path) -> None:
     queue = ReviewQueue(tmp_path)
     item = _queued_item(FIXTURE_NEVER_INSURED)
     queue.enqueue(item)
-    client = TestClient(create_app(tmp_path, autorun=False))
+    client = TestClient(create_app(tmp_path, autorun=False, require_token=False))
     response = client.post(
         "/stp/dismiss",
         json={

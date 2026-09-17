@@ -183,7 +183,7 @@ def _write_headers() -> dict[str, str]:
     Derived, not stored: the GUI already reads the operator secret to sign its own
     cookies, so there is no second secret to distribute or keep in step. An install
     without one gets an empty mapping and the mediator's own gate decides — which,
-    on an unconfigured install, is to allow (nothing is configured to protect).
+    on an unconfigured install, is to refuse writes until credentials are restored.
     """
     try:
         return {HEADER: api_token(APP_ROOT)}
@@ -237,7 +237,9 @@ def http_matview(*, base_url: str) -> dict[str, Any]:
 def http_matview_refresh(mode: str, *, base_url: str) -> dict[str, Any]:
     try:
         with httpx.Client(timeout=120.0) as client:
-            response = client.post(f"{base_url}/matview/refresh", json={"mode": mode})
+            response = client.post(
+                f"{base_url}/matview/refresh", json={"mode": mode}, headers=_write_headers()
+            )
             if response.status_code == 409:
                 raise ValueError(_http_detail(response))
             if response.status_code == 503:

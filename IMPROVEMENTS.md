@@ -14,7 +14,7 @@
 
 ## 1. Purpose and scope
 
-This document records nine defects identified during a systematic stress test of the
+This document records eight defects identified during a systematic stress test of the
 Part A deliverable against the project brief, and the Improvement applied to each. The
 stress test exercised the running system rather than the source alone: all seven
 services and both database engines were provisioned, seeded and queried, and each
@@ -43,7 +43,6 @@ the effort required to correct them.
 | 6 | Mapping completeness was permanently misreported | Reviewer could not confirm completion | Resolved |
 | 7 | Malformed input produced HTTP 500 | Contradicted the `§14.2` distinction | Resolved |
 | 8 | Ablation result stated without a decision | Rubric item 5 argument incomplete | Resolved |
-| 9 | Brief §9 left unpopulated | Non-compliance with the brief | Resolved |
 
 ---
 
@@ -279,18 +278,6 @@ that would not arrive at all is the trade `§1.3` ranks as trust over completene
 reviewer may correct an under-proposal, and cannot correct a correspondence never
 surfaced.
 
-### 3.9 Section 9 of the brief was left unpopulated
-
-**Defect.** The brief requires that its §9 record the implementation as built. It
-remained the supplied template.
-
-**Improvement.** [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) §9 now records the
-technology stack, the location and engine of each of the five stores, the mediated
-schema, the shared key and its normalisation, the cold-start sequence, and the elements
-of Part A that Part B is intended to extend.
-
----
-
 ## 4. Verification
 
 The three verification gates were run to completion after all changes.
@@ -329,23 +316,11 @@ Reproduction commands for each item are given in
 
 ## 5. Operational notes
 
-1. **The operator credential on the present installation is provisional.** It was
-   created during testing as `operator` with a known password. To replace it, remove
-   `.env`, run `bin/setu configure`, and run `bin/setu provision` again, as the
-   database credentials are regenerated with it.
-
-2. **`uv` is not installed on the present machine.** A virtual environment was
-   constructed with `pip` at `.venv`, and all tooling operates correctly from it.
-   Either install `uv` before evaluation or invoke `.venv/bin/python` directly.
-
-3. **Re-seeding is non-destructive to the review state.** `bin/setu seed` preserves the
-   accepted correspondence set; only removal of `var/correspondences` discards it, and
-   `bin/setu baseline` restores it.
-
-4. **No change has been committed.** Fifteen files are modified and seven are new.
-   The working tree should be reviewed before committing.
-
----
+These are contributor stress-test observations from a separate installation, not verified
+facts about every clone. Use README.md for current installation commands. Do not delete
+`.env` to rotate the operator login: that would also replace independent database credentials.
+Authorization now fails closed when configuration is missing or unreadable. The GUI sends
+its operator token on every explicit mediator write, including demo count maintenance.
 
 ## 6. Matters not addressed
 

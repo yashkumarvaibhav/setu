@@ -106,19 +106,14 @@ def create_app(
         queue and match screens *are* the demonstration. Writes are not: filing a
         case changes what the Ministry holds.
 
-        With `require_token=None` the gate switches itself on exactly when the
-        install has an operator secret to derive from. That is not a fail-open
-        default: an install with no `.env` cannot `provision`, `seed` or `up`
-        either (`D-041`), so there is no configured system in which writes are
-        unguarded — only unconfigured ones, and those hold no data to protect.
+        Authorization fails closed if private configuration disappears. Only tests
+        may opt out explicitly with `require_token=False`.
         """
         if require_token is False:
             return
         try:
             expected = api_token(app.state.app_root)
         except TokenUnavailable as exc:
-            if require_token is None:
-                return
             raise HTTPException(
                 status_code=503,
                 detail=(

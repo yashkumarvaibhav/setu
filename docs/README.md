@@ -23,7 +23,7 @@ and stop.
 | 8 | Query-result integration + GUI | 3 | [`08-gui-demo.md`](08-gui-demo.md) |
 
 Not a rubric item, but written for us rather than the TA:
-[`09-verification.md`](09-verification.md) is how to check the nine changes made on
+[`09-verification.md`](09-verification.md) is how to check the contributor changes made on
 2026-09-16 after a stress test of Part A, and what to say about each one. It also
 carries the five-minute pre-demo checklist.
 
