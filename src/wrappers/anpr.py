@@ -197,6 +197,9 @@ class AnprSource:
             with closing(connect(self.database)) as conn, conn:
                 apply_schema(conn)
             migrate(self.database)
+            from sources.anpr.images import initialize_images
+
+            initialize_images(self.database)
 
     @property
     def source_id(self) -> str:

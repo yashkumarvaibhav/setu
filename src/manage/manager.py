@@ -137,7 +137,8 @@ class Manager:
             environment=environment,
             scrub_keys=SENSITIVE_ENV_KEYS,
         )
-        self._wait_ready(spec, pid)
+        # ANPR may build its source-owned synthetic images before opening its port.
+        self._wait_ready(spec, pid, timeout_s=180.0 if name == "anpr" else 8.0)
         return pid
 
     def stop(self, name: str) -> None:

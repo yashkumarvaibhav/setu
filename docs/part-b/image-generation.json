@@ -1,0 +1,19 @@
+{
+  "generator_version": "plate-image-v1",
+  "environment": "this laptop, Linux x86_64, uv Python 3.12, concurrent calibration/tests",
+  "first_fresh_anpr_initialization_seconds": 75.85487599799671,
+  "repeated_initialization_seconds": 0.0017605820030439645,
+  "images": 4204,
+  "bytes": 62803297,
+  "minimum_image_bytes": 6564,
+  "maximum_image_bytes": 22499,
+  "missing_images": 0,
+  "levels": {
+    "clean": 1860,
+    "mild": 1271,
+    "moderate": 642,
+    "hard": 346,
+    "severe": 85
+  },
+  "notes": "Includes source schema/load, Part B install, asset creation and persisted marker. Image build time excluded. Filesystem allocation overhead excluded."
+}

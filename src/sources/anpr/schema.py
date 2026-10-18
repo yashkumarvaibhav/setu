@@ -72,6 +72,10 @@ def apply_schema(conn: sqlite3.Connection) -> None:
     for statement in DDL:
         conn.execute(statement)
 
+    from .images import migrate
+
+    migrate(conn)
+
     # SQLite has no ADD COLUMN IF NOT EXISTS. Never rebuild populated tables.
     columns = {row[1] for row in conn.execute("PRAGMA table_info(observed_vehicle)")}
     for name in ("make_seen", "model_seen"):

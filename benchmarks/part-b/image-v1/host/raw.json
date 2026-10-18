@@ -1,0 +1,4352 @@
+[
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION",
+    "entity": "vehicle-009",
+    "read_id": 900060,
+    "truth": "ZZ0ABA0060",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "5d39c054a301e7e8778ccf7dd0f82bf9df076276e2ccf4ce04e10028d5e1dc9a",
+    "bytes": 11364,
+    "full_raw": {
+      "6": "ZZ0ABA0060",
+      "7": "ZZ0ABA0060",
+      "11": ""
+    },
+    "oracle_crop_raw": "Z7Z0ABA0060",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_01",
+    "entity": "vehicle-049",
+    "read_id": 89302166,
+    "truth": "ZZ0BPT2256",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "dc3733eb2b209583873220bb6cc8262fe75ca40117ffeb2fa43e1e20b2a68ffe",
+    "bytes": 9209,
+    "full_raw": {
+      "6": "ZZ0BPT2256",
+      "7": "ZZ0BPT2256",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZOBPT2256",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_03",
+    "entity": "vehicle-011",
+    "read_id": 43220259,
+    "truth": "ZZ2GHC7418",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "5f2cc4d64cbe825aadc6812b30e874276bb7371b2b7044fab1fd1b47f1eec4fc",
+    "bytes": 8729,
+    "full_raw": {
+      "6": "ZZ2GHC7418",
+      "7": "ZZ2GHC7418",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ2GHC7418",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_01",
+    "entity": "vehicle-081",
+    "read_id": 7235832,
+    "truth": "ZZ3SJI4546",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "474596fe496c3186f8dff64fca0aadef7b1270d081178d910b131121b1764b10",
+    "bytes": 8797,
+    "full_raw": {
+      "6": "ZZ3SJI4546",
+      "7": "ZZ3SJI4546",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3SJI4546",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_ORPHAN_02",
+    "entity": "vehicle-090",
+    "read_id": 42430380,
+    "truth": "ZZ4CGM0852",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "7099b28ab01fc749fbe8b9c47c2b712f5f91a7381f48fbfa350f39f55476d038",
+    "bytes": 10644,
+    "full_raw": {
+      "6": "ZZ4CGM0852",
+      "7": "ZZ4CGM0852",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ4CGM0852",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_03",
+    "entity": "vehicle-067",
+    "read_id": 36093577,
+    "truth": "ZZ3ROK1305",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "2b19b7994db4f32e5fea96136757e6215cc5c2b1f298fd55c0be0cd095bd8b3c",
+    "bytes": 10038,
+    "full_raw": {
+      "6": "ZZ3ROK1305",
+      "7": "ZZ3ROK1305",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3ROK1305",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_02",
+    "entity": "vehicle-026",
+    "read_id": 5096242,
+    "truth": "ZZ6CDZ7800",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "52233eba57bc8f98871a08ebb5daaeb04a9a0902a63af05b58238caef5905222",
+    "bytes": 10547,
+    "full_raw": {
+      "6": "ZZ6CDZ7800",
+      "7": "ZZ6CDZ7800",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ6CDZ7800",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_03",
+    "entity": "vehicle-027",
+    "read_id": 46515915,
+    "truth": "ZZ9XHT8482",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "b48005509f1deb97751c7ab7e0f56192d75bfc8cf4732000a7c0806f3db8272e",
+    "bytes": 9579,
+    "full_raw": {
+      "6": "ZZ9XHT8482",
+      "7": "ZZ9XHT8482",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ9XHT8482",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_02",
+    "entity": "vehicle-002",
+    "read_id": 95046083,
+    "truth": "ZZ5RJC4584",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "95978ae91ff5aa772c43a310e23d570effe0890af894c74d539b15f4bf8dd1ac",
+    "bytes": 9407,
+    "full_raw": {
+      "6": "ZZ5RJC4584",
+      "7": "ZZ5RJC4584",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ5RJC4584",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_01",
+    "entity": "vehicle-065",
+    "read_id": 83076252,
+    "truth": "ZZ3HWS0622",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "970ec98934a7c4cafbff8ab5e5c3ec0c6365149b7b03c8af19af0742b88eb570",
+    "bytes": 10887,
+    "full_raw": {
+      "6": "ZZ3HWS0622",
+      "7": "ZZ3HWS0622",
+      "11": ""
+    },
+    "oracle_crop_raw": "Z7Z3HWS0622",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_01",
+    "entity": "vehicle-073",
+    "read_id": 82251135,
+    "truth": "ZZ0RKS2330",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "0c7bd82b6619ef5947b47f7e9944dc43f24248a7f36971ccb29d94ed5bb20fa8",
+    "bytes": 10666,
+    "full_raw": {
+      "6": "ZZ0RKS2330",
+      "7": "ZZ0RKS2330",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZORKS2330",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_04",
+    "entity": "vehicle-076",
+    "read_id": 95152220,
+    "truth": "ZZ6WNI5545",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "cfab187250602fc19e2800982d67ab32db073784a79a36e7af29b76503cb3bb3",
+    "bytes": 10075,
+    "full_raw": {
+      "6": "ZZ6WNI5545",
+      "7": "ZZ6WNI5545",
+      "11": ""
+    },
+    "oracle_crop_raw": "Z7Z6WNI5545",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_02",
+    "entity": "vehicle-034",
+    "read_id": 84712517,
+    "truth": "ZZ7IXD3771",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "9377b251c6243475d339b38cad3fd55851a59e530d900887bd4305b285f51472",
+    "bytes": 8277,
+    "full_raw": {
+      "6": "ZZ71XD3771",
+      "7": "ZZ71XD3771",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ71XD3771",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_GT_A",
+    "entity": "vehicle-097",
+    "read_id": 29547844,
+    "truth": "ZZ7CIQ3462",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "9c9c2be8694ff97f8fef0e6270db0d145b16f2f1bf0e2e98248083e15cade75b",
+    "bytes": 9752,
+    "full_raw": {
+      "6": "ZZ7C103462",
+      "7": "ZZ7C103462",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ7CIO3462",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.8,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_04",
+    "entity": "vehicle-084",
+    "read_id": 23498965,
+    "truth": "ZZ5KLX7229",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "11351753161f0708ff2b79d8d4734d1702db6fe665bb71d389c361a03966bf5c",
+    "bytes": 9564,
+    "full_raw": {
+      "6": "ZZ5KLX7229",
+      "7": "ZZ5KLX7229",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ5KLX7229",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_02",
+    "entity": "vehicle-050",
+    "read_id": 54766932,
+    "truth": "ZZ3TLA2448",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "26216383de3d8b6e752139f11c3b1b7b58dc1aa2a05ac40ca40674ef5c353b98",
+    "bytes": 8477,
+    "full_raw": {
+      "6": "ZZ3TLA2448",
+      "7": "ZZ3TLA2448",
+      "11": ""
+    },
+    "oracle_crop_raw": "Z7Z3TLA2448",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_03",
+    "entity": "vehicle-059",
+    "read_id": 26351186,
+    "truth": "ZZ8LUT7614",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "2fe395530f0941ec6984782c506451a28062088546f6eedd08f4b19db8cad1bf",
+    "bytes": 7559,
+    "full_raw": {
+      "6": "ZZ8LUT7614",
+      "7": "ZZ8LUT7614",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ8LUT7614",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_03",
+    "entity": "vehicle-075",
+    "read_id": 13709910,
+    "truth": "ZZ9MHT0623",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "c2a80cd39b8b2ecd967e10a1f350e142f3baae5d2f565eab9c1a86f05ba70714",
+    "bytes": 9413,
+    "full_raw": {
+      "6": "ZZ9MHT0623",
+      "7": "ZZ9MHT0623",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ9MHT0623",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_04",
+    "entity": "vehicle-028",
+    "read_id": 65392490,
+    "truth": "ZZ8ESA3032",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "17910c037c9a7234426e0dce2617731ea78921b1c473d6fbaccb222a42f3c87d",
+    "bytes": 10639,
+    "full_raw": {
+      "6": "ZZ8ESA3032",
+      "7": "ZZ8ESA3032",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ8ESA3032",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_01",
+    "entity": "vehicle-033",
+    "read_id": 64809999,
+    "truth": "ZZ0PRZ9177",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "71f57f603edf6cfbba27a9e78dea9fad9cb79ddfaab9e054c8dd455ef98fe97b",
+    "bytes": 8632,
+    "full_raw": {
+      "6": "ZZOPRZ9177",
+      "7": "ZZOPRZ9177",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZOPRZ9177",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_02",
+    "entity": "vehicle-010",
+    "read_id": 40357817,
+    "truth": "ZZ1ORX4247",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "09d10518e19dae82b636c0c09fa14675a6af88778f37d6ad13f5a2673ed05098",
+    "bytes": 8944,
+    "full_raw": {
+      "6": "ZZ10RX4247",
+      "7": "ZZ10RX4247",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ10RX4247",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_02",
+    "entity": "vehicle-074",
+    "read_id": 39940879,
+    "truth": "ZZ5FKV5449",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "c702331d4ebcf12c388014daed2b45c4e15d891612823d63bafae77b1f07d2c2",
+    "bytes": 9218,
+    "full_raw": {
+      "6": "ZZ5FKV5449",
+      "7": "ZZ5FKV5449",
+      "11": ""
+    },
+    "oracle_crop_raw": "Z7Z5FKV5449",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_04",
+    "entity": "vehicle-004",
+    "read_id": 50032025,
+    "truth": "ZZ9CLV8919",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "0e92ea290466c0646812a3fede09ae43eaf6e90779b2e241e3e4082bc0f24805",
+    "bytes": 10315,
+    "full_raw": {
+      "6": "ZZ9CLV8919",
+      "7": "ZZ9CLV8919",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ9CLV8919",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_02",
+    "entity": "vehicle-066",
+    "read_id": 34987585,
+    "truth": "ZZ3YWY1378",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "ac771a5ce69d11ab726f6f990ae3ed819540a79cac3ee19d3b49b36f8dd3719f",
+    "bytes": 10598,
+    "full_raw": {
+      "6": "ZZ3YWY1378",
+      "7": "ZZ3YWY1378",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3YWY1378",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_TRANSPOSITION_03",
+    "entity": "vehicle-043",
+    "read_id": 50292548,
+    "truth": "ZZ3UMW7995",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "14dda547c27784838d5a937c18747240fe2747484c879c35892162c79459801c",
+    "bytes": 11260,
+    "full_raw": {
+      "6": "ZZ3UMW7995",
+      "7": "ZZ3UMW7995",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3UMW7995",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_03",
+    "entity": "vehicle-051",
+    "read_id": 44090797,
+    "truth": "ZZ0XVE9203",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "596499781b15b6d9012106233e4fefe11c97c76cb2ccb7dc149140067e4aaec0",
+    "bytes": 10903,
+    "full_raw": {
+      "6": "ZZ0XVE9203",
+      "7": "ZZ0XVE9203",
+      "11": ""
+    },
+    "oracle_crop_raw": "Z7Z0XVE9203",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_02",
+    "entity": "vehicle-082",
+    "read_id": 27808956,
+    "truth": "ZZ3SJI4547",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "486038a11443244df79a4d8cab0e4ee497817297b2583577710be968a3242644",
+    "bytes": 8260,
+    "full_raw": {
+      "6": "ZZ3SJI4547",
+      "7": "ZZ3SJI4547",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3SJI4547",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_04",
+    "entity": "vehicle-060",
+    "read_id": 96967333,
+    "truth": "ZZ2LVB4507",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "b43ece4e74b3f8a94c2665e4651d03c91f2fc17f487748c0226060b736741cd8",
+    "bytes": 9008,
+    "full_raw": {
+      "6": "ZZ2LVB4507",
+      "7": "ZZ2LVB4507",
+      "11": ""
+    },
+    "oracle_crop_raw": "Z7Z2LVB4507",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_01",
+    "entity": "vehicle-017",
+    "read_id": 54201232,
+    "truth": "ZZ7TGA9172",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "9fb5690330d4e3887311da69852e89f7776b0725dcaae93341053652c503d2f0",
+    "bytes": 8739,
+    "full_raw": {
+      "6": "ZZ7TGA9172",
+      "7": "ZZ7TGA9172",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ7TGA9172",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_04",
+    "entity": "vehicle-020",
+    "read_id": 18123591,
+    "truth": "ZZ1FUN8866",
+    "level": "clean",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "clean",
+      "scene": false,
+      "blur_radius": 0,
+      "skew_pixels": 0,
+      "perspective_inset": 0,
+      "light_falloff": 0,
+      "sample_width": 640
+    },
+    "sha256": "4e39af97a7297b3ceb428b9fcd05a58471b142aabf74091005c1cd9cb9fa0600",
+    "bytes": 9265,
+    "full_raw": {
+      "6": "ZZ1FUN8866",
+      "7": "ZZ1FUN8866",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ1FUN8866",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION",
+    "entity": "vehicle-009",
+    "read_id": 900060,
+    "truth": "ZZ0ABA0060",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "c501cb3f78df8b3def240ad4aaee0a9ba90aa3d74ccda6676efda655327f8b0d",
+    "bytes": 15892,
+    "full_raw": {
+      "6": "F220ABA0060",
+      "7": "",
+      "11": "ZZ0ABA0060"
+    },
+    "oracle_crop_raw": "ZZ0ABA0060",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_01",
+    "entity": "vehicle-049",
+    "read_id": 89302166,
+    "truth": "ZZ0BPT2256",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "696c6e6245a05651c412f89283216bff40ec84dea22a34e397b59d57827d3ff9",
+    "bytes": 18580,
+    "full_raw": {
+      "6": "ZZOBPT2256",
+      "7": "ZZOBPT2256",
+      "11": "ZZ0BPT2256"
+    },
+    "oracle_crop_raw": "ZZOBPT2256",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_03",
+    "entity": "vehicle-011",
+    "read_id": 43220259,
+    "truth": "ZZ2GHC7418",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "e53c6e6a9db5c8e85f416d7679948afb7f1357dd6f0b922f1aa21646deab1fc2",
+    "bytes": 18524,
+    "full_raw": {
+      "6": "ZZ2GHC7418",
+      "7": "ZZ2GHC7418",
+      "11": "2ZZ2GHC7418"
+    },
+    "oracle_crop_raw": "ZZ2GHC7418",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_01",
+    "entity": "vehicle-081",
+    "read_id": 7235832,
+    "truth": "ZZ3SJI4546",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "0ee57b1671156561f8eb4cf73030aa835a160f799e80a92d5d6c649a206b9a4c",
+    "bytes": 18763,
+    "full_raw": {
+      "6": "2Z3SJI4546",
+      "7": "2Z3SJI4546",
+      "11": "2ZZ3SJI4546"
+    },
+    "oracle_crop_raw": "ZZ3SJI4546",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_ORPHAN_02",
+    "entity": "vehicle-090",
+    "read_id": 42430380,
+    "truth": "ZZ4CGM0852",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "68cef9132a36b16c79263f1d8b883835b6b72d9ef0de684395af5b71a7fca78d",
+    "bytes": 15969,
+    "full_raw": {
+      "6": "F2Z4CGM0852",
+      "7": "",
+      "11": "LY\n\nLY"
+    },
+    "oracle_crop_raw": "ZZ4CGM0852",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_03",
+    "entity": "vehicle-067",
+    "read_id": 36093577,
+    "truth": "ZZ3ROK1305",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "638b8c2aeb14c22b3367d851a225921d9bbfc0702914151734453df71f5c0640",
+    "bytes": 19843,
+    "full_raw": {
+      "6": "ZZ3ROK1305",
+      "7": "ZZ3ROK1305",
+      "11": "ZZ3ROK1305"
+    },
+    "oracle_crop_raw": "ZZ3ROK1305",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_02",
+    "entity": "vehicle-026",
+    "read_id": 5096242,
+    "truth": "ZZ6CDZ7800",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "290b6135a05fed4e5cfba0294963ffb7f980da203a31ec35494136bca97b4c07",
+    "bytes": 19828,
+    "full_raw": {
+      "6": "2Z6CDZ7800",
+      "7": "2Z6CDZ7800",
+      "11": "ZZ6CDZ7800"
+    },
+    "oracle_crop_raw": "ZZ6CDZ7800",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_03",
+    "entity": "vehicle-027",
+    "read_id": 46515915,
+    "truth": "ZZ9XHT8482",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "8f305cddf65eb5dfae1e9772c315e42c44c712260309c222e12a27723af72dda",
+    "bytes": 15528,
+    "full_raw": {
+      "6": "F22OXHT8482",
+      "7": "",
+      "11": "ZZ9XHT\n\n482"
+    },
+    "oracle_crop_raw": "ZZ9XHT8482",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.7,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_02",
+    "entity": "vehicle-002",
+    "read_id": 95046083,
+    "truth": "ZZ5RJC4584",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "3244fefb3c6d425bf31a80903c0fd1259d4ec41eed25e49405bbc37dd8096b97",
+    "bytes": 19139,
+    "full_raw": {
+      "6": "ZZ5RJC4584",
+      "7": "ZZ5RJC4584",
+      "11": "2ZZ5RJC4584"
+    },
+    "oracle_crop_raw": "ZZ5RJC4584",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_01",
+    "entity": "vehicle-065",
+    "read_id": 83076252,
+    "truth": "ZZ3HWS0622",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "c4322002dadb9e844f6f5387038a3819855af9b9df42e7b35814aba69c0fdc91",
+    "bytes": 20900,
+    "full_raw": {
+      "6": "ZZ3HWS0622",
+      "7": "ZZ3HWS0622",
+      "11": "ZZ3HWS0622"
+    },
+    "oracle_crop_raw": "ZZ3HWS0622",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_01",
+    "entity": "vehicle-073",
+    "read_id": 82251135,
+    "truth": "ZZ0RKS2330",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "a2b7f5b3f1c159c79b0b414a8c8ca6e194ce65e4378a52c9147c3f69a64d4764",
+    "bytes": 16058,
+    "full_raw": {
+      "6": "FZZORKS2330",
+      "7": "",
+      "11": "LY\n\nLY"
+    },
+    "oracle_crop_raw": "ZZORKS2330",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_04",
+    "entity": "vehicle-076",
+    "read_id": 95152220,
+    "truth": "ZZ6WNI5545",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "93baa18341785498f92355184fad64a23061af440138d28ad599645ab9d4ecb8",
+    "bytes": 15666,
+    "full_raw": {
+      "6": "FZZ6WNIS545",
+      "7": "",
+      "11": "ZZ6WNI\n\n545"
+    },
+    "oracle_crop_raw": "ZZ6WNI5545",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_02",
+    "entity": "vehicle-034",
+    "read_id": 84712517,
+    "truth": "ZZ7IXD3771",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "ef3644857b0fd31c110df233e6b9290ec62f134cbc424a066d9a30ea16780497",
+    "bytes": 17560,
+    "full_raw": {
+      "6": "2Z71XD3771",
+      "7": "2Z71XD3771",
+      "11": "ZZ71XD3771"
+    },
+    "oracle_crop_raw": "ZZWXD3771",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.0
+  },
+  {
+    "fixture": "FIXTURE_B_GT_A",
+    "entity": "vehicle-097",
+    "read_id": 29547844,
+    "truth": "ZZ7CIQ3462",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "79e8857e707cf8ad7c17fe22d2776712651abb62eaa0bf1dc5d9fb7876d41a36",
+    "bytes": 19151,
+    "full_raw": {
+      "6": "ZZ7CIO3462",
+      "7": "ZZ7CIO3462",
+      "11": "2ZZ7C1O3462"
+    },
+    "oracle_crop_raw": "ZZ7CIQO3462",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_04",
+    "entity": "vehicle-084",
+    "read_id": 23498965,
+    "truth": "ZZ5KLX7229",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "35c7ff67e3a8155443d3379d87c068ec2c1ba46908081ccca7c132fb0c138a4d",
+    "bytes": 15358,
+    "full_raw": {
+      "6": "F225KLX7229",
+      "7": "",
+      "11": "LY\n\nLY"
+    },
+    "oracle_crop_raw": "ZZ5KLX7229",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.8,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_02",
+    "entity": "vehicle-050",
+    "read_id": 54766932,
+    "truth": "ZZ3TLA2448",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "92f52c3606ec4585deae23ae4518d606813073594a77b204b026b131cf452b28",
+    "bytes": 18251,
+    "full_raw": {
+      "6": "2Z3TLA2448",
+      "7": "2Z3TLA2448",
+      "11": "ZZ3TLA2448"
+    },
+    "oracle_crop_raw": "ZZ3TLA2448",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_03",
+    "entity": "vehicle-059",
+    "read_id": 26351186,
+    "truth": "ZZ8LUT7614",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "66b82cb66632e366849bf2e180168313ce9e6e5e48abecbaa0274c2047ca5b8f",
+    "bytes": 17052,
+    "full_raw": {
+      "6": "2Z8LUT7614",
+      "7": "2Z8LUT7614",
+      "11": "ZZ8LUT7614"
+    },
+    "oracle_crop_raw": "ZZ8LUT7614",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_03",
+    "entity": "vehicle-075",
+    "read_id": 13709910,
+    "truth": "ZZ9MHT0623",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "3f44734de2f80fdc9a0ff2308a337967ba0f81d6b6a13aaf1740801b73eb2769",
+    "bytes": 15458,
+    "full_raw": {
+      "6": "F229MHT0623",
+      "7": "",
+      "11": "LY\n\nLY"
+    },
+    "oracle_crop_raw": "ZZ9MHT0623",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.8,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_04",
+    "entity": "vehicle-028",
+    "read_id": 65392490,
+    "truth": "ZZ8ESA3032",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "983de96ebb050ff1eff28e0ad13d91b34d48edf3e49946ad005c18ea7758b14a",
+    "bytes": 15850,
+    "full_raw": {
+      "6": "F228ESA3032",
+      "7": "",
+      "11": "ZZ8ESA\n\n032"
+    },
+    "oracle_crop_raw": "ZZ8ESA3032",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.8,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_01",
+    "entity": "vehicle-033",
+    "read_id": 64809999,
+    "truth": "ZZ0PRZ9177",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "689d8bb62871a3811c7f4f121c0dc6c5b762e86b156ba5220efe1f14faa211bc",
+    "bytes": 17802,
+    "full_raw": {
+      "6": "2ZOPRZ9177",
+      "7": "2ZOPRZ9177",
+      "11": "ZZOPRZ9177"
+    },
+    "oracle_crop_raw": "ZZOPRZ9177",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_02",
+    "entity": "vehicle-010",
+    "read_id": 40357817,
+    "truth": "ZZ1ORX4247",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "6db02a9db7b85023171440e33c02f32ca2686b8bb0e909038f732df6df5ebadb",
+    "bytes": 18624,
+    "full_raw": {
+      "6": "ZZ10RX4247",
+      "7": "ZZ10RX4247",
+      "11": "ZZ10RX4247"
+    },
+    "oracle_crop_raw": "ZZ10RX4247",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_02",
+    "entity": "vehicle-074",
+    "read_id": 39940879,
+    "truth": "ZZ5FKV5449",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "21c18de263b3de5dcebfc861a639245d7411cfd09755e20668a3e1d5c6f8fc19",
+    "bytes": 18945,
+    "full_raw": {
+      "6": "2Z5FKV5449",
+      "7": "2Z5FKV5449",
+      "11": "2ZZ5FKV5449"
+    },
+    "oracle_crop_raw": "ZZ5FKV5449",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_04",
+    "entity": "vehicle-004",
+    "read_id": 50032025,
+    "truth": "ZZ9CLV8919",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "92a14e21c2f2e41281edc392026be713a02c8c939a7c44d7f49693de97a6a903",
+    "bytes": 15624,
+    "full_raw": {
+      "6": "F229CLV8919",
+      "7": "",
+      "11": "LY\n\nLY"
+    },
+    "oracle_crop_raw": "ZZ9CLV8919",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.8,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_02",
+    "entity": "vehicle-066",
+    "read_id": 34987585,
+    "truth": "ZZ3YWY1378",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": true,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "dd0c950e955a8f9e01a61084d388f9e7ed452088605f7f8106f3e19a3c885d0b",
+    "bytes": 15741,
+    "full_raw": {
+      "6": "F222YWY1378",
+      "7": "",
+      "11": "ZZ3YWY\n\n378"
+    },
+    "oracle_crop_raw": "ZZ3YWY1378",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.7,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_TRANSPOSITION_03",
+    "entity": "vehicle-043",
+    "read_id": 50292548,
+    "truth": "ZZ3UMW7995",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "a5d2ba2cea4955329911a39e6ac51d8328d97359a9e4b98298aa4f1cb881d7dc",
+    "bytes": 20894,
+    "full_raw": {
+      "6": "ZZ3UMW7995",
+      "7": "ZZ3UMW7995",
+      "11": "ZZ3UMW7995"
+    },
+    "oracle_crop_raw": "ZZ3UMW7995",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_03",
+    "entity": "vehicle-051",
+    "read_id": 44090797,
+    "truth": "ZZ0XVE9203",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "2e9f6dfa7b1c6d0d859298225dbc746a1801efd4c5032c1dbf5098d0c523ad68",
+    "bytes": 20423,
+    "full_raw": {
+      "6": "2ZOXVE9203",
+      "7": "2ZOXVE9203",
+      "11": "ZZ0XVE9203"
+    },
+    "oracle_crop_raw": "ZZOXVE9203",
+    "full_exact": true,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_02",
+    "entity": "vehicle-082",
+    "read_id": 27808956,
+    "truth": "ZZ3SJI4547",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "bc87b44864d2c9013ca7f6b45d8255c54272c318908b27bbee7ece2a364b59b4",
+    "bytes": 18050,
+    "full_raw": {
+      "6": "2Z3SJI4547",
+      "7": "2Z3SJI4547",
+      "11": "2ZZ3SJI4547"
+    },
+    "oracle_crop_raw": "ZZ3SJI4547",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_04",
+    "entity": "vehicle-060",
+    "read_id": 96967333,
+    "truth": "ZZ2LVB4507",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "6b8273f0ec4bac00b1c778d71ff09d05d88a7ba4cef26b5a21a0b3b26c9b2fa8",
+    "bytes": 18373,
+    "full_raw": {
+      "6": "2Z2LVB4507",
+      "7": "2Z2LVB4507",
+      "11": "ZZ2LVB4507"
+    },
+    "oracle_crop_raw": "ZZ2LVB4507",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_01",
+    "entity": "vehicle-017",
+    "read_id": 54201232,
+    "truth": "ZZ7TGA9172",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "02c6527608f6ebaf38e2e2e23d9a047d6a5d3865f039f484f111b48e42aa3340",
+    "bytes": 18046,
+    "full_raw": {
+      "6": "227TGA9172",
+      "7": "227TGA9172",
+      "11": "2Z2Z7TGA9172"
+    },
+    "oracle_crop_raw": "ZZ7TGA9172",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_04",
+    "entity": "vehicle-020",
+    "read_id": 18123591,
+    "truth": "ZZ1FUN8866",
+    "level": "mild",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "mild",
+      "scene": false,
+      "blur_radius": 0.35,
+      "skew_pixels": 4,
+      "perspective_inset": 3,
+      "light_falloff": 20,
+      "sample_width": 580
+    },
+    "sha256": "a9bdb10c5a61a3249399d99439629f3896b3b8fa49a8346c1232e11ea919b434",
+    "bytes": 19223,
+    "full_raw": {
+      "6": "ZZ1FUN8866",
+      "7": "ZZ1FUN8866",
+      "11": "ZZ1FUN8866"
+    },
+    "oracle_crop_raw": "ZZ1FUN8866",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION",
+    "entity": "vehicle-009",
+    "read_id": 900060,
+    "truth": "ZZ0ABA0060",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "d10db3c7247ff1812c51447b3dfef85832f4710b8d42f3dece45de337c642abb",
+    "bytes": 15084,
+    "full_raw": {
+      "6": "L L\nZZ0ABA0060",
+      "7": "ZZ0ABA0060",
+      "11": "LY\n\nF2204BA060"
+    },
+    "oracle_crop_raw": "ZZ0ABA0060",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_01",
+    "entity": "vehicle-049",
+    "read_id": 89302166,
+    "truth": "ZZ0BPT2256",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "4bdadf6aa62545809ecbb84ff55449a58789b0d1d60ef3b490ce29c9780fb83c",
+    "bytes": 20367,
+    "full_raw": {
+      "6": "ZZOBPT2256",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ0BPT2256",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_03",
+    "entity": "vehicle-011",
+    "read_id": 43220259,
+    "truth": "ZZ2GHC7418",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "919ece6045ca4e9d417fcf0d2d46e2148ba4c985382016c2e65d3d012fd226a8",
+    "bytes": 20342,
+    "full_raw": {
+      "6": "2Z2GHC7418",
+      "7": "ZZ2GHC7418",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ2GHC7418",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_01",
+    "entity": "vehicle-081",
+    "read_id": 7235832,
+    "truth": "ZZ3SJI4546",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "f02fce5f5b56edd3b930e9059781c2d49d9bfdfecdec12ff071c64f45fe18e01",
+    "bytes": 20524,
+    "full_raw": {
+      "6": "ZZ3SJ14546",
+      "7": "ZZ3SJI4546",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3SJI4546",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_ORPHAN_02",
+    "entity": "vehicle-090",
+    "read_id": 42430380,
+    "truth": "ZZ4CGM0852",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "a844e25eefd61b9505caab35a9f3e3870c14b36e7096ef223cf2a473f1284fcb",
+    "bytes": 15183,
+    "full_raw": {
+      "6": "I2Z4CGM0852",
+      "7": "I2Z4CGM0852",
+      "11": "LY\n\nF2Z4CGM0852"
+    },
+    "oracle_crop_raw": "ZZ4CGM0852",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_03",
+    "entity": "vehicle-067",
+    "read_id": 36093577,
+    "truth": "ZZ3ROK1305",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "5bf4299fb44ad756314655946a18f3689bb7f6ea183d717d5b8ec85f9afb26a7",
+    "bytes": 21507,
+    "full_raw": {
+      "6": "ZZ3ROK1305",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3ROK1305",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_02",
+    "entity": "vehicle-026",
+    "read_id": 5096242,
+    "truth": "ZZ6CDZ7800",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "3444f873fa4f8a69927766a104df6557bd96b656fb63f7d381b23d041354eb33",
+    "bytes": 21398,
+    "full_raw": {
+      "6": "ZZ6CDZ7800",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ6CDZ7800",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_03",
+    "entity": "vehicle-027",
+    "read_id": 46515915,
+    "truth": "ZZ9XHT8482",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "5b683243e941a07c5c172d248af2a3a9dd757f9ec8e786b423cb92dff5009b2e",
+    "bytes": 14750,
+    "full_raw": {
+      "6": "L L\nZZ9XHT8482",
+      "7": "ZZ9XHT8482",
+      "11": "LY\n\nF229XHT8482"
+    },
+    "oracle_crop_raw": "ZZ9XHT8482",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_02",
+    "entity": "vehicle-002",
+    "read_id": 95046083,
+    "truth": "ZZ5RJC4584",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "ddba7fa439fa6ee2da4fbde655c50cdc72d07b892a6acf25f3bf6e28424cff25",
+    "bytes": 20912,
+    "full_raw": {
+      "6": "ZZ5RIC4584",
+      "7": "ZZ5RJC4584",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ5RJC4584",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_01",
+    "entity": "vehicle-065",
+    "read_id": 83076252,
+    "truth": "ZZ3HWS0622",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "25442e428fa8459231841fb6ae3419e044e8926b1baa01fbb27907580cfc2c52",
+    "bytes": 22337,
+    "full_raw": {
+      "6": "ZZ3HWS0622",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3HWS0622",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_01",
+    "entity": "vehicle-073",
+    "read_id": 82251135,
+    "truth": "ZZ0RKS2330",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "112beb2eaff3d1494ce67b13b83550cfb6d393fd5b900b4ca22109def6c53ab0",
+    "bytes": 15191,
+    "full_raw": {
+      "6": "L L\nZZORKS2330",
+      "7": "ZZORKS2330",
+      "11": "LY\n\nZZORKS2330"
+    },
+    "oracle_crop_raw": "ZZORKS2330",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_04",
+    "entity": "vehicle-076",
+    "read_id": 95152220,
+    "truth": "ZZ6WNI5545",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "14d68764f8eeed2695f0ccea02e02077c4ad0c549ac9d01634dc6a324365839b",
+    "bytes": 14893,
+    "full_raw": {
+      "6": "L L\nZZ6WNI5545",
+      "7": "ZZ6WNI5545",
+      "11": "LY\n\nZZ6WNI5545"
+    },
+    "oracle_crop_raw": "ZZ6WNI5545",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_02",
+    "entity": "vehicle-034",
+    "read_id": 84712517,
+    "truth": "ZZ7IXD3771",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "d96b62927276abcb4922f6b27854ea5befbcccdf8b17f25d6d50099ed558ab73",
+    "bytes": 19400,
+    "full_raw": {
+      "6": "ZZ71XD3771",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ71XD3771",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_GT_A",
+    "entity": "vehicle-097",
+    "read_id": 29547844,
+    "truth": "ZZ7CIQ3462",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "fd245bc56e661f219c4bab3f860f98d4b43518283a42b95b81d29b3d6f093571",
+    "bytes": 20810,
+    "full_raw": {
+      "6": "ZZ7CIO3462",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ7CIQ3462",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_04",
+    "entity": "vehicle-084",
+    "read_id": 23498965,
+    "truth": "ZZ5KLX7229",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "eb347172e98bea1d3c80d9433694bbb76b4882ef7c579f9b81d08b528355c287",
+    "bytes": 14623,
+    "full_raw": {
+      "6": "2Z5KLX7229",
+      "7": "2Z5KLX7229",
+      "11": "LY\n\nF2Z5K1X7229"
+    },
+    "oracle_crop_raw": "ZZ5KLX7229",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_02",
+    "entity": "vehicle-050",
+    "read_id": 54766932,
+    "truth": "ZZ3TLA2448",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "dc79d6fc3e46d8224e5c842969a0be93c4350e12d12c3260c5653a0fbf1115da",
+    "bytes": 20014,
+    "full_raw": {
+      "6": "ZZ3TLA2448",
+      "7": "ZZ3TLA2448",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3TLA2448",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_03",
+    "entity": "vehicle-059",
+    "read_id": 26351186,
+    "truth": "ZZ8LUT7614",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "73b31af1aa9eddcef6bd35ae577ad1357994266d7c97ff3194028977579a4442",
+    "bytes": 19081,
+    "full_raw": {
+      "6": "ZZ8LUT7614",
+      "7": "ZZ8LUT7614",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ8LUT7614",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_03",
+    "entity": "vehicle-075",
+    "read_id": 13709910,
+    "truth": "ZZ9MHT0623",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "13f68ba3089f5501d594ba3c134622d2272a4b13dbb0a9894b2036da4bb3ddbc",
+    "bytes": 14738,
+    "full_raw": {
+      "6": "L L\nZZ9MHT0623",
+      "7": "ZZ9MHT0623",
+      "11": "LY\n\nF2Z9MHTO623"
+    },
+    "oracle_crop_raw": "ZZ9MHT0623",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_04",
+    "entity": "vehicle-028",
+    "read_id": 65392490,
+    "truth": "ZZ8ESA3032",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "fdc0cf35919ba87e93879510a012d794e4bf709d6388667f63f5a33221a05a68",
+    "bytes": 15167,
+    "full_raw": {
+      "6": "L L\nZZ8ESA3032",
+      "7": "ZZ8ESA3032",
+      "11": "LY\n\nFZZ0ESA3022"
+    },
+    "oracle_crop_raw": "ZZ8ESA3032",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_01",
+    "entity": "vehicle-033",
+    "read_id": 64809999,
+    "truth": "ZZ0PRZ9177",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "0f69cd0e54fd78f39136a14343234b5fc6084ffaab4933f69cda907f8a58189d",
+    "bytes": 19697,
+    "full_raw": {
+      "6": "ZZOPRZ9177",
+      "7": "ZZOPRZ9177",
+      "11": "ZZOPRZ9177"
+    },
+    "oracle_crop_raw": "ZZOPRZ9177",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_02",
+    "entity": "vehicle-010",
+    "read_id": 40357817,
+    "truth": "ZZ1ORX4247",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "214d79206eb13fd2cab2f1e92c2d05577bea22d7acc54e247bedc218bcb7cfd6",
+    "bytes": 20415,
+    "full_raw": {
+      "6": "ZZ10RX4247",
+      "7": "ZZ10RX4247",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ10RX4247",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_02",
+    "entity": "vehicle-074",
+    "read_id": 39940879,
+    "truth": "ZZ5FKV5449",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "21a023d100e96335268daca05041fedb7d85145ce7ecbca998c5a14be3363330",
+    "bytes": 20817,
+    "full_raw": {
+      "6": "ZZ5FKV5449",
+      "7": "ZZ5FKV5449",
+      "11": "ZZ5FKV5449"
+    },
+    "oracle_crop_raw": "ZZ5FKV5449",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_04",
+    "entity": "vehicle-004",
+    "read_id": 50032025,
+    "truth": "ZZ9CLV8919",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "35cf577610f41dbfd297f842e00bd0b683f99f608cc5ffd1a20c0a8ab2a30770",
+    "bytes": 14905,
+    "full_raw": {
+      "6": "L L\nZZ9CLV8919",
+      "7": "ZZ9CLV8919",
+      "11": "LY\n\nF2Z9CLV8939"
+    },
+    "oracle_crop_raw": "ZZ9CLV8919",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_02",
+    "entity": "vehicle-066",
+    "read_id": 34987585,
+    "truth": "ZZ3YWY1378",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": true,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "2dc3d9cd34f2feb0ff51a01d9fe6c891030d55406ffa855cf4272426bbfbf937",
+    "bytes": 14845,
+    "full_raw": {
+      "6": "I2Z3YWY1378",
+      "7": "I2Z3YWY1378",
+      "11": "LY\n\n2Z3YWY1378"
+    },
+    "oracle_crop_raw": "ZZ3YWY1378",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_TRANSPOSITION_03",
+    "entity": "vehicle-043",
+    "read_id": 50292548,
+    "truth": "ZZ3UMW7995",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "5f85b0c01f349e8376fd670afd9d10830e52e68b871717a88958e426f9e1da75",
+    "bytes": 22361,
+    "full_raw": {
+      "6": "ZZ3UMW7995",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3UMW7995",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_03",
+    "entity": "vehicle-051",
+    "read_id": 44090797,
+    "truth": "ZZ0XVE9203",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "533f0640d67a2cbcb66f2a756b1183d0c3c5e9c0f611e632671da43e2b29323a",
+    "bytes": 21838,
+    "full_raw": {
+      "6": "ZZOXVE9203",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ0XVE9203",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_02",
+    "entity": "vehicle-082",
+    "read_id": 27808956,
+    "truth": "ZZ3SJI4547",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "7db51955ee5bdc8b9127b27545f8d8792790f6231ce131fb2b7dceee18788dc6",
+    "bytes": 19806,
+    "full_raw": {
+      "6": "ZZ3SJI4547",
+      "7": "ZZ3SJI4547",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3SJI4547",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_04",
+    "entity": "vehicle-060",
+    "read_id": 96967333,
+    "truth": "ZZ2LVB4507",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "fb3dc30b5c037f8e4699efbdeb981809171ed11fb73b1196f63e9149da792d85",
+    "bytes": 19974,
+    "full_raw": {
+      "6": "ZZ2LVB4507",
+      "7": "ZZ2LVB4507",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ2LVB4507",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_01",
+    "entity": "vehicle-017",
+    "read_id": 54201232,
+    "truth": "ZZ7TGA9172",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "f9f600b872ee8b0060515c5d67580b2710829e7bfda227e5dd1537c2f336903c",
+    "bytes": 19898,
+    "full_raw": {
+      "6": "ZZ7TGA9172",
+      "7": "ZZ7TGA9172",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ7TGA9172",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_04",
+    "entity": "vehicle-020",
+    "read_id": 18123591,
+    "truth": "ZZ1FUN8866",
+    "level": "moderate",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "moderate",
+      "scene": false,
+      "blur_radius": 0.65,
+      "skew_pixels": 8,
+      "perspective_inset": 8,
+      "light_falloff": 45,
+      "sample_width": 420
+    },
+    "sha256": "75e9e3de98646e9e277d6042980bda7ac08e2eddb94c34d09ebbf9971bb2f404",
+    "bytes": 21080,
+    "full_raw": {
+      "6": "ZZ1FUN8866",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ1FUN8866",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION",
+    "entity": "vehicle-009",
+    "read_id": 900060,
+    "truth": "ZZ0ABA0060",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "86003915c978ec52fa921418cfefedb999f10261f2299f5f2bc4b8bf54bc50df",
+    "bytes": 13295,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ0ABA0060",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_01",
+    "entity": "vehicle-049",
+    "read_id": 89302166,
+    "truth": "ZZ0BPT2256",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "1957d2d61652804731173d63ac47b87236869a422af5755540e5601febe2c6b8",
+    "bytes": 13165,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ0BPT2256",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_03",
+    "entity": "vehicle-011",
+    "read_id": 43220259,
+    "truth": "ZZ2GHC7418",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "a7a4c55861ddd68e5903f7c30faf7fdacd7ba9cf951f79e62f1d98b6ff4b6171",
+    "bytes": 13214,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ2GHC7418",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_01",
+    "entity": "vehicle-081",
+    "read_id": 7235832,
+    "truth": "ZZ3SJI4546",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "3b9fbfd6a9a8af190a131a6dd3c36ea7ede4ee704f79a39cf859ea31ff9e2466",
+    "bytes": 13143,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3SJ4546",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.0
+  },
+  {
+    "fixture": "FIXTURE_B_ORPHAN_02",
+    "entity": "vehicle-090",
+    "read_id": 42430380,
+    "truth": "ZZ4CGM0852",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "c2d7c5931edd3459927369cd774f898eec8147a1b5272ac5b0ec1bac1f6b734f",
+    "bytes": 13522,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ4CGM0852",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_03",
+    "entity": "vehicle-067",
+    "read_id": 36093577,
+    "truth": "ZZ3ROK1305",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "075e3d0e42d8efee5ff9ac810c8046855d180362efe0aea0b5251d46108f36a2",
+    "bytes": 13453,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3ROK1305",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_02",
+    "entity": "vehicle-026",
+    "read_id": 5096242,
+    "truth": "ZZ6CDZ7800",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "cdefd6e52babfd5b51ebfee873deb5ce184b13926954e4cfd28efa52e40df79a",
+    "bytes": 13318,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ6CDZ7800",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_03",
+    "entity": "vehicle-027",
+    "read_id": 46515915,
+    "truth": "ZZ9XHT8482",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "6dbcf382b7cc077580c3b03d815ffe3c4be13d161acd3e17fb511b11808cb554",
+    "bytes": 13274,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ9XHT8482",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_02",
+    "entity": "vehicle-002",
+    "read_id": 95046083,
+    "truth": "ZZ5RJC4584",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "2e44f38f47fcd1b6ee2a7ff558709867747d170b828bf06ddbb480a041941583",
+    "bytes": 13284,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ5RJC4584",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_01",
+    "entity": "vehicle-065",
+    "read_id": 83076252,
+    "truth": "ZZ3HWS0622",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "c2c58b56073961fe7e6874797dd21bc713bb79fd93ef8d4634750395097a0836",
+    "bytes": 13461,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3HWS0622",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_01",
+    "entity": "vehicle-073",
+    "read_id": 82251135,
+    "truth": "ZZ0RKS2330",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "c5ef74aa47d92e383efd9c9143385c9ca2766db7a1c774788df638d4255fbd2a",
+    "bytes": 13447,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZORKS2330",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_04",
+    "entity": "vehicle-076",
+    "read_id": 95152220,
+    "truth": "ZZ6WNI5545",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "aa174e0b7bf8038a8e46cc0a66bc4ee4f35de315e11a62b18657b82f8df4d59d",
+    "bytes": 13332,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ6WNI5545",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_02",
+    "entity": "vehicle-034",
+    "read_id": 84712517,
+    "truth": "ZZ7IXD3771",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "25ac014a216a2de09dddef8a3f07a967b59632c5e4cc8903cc4bc43317c2fda8",
+    "bytes": 12918,
+    "full_raw": {
+      "6": "",
+      "7": "L",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ71XD3771",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_GT_A",
+    "entity": "vehicle-097",
+    "read_id": 29547844,
+    "truth": "ZZ7CIQ3462",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "06abe9d78367d6d212335679436eb7965349d6ba3e409104d10afaa1c069eb04",
+    "bytes": 13190,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ7CIO3462",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_04",
+    "entity": "vehicle-084",
+    "read_id": 23498965,
+    "truth": "ZZ5KLX7229",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "308eaca61e7d7a7e066dda7f49c079c0b6139146b0163b82192085ed8e66b3ce",
+    "bytes": 13174,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ5KLX7229",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_02",
+    "entity": "vehicle-050",
+    "read_id": 54766932,
+    "truth": "ZZ3TLA2448",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "699c99cf1a7d20b4ca55e24f773a9fc849ace29b234a1581dba7d53061c6e319",
+    "bytes": 13018,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": "ZZ3TLA2448"
+    },
+    "oracle_crop_raw": "ZZ3TLA2448",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_03",
+    "entity": "vehicle-059",
+    "read_id": 26351186,
+    "truth": "ZZ8LUT7614",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "6e8a5c3903cb8ac04a9286decf92f2b74776d7355e9431a579d1ad3d9dd76f8b",
+    "bytes": 12859,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ8LUT7614",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_03",
+    "entity": "vehicle-075",
+    "read_id": 13709910,
+    "truth": "ZZ9MHT0623",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "460a642780ee911c9df87b226a7dd71aea019f83f3e5d473ed86833f93773ad4",
+    "bytes": 13241,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ9MHT0623",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_04",
+    "entity": "vehicle-028",
+    "read_id": 65392490,
+    "truth": "ZZ8ESA3032",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "c7dfa509c35a1f614e14bec6738c052968b7b084164bdfb699f2be18b32fbf8d",
+    "bytes": 13531,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ8ESA3032",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_01",
+    "entity": "vehicle-033",
+    "read_id": 64809999,
+    "truth": "ZZ0PRZ9177",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "c83ff1bc01bd8a6e939b244b52503132d84baf8efea9dfa73e5ed9c4e03b1c27",
+    "bytes": 12960,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZOPRZ9177",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_02",
+    "entity": "vehicle-010",
+    "read_id": 40357817,
+    "truth": "ZZ1ORX4247",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "129ab8dbf379ffc6db040f7fe2386bcd6f8bc704bfe03ea194ed9fcf85e0becb",
+    "bytes": 13063,
+    "full_raw": {
+      "6": "",
+      "7": "L",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ10RX4247",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_02",
+    "entity": "vehicle-074",
+    "read_id": 39940879,
+    "truth": "ZZ5FKV5449",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "624a247a7173d0b321df0ee573b68fa4d761c1aae1a7286d3b385d95ac569ee7",
+    "bytes": 13237,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ5FKV5449",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_04",
+    "entity": "vehicle-004",
+    "read_id": 50032025,
+    "truth": "ZZ9CLV8919",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "f21ae96436acf0090e2075da06bdd6bc53c8caa9952e97a187da670d32dd1c23",
+    "bytes": 13248,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ9CLV8919",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_02",
+    "entity": "vehicle-066",
+    "read_id": 34987585,
+    "truth": "ZZ3YWY1378",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "47c757b377e10c17fac9c58fa2895717d6e02a33a878cb7f769a91ea975a29f4",
+    "bytes": 13274,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3YWY1378",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_TRANSPOSITION_03",
+    "entity": "vehicle-043",
+    "read_id": 50292548,
+    "truth": "ZZ3UMW7995",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "f1b59402a8e45b5364e7ad17f2c36e7eaf42483f424b1c277c3c88c191475565",
+    "bytes": 13475,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3UMW7995",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_03",
+    "entity": "vehicle-051",
+    "read_id": 44090797,
+    "truth": "ZZ0XVE9203",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "ef6b8e7d458146ee6c3e2bf8d65607e8b2c5098cdd53e89d544dc10cca2df5d2",
+    "bytes": 13431,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ0XVE9203",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_02",
+    "entity": "vehicle-082",
+    "read_id": 27808956,
+    "truth": "ZZ3SJI4547",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "6baf1344580d9fa7734fcf742b02f1c455089ae504e3cc1bb8e1c84862e75ce9",
+    "bytes": 12963,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ3SJ4547",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.0
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_04",
+    "entity": "vehicle-060",
+    "read_id": 96967333,
+    "truth": "ZZ2LVB4507",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "12c570e3fa8d985a2341fbdf164c33267b7bf263f3759b11a1a3285d6f336c9d",
+    "bytes": 13025,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": "ZZ2LVB4507"
+    },
+    "oracle_crop_raw": "ZZ2LVB4507",
+    "full_exact": true,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 1.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_01",
+    "entity": "vehicle-017",
+    "read_id": 54201232,
+    "truth": "ZZ7TGA9172",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "f6af534beff91f90adb970cbaeb2ba8194cba6b8d9298ab68165ffc66e5db318",
+    "bytes": 12911,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ7TGA9172",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_04",
+    "entity": "vehicle-020",
+    "read_id": 18123591,
+    "truth": "ZZ1FUN8866",
+    "level": "hard",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "hard",
+      "scene": true,
+      "blur_radius": 1.1,
+      "skew_pixels": 14,
+      "perspective_inset": 15,
+      "light_falloff": 85,
+      "sample_width": 260
+    },
+    "sha256": "e27b4d084a2683a6285794d4f629a9003e8fdb7f10a4c15d20abe78e5db82c70",
+    "bytes": 13282,
+    "full_raw": {
+      "6": "",
+      "7": "7",
+      "11": ""
+    },
+    "oracle_crop_raw": "ZZ1FUN8866",
+    "full_exact": false,
+    "oracle_crop_exact": true,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 1.0
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION",
+    "entity": "vehicle-009",
+    "read_id": 900060,
+    "truth": "ZZ0ABA0060",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "5210abae1a5fdef19355c0d107cb7ca402f12f23bcb315746a7da62dbe21c526",
+    "bytes": 9839,
+    "full_raw": {
+      "6": "",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z0ABAD0RY",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.6
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_01",
+    "entity": "vehicle-049",
+    "read_id": 89302166,
+    "truth": "ZZ0BPT2256",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "c3bf381580120f2c4b010a142891e8eb015343fb42a08808844ad7618fb4c7c6",
+    "bytes": 9924,
+    "full_raw": {
+      "6": "",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z0BPT2258",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_03",
+    "entity": "vehicle-011",
+    "read_id": 43220259,
+    "truth": "ZZ2GHC7418",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "fa4ba3a7018a384c9a21c7d668d0b7bbdb0328c193dc5d1340c4e59d9f9d25b4",
+    "bytes": 9996,
+    "full_raw": {
+      "6": "I",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z2GHCTAB",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.0
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_01",
+    "entity": "vehicle-081",
+    "read_id": 7235832,
+    "truth": "ZZ3SJI4546",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "ad545743103675ec02d29d41fafccab23158fce0a61e78a256551b05ed12ea55",
+    "bytes": 9901,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z3SJ14548",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.7
+  },
+  {
+    "fixture": "FIXTURE_B_ORPHAN_02",
+    "entity": "vehicle-090",
+    "read_id": 42430380,
+    "truth": "ZZ4CGM0852",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "885bedfc07537d4634314e1602c9203868cb4e9dea667c7cfb3a1c4cbe0a64a0",
+    "bytes": 10023,
+    "full_raw": {
+      "6": "",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z4CGM0852",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_03",
+    "entity": "vehicle-067",
+    "read_id": 36093577,
+    "truth": "ZZ3ROK1305",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "0d50ff1a6ae16d830579a0ef6ed4ff1291a89ff348b03edb44652a525b264692",
+    "bytes": 10037,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z3ROK1308",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_02",
+    "entity": "vehicle-026",
+    "read_id": 5096242,
+    "truth": "ZZ6CDZ7800",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "5ba4a4b2c26e377d23ea7244ad86c1e25f025ad4fb2fbfea7232f55d7bfca229",
+    "bytes": 10000,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z6CDZ780",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.0
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_03",
+    "entity": "vehicle-027",
+    "read_id": 46515915,
+    "truth": "ZZ9XHT8482",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "bb2278887a8a3e35746883a47b23ce8871eb13850096206bd2465dd8371e8dc3",
+    "bytes": 9940,
+    "full_raw": {
+      "6": "I",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z9XHT8482",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_02",
+    "entity": "vehicle-002",
+    "read_id": 95046083,
+    "truth": "ZZ5RJC4584",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "82260b187c37a2b57e228e9afe5c2d1d7484b30e22c496eea6c4f31d4c9f6863",
+    "bytes": 9957,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z5RJIC4584",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_01",
+    "entity": "vehicle-065",
+    "read_id": 83076252,
+    "truth": "ZZ3HWS0622",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "eb01892bb8b4f14560da714fbfdd03f308548d4e448fc892978bb507e81c9de5",
+    "bytes": 10024,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z3HWS0622",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_01",
+    "entity": "vehicle-073",
+    "read_id": 82251135,
+    "truth": "ZZ0RKS2330",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "105450e1108230c250dd563468d330e0519d2578f499f9cee7e63f31aa28d7c8",
+    "bytes": 10044,
+    "full_raw": {
+      "6": "I",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2ZORKS23380",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.7
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_04",
+    "entity": "vehicle-076",
+    "read_id": 95152220,
+    "truth": "ZZ6WNI5545",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "3242acc1e40e3908eb90f0cdef58f2fe753b7f6e5501a69d89cd9b9144544d37",
+    "bytes": 9902,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": "2Z6WNI5545"
+    },
+    "oracle_crop_raw": "2Z6WNI5545",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_02",
+    "entity": "vehicle-034",
+    "read_id": 84712517,
+    "truth": "ZZ7IXD3771",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "160c6407285e6572f5c14747758d5133db3a9f9acb7610cd9cad70d8ef9463e3",
+    "bytes": 9841,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z71XD37710",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_GT_A",
+    "entity": "vehicle-097",
+    "read_id": 29547844,
+    "truth": "ZZ7CIQ3462",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "59a80fe5c7d1eb002a8fe2b445b3f5c6ddfe6326dde98154efe874f4180014d9",
+    "bytes": 9819,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z7C10346Y",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.6
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_04",
+    "entity": "vehicle-084",
+    "read_id": 23498965,
+    "truth": "ZZ5KLX7229",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "c361e53575442d42898adb285762151c585256bc5149d3040d96f91b6b1b1f07",
+    "bytes": 9927,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z5KLX7229",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_02",
+    "entity": "vehicle-050",
+    "read_id": 54766932,
+    "truth": "ZZ3TLA2448",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "6cc205aec3703915cf20bfee51ea20cc408cebfff12a6017df0b1c4a1a93104b",
+    "bytes": 9881,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": "2Z3TLA2448"
+    },
+    "oracle_crop_raw": "2Z3TLA244Q",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.9,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_03",
+    "entity": "vehicle-059",
+    "read_id": 26351186,
+    "truth": "ZZ8LUT7614",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "22fb2e27e110f140bfee86e0d8a3273ef06621488b4b2e36ce2943d242544db9",
+    "bytes": 9812,
+    "full_raw": {
+      "6": "",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z8LUT7614",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_03",
+    "entity": "vehicle-075",
+    "read_id": 13709910,
+    "truth": "ZZ9MHT0623",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "69bcb1440164f2467c9e85744590114ce9eab07ed0b91f545e57bfeffc862a53",
+    "bytes": 9961,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z9MHT0623",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_INSERTION_04",
+    "entity": "vehicle-028",
+    "read_id": 65392490,
+    "truth": "ZZ8ESA3032",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "ce752dd7d658132c12b833336f60b388a256437126efdc5424ea41adc00e88cf",
+    "bytes": 10063,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z8ESA303Y",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_DELETION_01",
+    "entity": "vehicle-033",
+    "read_id": 64809999,
+    "truth": "ZZ0PRZ9177",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "44a770c4706cd4c3bd971e128e8158a5df0554da99f33fcf3729e960513a2385",
+    "bytes": 9823,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2ZOPRZ9M17",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.6
+  },
+  {
+    "fixture": "FIXTURE_B_OCR_SUBSTITUTION_02",
+    "entity": "vehicle-010",
+    "read_id": 40357817,
+    "truth": "ZZ1ORX4247",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "c87c5e6ca076cceae3ee03a8e93213af055124d6a1822d3ee1f264eadb0c8b57",
+    "bytes": 9949,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z10RX4247",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_CONTEXT_MISSING_CONFLICT_02",
+    "entity": "vehicle-074",
+    "read_id": 39940879,
+    "truth": "ZZ5FKV5449",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "ce3cd6f075f055fa13e0a977330819c48e6715dd67cc651db4962f2ecfa3360f",
+    "bytes": 9965,
+    "full_raw": {
+      "6": "",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z5FKV5449",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_CLEAN_04",
+    "entity": "vehicle-004",
+    "read_id": 50032025,
+    "truth": "ZZ9CLV8919",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "21410e41b0dc20885de1e3494b484d2d1b0d46eb2046efb13e56fc6e04eb219e",
+    "bytes": 9932,
+    "full_raw": {
+      "6": "",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z9CLV8919",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_COMBINED_02",
+    "entity": "vehicle-066",
+    "read_id": 34987585,
+    "truth": "ZZ3YWY1378",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "2307121578f4831e529517d16eea637f60163b2f9160576af6d7cf502f40b445",
+    "bytes": 9803,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z3YWY1318",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_TRANSPOSITION_03",
+    "entity": "vehicle-043",
+    "read_id": 50292548,
+    "truth": "ZZ3UMW7995",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "b8883a2222eb20306384f80e9c0ac3e0a101c4af60aeb25d754823f339d88b8c",
+    "bytes": 9948,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z3UMW7995",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.9
+  },
+  {
+    "fixture": "FIXTURE_B_SEPARATORS_03",
+    "entity": "vehicle-051",
+    "read_id": 44090797,
+    "truth": "ZZ0XVE9203",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "349c5cbc6b9b4e9f8fdcbf05d03f57eb4265027dbcc1b6dc43138c6ac4451423",
+    "bytes": 10059,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2ZOXVE9203",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_CLOSE_NEGATIVE_02",
+    "entity": "vehicle-082",
+    "read_id": 27808956,
+    "truth": "ZZ3SJI4547",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "eb9dae491d9b93c4f97e57f6995f60ae60f95a53795d7e58a2c4924b79cec14a",
+    "bytes": 9857,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z3SJ4547",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.0
+  },
+  {
+    "fixture": "FIXTURE_B_MODEL_COLOUR_04",
+    "entity": "vehicle-060",
+    "read_id": 96967333,
+    "truth": "ZZ2LVB4507",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "00f27dedfc98d64b65a613df4b3a2a2cdc596cb4cd3ae686026110436682b496",
+    "bytes": 9860,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z2LVB4501",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_01",
+    "entity": "vehicle-017",
+    "read_id": 54201232,
+    "truth": "ZZ7TGA9172",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "887384a15b9560efc8ab19cf208ad710c17910b6b99b5f771d54e71422850536",
+    "bytes": 9822,
+    "full_raw": {
+      "6": "",
+      "7": "",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z7TGASTIY",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.5
+  },
+  {
+    "fixture": "FIXTURE_B_PREFIX_DAMAGE_04",
+    "entity": "vehicle-020",
+    "read_id": 18123591,
+    "truth": "ZZ1FUN8866",
+    "level": "severe",
+    "recipe": {
+      "version": "plate-image-v1",
+      "level": "severe",
+      "scene": true,
+      "blur_radius": 1.8,
+      "skew_pixels": 22,
+      "perspective_inset": 23,
+      "light_falloff": 125,
+      "sample_width": 125
+    },
+    "sha256": "c21ff64c193d2e82b88215ad44f0f9d9f0afaef5d1cff5ac926eb9ddf6bcd943",
+    "bytes": 9937,
+    "full_raw": {
+      "6": "I",
+      "7": "I",
+      "11": ""
+    },
+    "oracle_crop_raw": "2Z1FUN8868",
+    "full_exact": false,
+    "oracle_crop_exact": false,
+    "full_character_accuracy": 0.0,
+    "oracle_crop_character_accuracy": 0.8
+  }
+]

@@ -171,6 +171,7 @@ class Corpus:
     challans: list[JsonDict]
     fixtures: JsonDict
     vehicles: list[Vehicle] = field(repr=False, default_factory=list)
+    image_truth: dict[int, str] = field(repr=False, default_factory=dict)
 
 
 class PlatePool:
@@ -542,6 +543,7 @@ def generate_corpus(seed: int = SEED) -> Corpus:
     plate_reads: list[JsonDict] = []
     observed: list[JsonDict] = []
     read_id = 1
+    image_truth: dict[int, str] = {}
     for vehicle in sorted(seen, key=lambda item: item.canon):
         n_reads = 10 if vehicle.canon in extras else 9
         days = sorted(rng.sample(range(SIGHTING_DAYS), n_reads))
@@ -579,6 +581,7 @@ def generate_corpus(seed: int = SEED) -> Corpus:
                     "image_ref": f"blob:zz:{read_id:06d}",
                 }
             )
+            image_truth[read_id] = vehicle.canon
             seen_body = vehicle.body_type
             if vehicle.mismatch_body:
                 seen_body = "SUV" if vehicle.body_type != "SUV" else "SEDAN"
@@ -960,6 +963,7 @@ def generate_corpus(seed: int = SEED) -> Corpus:
         challans=challans,
         fixtures=fixtures,
         vehicles=vehicles + unregistered,
+        image_truth=image_truth,
     )
 
 

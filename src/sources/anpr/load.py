@@ -53,6 +53,7 @@ def load(*, db_path: Path, corpus_dir: Path) -> LoadReport:
     try:
         with conn:
             apply_schema(conn)
+            conn.execute("DELETE FROM anpr_image_versions")
             conn.execute("DELETE FROM observed_vehicle")
             conn.execute("DELETE FROM plate_reads")
             conn.execute("DELETE FROM cameras")

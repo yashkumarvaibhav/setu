@@ -114,7 +114,9 @@ def test_schema_matches_section_4_1(tmp_path: Path) -> None:
     try:
         apply_schema(conn)
         conn.commit()
-        assert _user_tables(conn) == {"cameras", "plate_reads", "observed_vehicle"}
+        assert _user_tables(conn) == {
+            "cameras", "plate_reads", "observed_vehicle", "anpr_images", "anpr_image_versions"
+        }
         assert _shape(conn, "cameras") == CAMERAS_SHAPE
         assert _shape(conn, "plate_reads") == PLATE_READS_SHAPE
         assert _shape(conn, "observed_vehicle") == OBSERVED_SHAPE
@@ -258,4 +260,8 @@ def test_anpr_modules_do_not_import_another_source_or_the_generator() -> None:
             for name in names:
                 for other in OTHER_SOURCES:
                     assert not name.startswith(f"sources.{other}"), f"{path} imports {name}"
-                assert not name.startswith("sources.generator"), f"{path} imports {name}"
+                if name.startswith("sources.generator"):
+                    # B§2/B§9: source-local creation/startup may use independent seed truth.
+                    # The image read/info paths do not import generator/labels.
+                    assert path.name == "images.py"
+                    assert name == "sources.generator.plate_images"
