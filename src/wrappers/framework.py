@@ -111,6 +111,10 @@ def create_app(
             headers=env.headers(),
         )
 
+    if source.source_id == "anpr":
+        from wrappers.anpr_edit import add_routes
+        add_routes(app, source)
+
     if hasattr(source, "records"):
         @app.get("/records")
         def records() -> Response:

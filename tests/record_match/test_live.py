@@ -1,6 +1,5 @@
 """SETU-0059: first assert noise, exhaustive retrieval and committed current data."""
 
-from dataclasses import replace
 from pathlib import Path
 
 import httpx
@@ -12,9 +11,7 @@ from common.vocabulary import WireFormat
 from mediator.catalog import SourceCatalog, SourceRegistration
 from mediator.record_search import match_vehicles
 from record_match.rank import load_config, rank_vehicles
-from sources.anpr.schema import apply_schema
 from sources.anpr.store import connect
-from sources.settings import load_settings
 from wrappers.anpr import AnprSource
 from wrappers.framework import create_app
 
@@ -73,21 +70,6 @@ def test_all_threshold_matches_above_old_eight_and_256_limits() -> None:
     assert [(r.plate.comparison, r.distance) for r in result] == [
         (r.plate.comparison, r.distance) for r in reversed_result
     ]
-
-
-@pytest.fixture
-def anpr(tmp_path: Path) -> AnprSource:
-    path = tmp_path / "anpr.sqlite"
-    with connect(path) as conn:
-        apply_schema(conn)
-        conn.execute("INSERT INTO cameras(camera_id) VALUES ('SYNTHETIC_CAMERA')")
-        conn.execute(
-            "INSERT INTO plate_reads(read_id,plate_text,ocr_confidence,camera_id,"
-            "captured_at) VALUES (1,?,0.9,'SYNTHETIC_CAMERA','2026-10-18T00:00:00Z')",
-            (FIXTURE_TARGET,),
-        )
-        conn.execute("INSERT INTO observed_vehicle(read_id,body_type) VALUES (1,'SEDAN')")
-    return AnprSource(tmp_path, replace(load_settings(ROOT), anpr_relpath=str(path)))
 
 
 def test_direct_sqlite_commit_changes_the_very_next_http_search(anpr: AnprSource) -> None:

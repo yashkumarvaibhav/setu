@@ -217,6 +217,13 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     role = args[0] if args else ""
     try:
+        if role == "write-token":
+            from common.source_access import source_key
+
+            if len(args) != 2 or args[1] != "anpr":
+                raise ManagerError("usage: write-token anpr (other sources land later)")
+            print(source_key(ROOT, args[1]))
+            return 0
         if role == "connect":
             from manage.attach import attach
 

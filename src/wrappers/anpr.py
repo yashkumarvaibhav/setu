@@ -23,6 +23,7 @@ source changes, and nothing downstream can tell that it has.
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -37,6 +38,7 @@ from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.profile import AttributeProfile, ProfileScalar, SourceProfile
 from common.query import CandidateRequest, CandidateResponse, Cell, QueryRequest, QueryResponse
 from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
+from common.source_access import ensure_source_key
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -44,6 +46,7 @@ from common.vocabulary import (
     StorageEngine,
     WireFormat,
 )
+from sources.anpr.edit import migrate
 from sources.anpr.schema import (
     CAMERAS_COLUMNS,
     OBSERVED_VEHICLE_COLUMNS,
@@ -186,6 +189,9 @@ class AnprSource:
     def __init__(self, app_root: Path, settings: Settings | None = None) -> None:
         self._app_root = app_root
         self._settings = settings if settings is not None else load_settings(app_root)
+        ensure_source_key(app_root, SOURCE_ID)
+        if self.database.is_file():
+            migrate(self.database)
 
     @property
     def source_id(self) -> str:
@@ -242,7 +248,7 @@ class AnprSource:
 
     def records(self, *, cap: int = SOURCE_ROW_CAP) -> ProjectionSnapshot:
         rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
-        with self._open() as conn:
+        with closing(self._open()) as conn, conn:
             conn.execute("BEGIN")
             for relation in sorted(RELATION_COLUMNS):
                 columns = RELATION_COLUMNS[relation]

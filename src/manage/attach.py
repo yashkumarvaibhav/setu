@@ -28,6 +28,7 @@ from typing import Any
 import httpx
 
 from common.health import HealthResponse
+from common.source_access import KEY_HEADER, KEY_PATTERN, set_access, stored_key
 from manage.deployment import SOURCE_PORTS, peer_address
 from manage.errors import ManagerError
 
@@ -148,19 +149,40 @@ def attach(
     ip: str,
     *,
     client: httpx.Client | None = None,
+    write_key: str = "",
 ) -> HealthResponse:
     """Point the mediator at a live registry. Refuses before it writes, never after."""
     if source not in SOURCE_PORTS:
-        raise ManagerError(
-            f"{source!r}: choose one of {', '.join(sorted(SOURCE_PORTS))}"
-        )
+        raise ManagerError(f"{source!r}: choose one of {', '.join(sorted(SOURCE_PORTS))}")
     address = peer_address(ip)
     health = probe(source, address, client=client)
+    endpoint = url_for(address, source)
+    capability = stored_key(root, source, endpoint)
+    if write_key:
+        capability = None
+        if KEY_PATTERN.fullmatch(write_key):
+            held = client if client is not None else httpx.Client(timeout=PROBE_TIMEOUT_S)
+            try:
+                response = held.get(f"{endpoint}/write-access", headers={KEY_HEADER: write_key})
+                if response.status_code == 200 and response.json() == {
+                    "source_id": source,
+                    "write_access": True,
+                }:
+                    capability = write_key
+            except (httpx.HTTPError, ValueError):
+                pass
+            finally:
+                if client is None:
+                    held.close()
+    set_access(root, source, endpoint, capability)
     services = read_local(root)
     entry = dict(services.get(source, {}))
     entry.update(
-        {"local": False, "base_url": url_for(address, source),
-         "budget_ms": int(entry.get("budget_ms", DEFAULT_BUDGET_MS))}
+        {
+            "local": False,
+            "base_url": url_for(address, source),
+            "budget_ms": int(entry.get("budget_ms", DEFAULT_BUDGET_MS)),
+        }
     )
     services[source] = entry
     write_local(root, services)
@@ -171,9 +193,15 @@ def detach(root: Path, source: str) -> None:
     """Return a registry to unattached, so the demo can show it dropping out."""
     if source not in SOURCE_PORTS:
         raise ManagerError(f"{source!r}: choose one of {', '.join(sorted(SOURCE_PORTS))}")
+    set_access(root, source, unattached_url(source), None)
     services = read_local(root)
     entry = dict(services.get(source, {}))
-    entry.update({"local": False, "base_url": unattached_url(source),
-                  "budget_ms": int(entry.get("budget_ms", DEFAULT_BUDGET_MS))})
+    entry.update(
+        {
+            "local": False,
+            "base_url": unattached_url(source),
+            "budget_ms": int(entry.get("budget_ms", DEFAULT_BUDGET_MS)),
+        }
+    )
     services[source] = entry
     write_local(root, services)
