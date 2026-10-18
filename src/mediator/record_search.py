@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 
-from common.records import ProjectionSnapshot, SnapshotReport, VehicleMatches
+from common.records import ProjectionSnapshot, SnapshotReport, SourceRetrievalTrace, VehicleMatches
 from mediator.catalog import SourceCatalog
 from record_match.rank import comparison, load_config, rank_vehicles
 
@@ -65,10 +65,17 @@ def match_vehicles(
     # A failed evidence source leaves RTO ranking usable, but explicitly incomplete.
     from common.records import make_snapshot
 
+    retrieval: list[SourceRetrievalTrace] = []
     candidates = (
         ()
         if rto is None
-        else rank_vehicles(query, rto, anpr if anpr is not None else make_snapshot("anpr", []), cfg)
+        else rank_vehicles(
+            query,
+            rto,
+            anpr if anpr is not None else make_snapshot("anpr", []),
+            cfg,
+            trace=retrieval,
+        )
     )
     complete = all(r.snapshot is not None and r.snapshot.complete for r in reports)
     capped = any(r.reason == "row_cap" for r in reports)
@@ -91,4 +98,5 @@ def match_vehicles(
         candidates=candidates,
         sources=reports,
         elapsed_ms=(time.monotonic() - started) * 1000,
+        retrieval=tuple(retrieval),
     )

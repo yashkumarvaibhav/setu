@@ -1,6 +1,6 @@
 # Provisional first slice (D-060). Hand-set; not a calibrated identity probability.
 # C§14.1: unit insertion/deletion/other substitution; listed OCR pairs cost 0.3.
-# Exhaustive threshold verification, including plausible exact input; no top-k/prefix gate.
+# Lossless request-local retrieval + exact threshold verification; no top-k/state-prefix gate.
 version = "weighted-baseline-1"
 method = "legacy OCR weighted Levenshtein"
 max_distance = 2.0

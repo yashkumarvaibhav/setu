@@ -11,6 +11,7 @@ from pydantic import Field
 
 from common.model import ContractModel
 from common.query import Cell
+from record_match.blocking import CandidateTrace
 
 SOURCE_ROW_CAP = 10_000
 
@@ -114,6 +115,27 @@ class SnapshotReport(ContractModel):
     latency_ms: float
 
 
+class SourceRetrievalTrace(ContractModel):
+    source_id: str
+    relation: str
+    source_rows: int
+    indexed_records: int
+    indexed_values: int
+    projection_ms: float
+    index_ms: float
+    config_version: str
+    config_digest: str
+    possible_pairs: int
+    candidate_pairs: int
+    verified_pairs: int
+    matched_records: int
+    verification_ms: float
+    fallback_queries: int
+    fallback_pairs: int
+    fallback_reasons: tuple[str, ...]
+    queries: tuple[CandidateTrace, ...]
+
+
 class VehicleMatches(ContractModel):
     query_raw: str
     query_comparison: str
@@ -127,6 +149,7 @@ class VehicleMatches(ContractModel):
     candidates: tuple[VehicleCandidate, ...]
     sources: tuple[SnapshotReport, ...]
     elapsed_ms: float
+    retrieval: tuple[SourceRetrievalTrace, ...] = ()
 
 
 class PlateEdit(ContractModel):

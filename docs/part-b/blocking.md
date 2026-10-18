@@ -107,3 +107,60 @@ exact verification still requires three common tokens. Page 65's line “4 > k�
 at k=4; that is precisely why strict >4 can skip verification. The two length-three
 suffixes shown there must not be used as a generic bound without respecting merge
 positions and possible cross-prefix/suffix matches. Tests use the safe ordered merge.
+
+## Runtime integration and trace
+
+The provisional `rank_vehicles` now builds one folded edit index over current RTO
+registration comparison strings and one over current ANPR read comparison strings.
+Every eligible vehicle queries the ANPR index too. Equal comparison strings share
+computations, then expand back to **every** native locator; this is not deduplication
+of evidence. A request-local cache reuses frozen ANPR evidence objects with identical
+read/distance/normalizer/channel across vehicles. Nothing survives the request.
+
+Verification uses the same integer-tenths costs and exact eligible scores as the
+original scorer. `bounded_edit_tenths` restricts DP to `|i-j| ≤ floor(budget/10)`
+(insert/delete costs 10) and stops if a row minimum exceeds budget. It returns a
+sentinel only for rejected pairs, never an approximate distance for a returned match.
+The independent grid oracle checks every eligible distance and rejection on exhaustive
+small alphabets. `rank_vehicles(..., exhaustive=True)` retains full unbounded scoring
+as the ongoing differential oracle; it uses the same result-construction machinery.
+
+`union_candidates` unions hypotheses/eligibility arms in the same candidate universe.
+A `None` arm, or no arms, explicitly denotes an unproved scorer/ensemble and expands
+to the entire universe with a reason. Jaro/Ratcliff/context-weighted eligibility has
+no inherited edit or set bound. Future callers must use that fallback unless they
+prove a necessary condition for their actual ensemble. A shared function name is not
+a proof. The current provisional ranker has a single proved weighted-edit arm.
+
+`VehicleMatches.retrieval` is a typed per-source trace: current source rows, indexed
+native rows and distinct comparison values, projection/index build milliseconds,
+score config version/digest, possible/candidate/verified pairs, matched native records,
+verification milliseconds, and fallback reasons/counts. Each query includes named
+filter stages and their candidate counts/times plus the blocking version. Pair counts
+refer to distinct comparison strings; matched-record counts include all duplicates.
+Verified pairs include request-local distance-cache hits. Verification time includes
+threshold checking and expansion to locators; evidence construction/sorting is included
+in the overall elapsed time. Source RPC/scan/JSON-validation time is separately exposed
+as `sources[].latency_ms`; it is not falsely called pure database execution time.
+No-response/incomplete/answered-empty semantics remain independent of retrieval.
+
+## Reproducible local latency measurement
+
+With the existing source stores running, run from the checkout:
+
+```sh
+uv run python tools/benchmark_blocking.py --mode original --rounds 4 --output /tmp/setu-before.json
+uv run python tools/benchmark_blocking.py --mode indexed --rounds 4 --output /tmp/setu-after.json --compare /tmp/setu-before.json
+```
+
+The original mode reads the pre-task ranker from git at `f7d0f32`; it does not modify
+the checkout. Both modes perform fresh HTTP source snapshots on every typed query.
+The six published query strings cover dense matches, a second dense location,
+OCR/prefix damage, and no-match. Each mode measures 24 sequential samples, including
+projection, parsing, fresh index creation and all returned evidence. The comparison
+checks source digests and a hash of **all** native values/locators, distances and
+contexts. The benchmark retains only metrics and hashes, never source projections
+or an index. No store is seeded or edited. Percentiles use nearest rank. Four samples
+per query describe this local run; they do not estimate a production tail reliably.
+Response serialization, transfer of the huge result to the GUI and browser rendering
+are outside the measured interval. The tool states this in its output.

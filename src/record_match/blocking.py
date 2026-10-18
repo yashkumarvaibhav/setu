@@ -395,3 +395,38 @@ class EditIndex:
             reason="nonpositive q-gram bound: exhaustive length bucket" if zero else None,
             fallback=len(zero),
         )
+
+
+def union_candidates(channels: Sequence[CandidateSet | None], universe: int) -> CandidateSet:
+    """Union lossless retrieval channels; None means an unproved channel/ensemble.
+
+    For OR eligibility every arm needs a safe superset. An arbitrary weighted
+    ensemble has no implied per-arm cutoff: pass None until its bound is proved.
+    No channels also means no proof. Never infer a bound from a scorer's name.
+    """
+    for channel in channels:
+        if channel is not None and (
+            channel.trace.universe != universe or any(i < 0 or i >= universe for i in channel.ids)
+        ):
+            raise ValueError("channel belongs to a different candidate universe")
+    started = time.perf_counter()
+    if not channels or any(c is None for c in channels):
+        ids = frozenset(range(universe))
+        return _result(
+            ids,
+            universe,
+            [_stage("exhaustive_union", ids, started)],
+            reason="unproved scorer or ensemble: exhaustive verification",
+            fallback=universe,
+        )
+    ids = frozenset(i for channel in channels if channel is not None for i in channel.ids)
+    reasons = sorted(
+        {c.trace.fallback_reason for c in channels if c is not None and c.trace.fallback_reason}
+    )
+    return _result(
+        ids,
+        universe,
+        [_stage("channel_union", ids, started)],
+        reason="; ".join(reasons) if reasons else None,
+        fallback=sum(c.trace.fallback_candidates for c in channels if c is not None),
+    )

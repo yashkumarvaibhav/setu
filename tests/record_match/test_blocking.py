@@ -175,3 +175,12 @@ def test_invalid_bounds_fail_explicitly() -> None:
             EditIndex(("x",)).candidates("x", value)
     with pytest.raises(ValueError):
         SetRule("jaro", 0.8)
+
+
+def test_position_stage_prunes_surviving_prefix_candidate() -> None:
+    a, b = frozenset("ACE"), frozenset("ABD")
+    index = TokenIndex((b,), order_documents=tuple(frozenset(c) for c in "ABCDE"))
+    result = index.candidates(a, SetRule("overlap", 2))
+    assert result.trace.stages[-2].candidates == 1
+    assert result.trace.stages[-1].name == "position"
+    assert result.trace.stages[-1].candidates == 0
