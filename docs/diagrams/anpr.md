@@ -24,6 +24,11 @@ erDiagram
         text colour_seen
         integer axle_count
     }
+    plate_edit_audit {
+        integer audit_ref PK
+        integer read_id
+        text entry_json
+    }
     plate_reads {
         integer read_id PK
         text plate_text
