@@ -77,6 +77,10 @@ For the new two-source typed search and audited ANPR edit, follow the
 [Part B first-slice demo](docs/part-b-first-slice.md) after starting main/RTO/ANPR.
 It includes the Sources form, source-host key display, direct SQLite edit and outage checks.
 
+The pure Part B [similarity measures](docs/part-b/measures.md) document the lecture
+examples, exact conventions and discrepancies. They are available for benchmarking;
+the typed-search workflow still uses its published provisional distance baseline.
+
 
 Everyone runs the same Linux image, so every command below is identical in Windows
 PowerShell, a Linux terminal and macOS Terminal. Python and uv run inside the image;

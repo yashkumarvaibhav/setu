@@ -1,6 +1,7 @@
 """Pure standard-library Part B components; no retrieval, learned weights or decisions."""
 
-from .config import DEFAULT_CONFIG, MeasureConfig
+from .compare import NumericComparisons, compare_numeric
+from .config import DEFAULT_CONFIG, MeasureConfig, load_measure_config
 from .phonetic import plate_soundex, soundex
 from .results import (
     ComponentResult,
@@ -36,6 +37,7 @@ __all__ = [
     "EditResult",
     "JaroResult",
     "MeasureConfig",
+    "NumericComparisons",
     "PhoneticRun",
     "PlateSoundexResult",
     "QGramResult",
@@ -45,12 +47,14 @@ __all__ = [
     "TermWeight",
     "TfidfCorpus",
     "WinklerResult",
+    "compare_numeric",
     "dice",
     "fit_tfidf",
     "jaccard",
     "jaro",
     "jaro_winkler",
     "levenshtein",
+    "load_measure_config",
     "overlap",
     "plate_soundex",
     "q_grams",

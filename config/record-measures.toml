@@ -1,0 +1,30 @@
+# Pure Part B components, not a selected matcher. No weights or winner.
+# Separate from Part A config/matcher.toml and the provisional record-matcher.toml.
+version = "record-measures-1"
+ocr_substitution_cost = 0.3
+ocr_pairs = ["O0", "I1", "S5", "B8", "Z2"]
+winkler_prefix_weight = 0.1
+winkler_prefix_cap = 4
+winkler_gate = 0.7
+q = 2
+padding = "#"
+benchmark_q_variants = [2, 3]
+idf_mode = "smoothed_log"
+representation = "words"
+
+[conventions]
+text = "unicode_codepoints_case_sensitive"
+edit = "unit_insert_delete_substitute_no_transpose"
+jaro_window = "max_floor_half_minus_one"
+jaro_matching = "shorter_then_lexicographic_earliest_free"
+winkler_gate = "strict_greater"
+qgrams = "sets_q_minus_one_padding_empty_no_tokens_reserved_marker"
+words = "unicode_casefold_whitespace_punctuation_retained"
+tf = "raw_occurrence_count"
+idf = "smoothed_1_plus_ln_or_ln_or_ratio"
+unseen = "frozen_vocabulary_zero_weight"
+zero_norm = "zero_except_literal_empty_empty_one"
+ratcliff = "longest_contiguous_earliest_left_then_right_min_block_one"
+soundex = "ascii_hw_removed_vowels_separate_initial_suppresses"
+plate_soundex = "labelled_letter_soundex_and_literal_numeric_runs"
+missing = "none_is_absent_even_both_none"

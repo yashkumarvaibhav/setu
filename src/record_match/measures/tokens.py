@@ -4,15 +4,12 @@ import hashlib
 import json
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import fsum, log, sqrt
 from typing import Literal
 
-from .config import DEFAULT_CONFIG, MeasureConfig
+from .config import DEFAULT_CONFIG, IdfMode, MeasureConfig, Representation
 from .results import CosineResult, QGramResult, TermWeight, missing_sides
-
-type IdfMode = Literal["smoothed_log", "log", "ratio"]
-type Representation = Literal["words", "qgrams"]
 
 
 def _validate_q(q: int, padding: str) -> None:
@@ -46,10 +43,17 @@ def _set_measure(
     left: str | None,
     right: str | None,
     method: Literal["overlap", "jaccard", "dice"],
-    q: int,
-    padding: str,
+    q: int | None,
+    padding: str | None,
     config: MeasureConfig,
 ) -> QGramResult:
+    if q is not None or padding is not None:
+        config = replace(
+            config,
+            q=q if q is not None else config.q,
+            padding=padding if padding is not None else config.padding,
+        )
+    q, padding = config.q, config.padding
     _validate_q(q, padding)
     missing = missing_sides(left, right)
     a = q_grams(left, q=q, padding=padding) if left is not None else None
@@ -71,6 +75,7 @@ def _set_measure(
         value=value,
         missing=missing,
         config_version=config.version,
+        config_digest=config.digest,
         q=q,
         padding=padding,
         left_tokens=tuple(sorted(a)) if a is not None else None,
@@ -84,7 +89,7 @@ def _set_measure(
             f"intersection count={len(common or ())}, union count={len(union or ())}; "
             + {
                 "overlap": "raw count |A&B| (unbounded)",
-                "jaccard": "|A&B|/|A|B|, both empty=1",
+                "jaccard": "intersection_count/union_count, both empty=1",
                 "dice": "2*|A&B|/(|A|+|B|), both empty=1",
             }[method]
         ),
@@ -95,8 +100,8 @@ def overlap(
     left: str | None,
     right: str | None,
     *,
-    q: int = 2,
-    padding: str = "#",
+    q: int | None = None,
+    padding: str | None = None,
     config: MeasureConfig = DEFAULT_CONFIG,
 ) -> QGramResult:
     return _set_measure(left, right, "overlap", q, padding, config)
@@ -106,8 +111,8 @@ def jaccard(
     left: str | None,
     right: str | None,
     *,
-    q: int = 2,
-    padding: str = "#",
+    q: int | None = None,
+    padding: str | None = None,
     config: MeasureConfig = DEFAULT_CONFIG,
 ) -> QGramResult:
     return _set_measure(left, right, "jaccard", q, padding, config)
@@ -117,8 +122,8 @@ def dice(
     left: str | None,
     right: str | None,
     *,
-    q: int = 2,
-    padding: str = "#",
+    q: int | None = None,
+    padding: str | None = None,
     config: MeasureConfig = DEFAULT_CONFIG,
 ) -> QGramResult:
     return _set_measure(left, right, "dice", q, padding, config)
@@ -134,6 +139,7 @@ class TfidfCorpus:
     padding: str
     digest: str
     config_version: str
+    config_digest: str
 
     def tokens(self, text: str) -> tuple[str, ...]:
         return (
@@ -146,17 +152,27 @@ class TfidfCorpus:
 def fit_tfidf(
     documents: Iterable[str],
     *,
-    idf_mode: IdfMode = "smoothed_log",
-    representation: Representation = "words",
-    q: int = 2,
-    padding: str = "#",
+    idf_mode: IdfMode | None = None,
+    representation: Representation | None = None,
+    q: int | None = None,
+    padding: str | None = None,
     config: MeasureConfig = DEFAULT_CONFIG,
 ) -> TfidfCorpus:
     """Fit ONLY explicitly supplied documents, never comparison queries or labels."""
-    if idf_mode not in ("smoothed_log", "log", "ratio"):
-        raise ValueError("unknown IDF mode")
-    if representation not in ("words", "qgrams"):
-        raise ValueError("unknown token representation")
+    if any(option is not None for option in (idf_mode, representation, q, padding)):
+        config = replace(
+            config,
+            idf_mode=idf_mode if idf_mode is not None else config.idf_mode,
+            representation=representation if representation is not None else config.representation,
+            q=q if q is not None else config.q,
+            padding=padding if padding is not None else config.padding,
+        )
+    idf_mode, representation, q, padding = (
+        config.idf_mode,
+        config.representation,
+        config.q,
+        config.padding,
+    )
     _validate_q(q, padding)
     bags = [
         tuple(sorted(word_tokens(d) if representation == "words" else _gram_tokens(d, q, padding)))
@@ -174,6 +190,7 @@ def fit_tfidf(
         "q": q,
         "padding": padding,
         "config_version": config.version,
+        "config_digest": config.digest,
     }
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     return TfidfCorpus(
@@ -185,6 +202,7 @@ def fit_tfidf(
         padding,
         digest,
         config.version,
+        config.digest,
     )
 
 
@@ -234,6 +252,7 @@ def tfidf_cosine(
         value=value,
         missing=missing,
         config_version=corpus.config_version,
+        config_digest=corpus.config_digest,
         corpus_digest=corpus.digest,
         idf_mode=corpus.idf_mode,
         representation=corpus.representation,

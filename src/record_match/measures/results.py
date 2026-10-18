@@ -22,6 +22,7 @@ class ComponentResult:
     missing: tuple[Side, ...]
     explanation: str
     config_version: str
+    config_digest: str
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -102,6 +103,7 @@ class SoundexResult:
     missing: bool
     explanation: str
     config_version: str
+    config_digest: str
     identity_evidence: Literal[False] = False
 
 

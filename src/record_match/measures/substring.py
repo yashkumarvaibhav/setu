@@ -60,6 +60,7 @@ def ratcliff_obershelp(
         value=value,
         missing=missing,
         config_version=config.version,
+        config_digest=config.digest,
         matched_characters=matched,
         blocks=tuple(sorted(blocks, key=lambda b: b.left_start)) if not missing else None,
         explanation=(

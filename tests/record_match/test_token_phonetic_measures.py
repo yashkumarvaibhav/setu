@@ -115,6 +115,9 @@ def test_tfidf_ratio_idf_and_character_representation() -> None:
     assert dict(grams.document_frequencies)["ve"] == 1
     assert tfidf_cosine("dave", "dav", corpus=grams).value > 0
     assert word_tokens("Data data MINING,") == ("data", "data", "mining,")
+    repeats = fit_tfidf(["aaaa", "bbb"], representation="qgrams")
+    terms = tfidf_cosine("aaaa", "aaaa", corpus=repeats).left_vector
+    assert next(t for t in terms if t.term == "aa").tf == 3  # bag, not set
 
 
 def test_slide_34_mathematics_matematica_recursive_blocks() -> None:
@@ -133,7 +136,7 @@ def test_ratcliff_earliest_left_then_right_ties_can_be_asymmetric() -> None:
     # 'd' in the reverse order, which then permits a second match 'e'.
     assert ratcliff_obershelp("tide", "diet").value == 1 / 4
     assert ratcliff_obershelp("diet", "tide").value == 1 / 2
-    result = ratcliff_obershelp("ab", "baba")
+    result = ratcliff_obershelp("ab", "babab")
     assert result.blocks[0].right_start == 1  # earliest of two occurrences of 'ab'
     assert ratcliff_obershelp("a" * 250, "a" * 250).value == 1  # no autojunk
 

@@ -8,6 +8,7 @@
 !config/services.toml
 !config/matcher.toml
 !config/record-matcher.toml
+!config/record-measures.toml
 !docs/
 !docs/**
 !bin/

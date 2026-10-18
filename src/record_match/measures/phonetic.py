@@ -41,6 +41,7 @@ def soundex(word: str | None, *, config: MeasureConfig = DEFAULT_CONFIG) -> Soun
         code=code,
         missing=word is None,
         config_version=config.version,
+        config_digest=config.digest,
         explanation=(
             "Missing input: no phonetic code."
             if word is None
@@ -75,6 +76,7 @@ def plate_soundex(
         runs=tuple(runs) if plate is not None else None,
         missing=plate is None,
         config_version=config.version,
+        config_digest=config.digest,
         explanation=(
             "Missing input: no phonetic code."
             if plate is None

@@ -91,6 +91,9 @@ def test_jaro_repeated_characters_match_one_to_one() -> None:
     assert jaro("AAAA", "ABBB").matches == 1
     assert jaro("a", "a").value == 1  # negative raw radius is clamped to zero
     assert jaro("a", "b").value == 0
+    cycle = jaro("ABCxxx", "BCAyyy")  # c=3, h=3: a half-integer, not floor(3/2)
+    assert cycle.mismatches == 3 and cycle.transpositions == 1.5
+    assert cycle.value == 0.5
 
 
 @pytest.mark.parametrize("measure", [levenshtein, weighted_levenshtein, jaro, jaro_winkler])
