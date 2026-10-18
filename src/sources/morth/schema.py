@@ -117,14 +117,9 @@ def validate(collection: str, document: dict[str, Any]) -> None:
         raise SchemaError(f"{collection} document missing {', '.join(missing)}")
 
     vehicle_id = document["vehicle_id"]
-    if not isinstance(vehicle_id, str) or vehicle_id != vehicle_id.upper():
-        raise SchemaError(f"{collection} vehicle_id is not compact uppercase: {vehicle_id!r}")
-    for separator in (" ", "-", "/"):
-        if separator in vehicle_id:
-            raise SchemaError(
-                f"{collection} vehicle_id {vehicle_id!r} carries a separator — "
-                "this source spells plates compact (§4.6)"
-            )
+    # B§3: keep noisy/non-reserved spellings representable; validate shape only.
+    if not isinstance(vehicle_id, str) or not vehicle_id or len(vehicle_id) > 128:
+        raise SchemaError(f"{collection} vehicle_id must be nonempty text of at most 128 chars")
 
     date_field = DATE_FIELD[collection]
     date_value = document[date_field]

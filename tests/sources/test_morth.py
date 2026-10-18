@@ -286,7 +286,7 @@ def test_schema_rejects_a_flattened_reported_by() -> None:
         validate(ENFORCEMENT_CASE, document)
 
 
-def test_schema_rejects_another_source_s_plate_spelling() -> None:
+def test_schema_keeps_part_b_noisy_plate_spelling() -> None:
     document = {
         "case_ref": "MORTH/2026/000001",
         "vehicle_id": "ZZ-0A-AA-0001",
@@ -297,8 +297,7 @@ def test_schema_rejects_another_source_s_plate_spelling() -> None:
         "reported_by": {"first_name": "A", "last_name": "B"},
         "evidence_bundle": {},
     }
-    with pytest.raises(SchemaError, match="separator"):
-        validate(ENFORCEMENT_CASE, document)
+    validate(ENFORCEMENT_CASE, document)
 
 
 def test_document_id_refuses_to_escape_the_store() -> None:
