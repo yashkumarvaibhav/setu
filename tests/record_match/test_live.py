@@ -150,3 +150,41 @@ def test_capped_response_cannot_claim_no_match_or_exhaustiveness() -> None:
     assert result.kind == "incomplete" and not result.complete
     assert result.message == "Results incomplete: source row cap exceeded"
     assert not result.candidates
+
+
+def test_sqlite_snapshot_is_consistent_across_related_tables(
+    anpr: AnprSource, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sqlite3
+    from collections.abc import Sequence
+    from typing import Any
+
+    original = anpr._open
+
+    class InterleavingConnection(sqlite3.Connection):
+        def execute(self, sql: str, parameters: Sequence[Any] = ()) -> sqlite3.Cursor:
+            cursor = super().execute(sql, parameters)
+            if sql.startswith("SELECT") and "FROM cameras" in sql:
+                with original() as independent_writer:
+                    independent_writer.execute("UPDATE plate_reads SET plate_text='EXTERNAL'")
+            return cursor
+
+    monkeypatch.setattr(
+        anpr, "_open", lambda: sqlite3.connect(anpr.database, factory=InterleavingConnection)
+    )
+    # Row factory is required by the projection, as in the normal source connection.
+    held_open = anpr._open
+
+    def with_rows() -> sqlite3.Connection:
+        conn = held_open()
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    monkeypatch.setattr(anpr, "_open", with_rows)
+    snapshot = anpr.records()
+    assert (
+        next(r for r in snapshot.records if r.relation == "plate_reads").values["plate_text"]
+        == FIXTURE_TARGET
+    )
+    with original() as current:
+        assert current.execute("SELECT plate_text FROM plate_reads").fetchone()[0] == "EXTERNAL"

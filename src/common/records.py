@@ -27,6 +27,8 @@ class NativeRecord(ContractModel):
     key: dict[str, Cell]
     values: dict[str, Cell]
     content_hash: str
+    mapping_rule_id: str = "PB-NATIVE-1"
+    transform_chain: tuple[str, ...] = ("identity (native projection)",)
 
 
 class ProjectionSnapshot(ContractModel):

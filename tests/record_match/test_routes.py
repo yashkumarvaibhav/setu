@@ -1,0 +1,259 @@
+"""First-slice GUI → signed mediator → authenticated owning SQLite wrapper."""
+
+from __future__ import annotations
+
+import re
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from common.apitoken import HEADER, derive_token
+from common.records import make_snapshot
+from common.source_access import source_key
+from common.vocabulary import WireFormat
+from gui.app import create_app as gui_app
+from gui.auth import COOKIE_NAME, OperatorAuth, hash_password
+from gui.part_b import RegistryError
+from mediator.app import create_app as mediator_app
+from mediator.catalog import SourceCatalog, load_registrations
+from sources.anpr.store import connect
+from wrappers.anpr import AnprSource
+from wrappers.framework import create_app
+
+ROOT = Path(__file__).resolve().parents[2]
+TARGET = "ZZ0AAA0001"
+
+
+def csrf(client: TestClient, path: str) -> str:
+    response = client.get(path)
+    assert response.status_code == 200, response.text
+    return re.search(r'name="csrf" value="([^"]+)"', response.text)[1]
+
+
+@pytest.fixture
+def chain(tmp_path: Path, anpr: AnprSource, monkeypatch: pytest.MonkeyPatch) -> Any:
+    root = tmp_path / "main"
+    (root / "config").mkdir(parents=True)
+    for name in ("services.toml", "record-matcher.toml"):
+        shutil.copy(ROOT / "config" / name, root / "config" / name)
+    secret = "synthetic-operator-test-secret-only-123456789"
+    (root / ".env").write_text("GUI_OPERATOR_SECRET=" + secret + "\n")
+    (root / ".env").chmod(0o600)
+    gate = OperatorAuth("test-operator", hash_password("synthetic-test-password"), secret, True)
+    wrapper = TestClient(create_app(anpr, WireFormat.JSON))
+    state = {"rto_down": False, "drop_write_reply": False, "writes": 0, "audit_down": False}
+
+    def dispatch(req: httpx.Request) -> httpx.Response:
+        is_anpr = req.url.port == 7101
+        if not is_anpr:
+            if state["rto_down"]:
+                raise httpx.ConnectError("RTO unavailable")
+            return httpx.Response(
+                200,
+                json=make_snapshot(
+                    "rto",
+                    [
+                        (
+                            "registration",
+                            {"registration_mark": TARGET},
+                            {"registration_mark": TARGET},
+                        )
+                    ],
+                ).model_dump(mode="json"),
+            )
+        if req.url.path == "/audit" and state["audit_down"]:
+            raise httpx.ConnectError("audit unavailable")
+        response = wrapper.request(
+            req.method,
+            req.url.path + ("?" + req.url.query.decode() if req.url.query else ""),
+            content=req.content,
+            headers=dict(req.headers),
+        )
+        if req.method == "PATCH":
+            state["writes"] += 1
+            if state["drop_write_reply"]:
+                raise httpx.ReadTimeout("response lost after commit")
+        return httpx.Response(
+            response.status_code,
+            content=response.content,
+            headers={"content-type": "application/json"},
+        )
+
+    transport = httpx.Client(transport=httpx.MockTransport(dispatch))
+    monkeypatch.setattr(
+        SourceCatalog,
+        "from_app",
+        classmethod(
+            lambda cls, app_root, client=None: SourceCatalog(
+                load_registrations(app_root), client=transport
+            )
+        ),
+    )
+    mediator = TestClient(mediator_app(root, autorun=False))
+
+    def rpc(method: str, path: str, body: dict | None) -> dict:
+        response = mediator.request(method, path, json=body, headers={HEADER: derive_token(secret)})
+        if response.status_code != 200:
+            detail = response.json().get("detail", "Request failed")
+            raise RegistryError(
+                detail if isinstance(detail, str) else "Invalid request", response.status_code
+            )
+        return response.json()
+
+    gui = TestClient(
+        gui_app(
+            operator_auth=gate, mediator_url="http://mediator", app_root=root, part_b_exchange=rpc
+        )
+    )
+    gui.cookies.set(COOKIE_NAME, gate.issue(gate.username))
+    return SimpleNamespace(
+        gui=gui,
+        mediator=mediator,
+        source=anpr,
+        root=root,
+        key=source_key(anpr._app_root, "anpr"),
+        rpc=rpc,
+        state=state,
+        token=derive_token(secret),
+    )
+
+
+def enroll(chain: Any, key: str | None = None) -> Any:
+    return chain.gui.post(
+        "/sources",
+        data={
+            "csrf": csrf(chain.gui, "/sources"),
+            "source": "anpr",
+            "address": "10.20.30.1",
+            "write_key": chain.key if key is None else key,
+        },
+    )
+
+
+def save_form(chain: Any) -> dict:
+    page = chain.gui.get("/data/1")
+    assert page.status_code == 200, page.text
+    return {
+        "csrf": re.search(r'name="csrf" value="([^"]+)"', page.text)[1],
+        "expected_hash": re.search(r'name="expected_hash" value="([^"]+)"', page.text)[1],
+        "plate_text": "DISTANTVALUE",
+        "reason": "synthetic freshness test",
+        "confirmed": "yes",
+    }
+
+
+def test_session_signature_and_csrf_are_required(chain: Any) -> None:
+    for path in ("/registry/attach", "/registry/anpr/records/plate_reads/1"):
+        response = chain.mediator.request(
+            "POST" if path.endswith("attach") else "PATCH",
+            path,
+            json={}
+            if path.endswith("attach")
+            else {"expected_hash": "0" * 64, "plate_text": "x", "reason": "synthetic"},
+        )
+        assert response.status_code == 401
+    assert chain.gui.post("/sources", data={"write_key": chain.key}).status_code == 403
+    assert chain.gui.post("/data/1", data={}).status_code == 403
+    chain.gui.cookies.clear()
+    assert chain.gui.post("/sources", data={}, follow_redirects=False).status_code == 303
+
+
+def test_attach_clears_password_and_never_returns_or_logs_key(
+    chain: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("DEBUG")
+    page = enroll(chain)
+    assert page.status_code == 200 and "Write access configured" in page.text
+    assert chain.key not in page.text + caplog.text
+    assert 'type="password"' in page.text and 'name="write_key"' in page.text
+    assert 'value="' + chain.key + '"' not in page.text
+    assert chain.key not in chain.rpc("GET", "/registry/sources", None).__repr__()
+    assert enroll(chain, "bad").status_code == 200
+    assert "Write key rejected: read-only" in chain.gui.get("/sources?notice=rejected").text
+    assert "Save plate_text" not in chain.gui.get("/data/1").text
+    # Invalid body must not echo the whole submitted JSON and its key.
+    response = chain.mediator.post(
+        "/registry/attach",
+        json={"source": [], "write_key": chain.key},
+        headers={HEADER: chain.token},
+    )
+    assert response.status_code == 400 and chain.key not in response.text
+
+
+def test_readonly_attach_and_wrong_source_key_cannot_edit(chain: Any) -> None:
+    enroll(chain, "")
+    assert "Read-only: no write key" in chain.gui.get("/data/1").text
+    response = chain.mediator.patch(
+        "/registry/anpr/records/plate_reads/1",
+        headers={HEADER: chain.token},
+        json={"expected_hash": "0" * 64, "plate_text": "x", "reason": "test"},
+    )
+    assert response.status_code == 403
+    response = chain.mediator.post(
+        "/registry/attach",
+        headers={HEADER: chain.token},
+        json={"source": "rto", "address": "10.20.30.1", "write_key": chain.key},
+    )
+    assert response.status_code == 400
+    assert chain.key not in response.text
+
+
+def test_edit_and_direct_sqlite_update_change_the_next_search(chain: Any) -> None:
+    enroll(chain)
+    first = chain.rpc("POST", "/match/vehicles", {"plate": "ZZOAAAOOO1"})
+    assert first["candidates"][0]["anpr"][0]["plate"]["raw"] == TARGET
+    response = chain.gui.post("/data/1", data=save_form(chain))
+    assert response.status_code == 200 and "current record and audit reloaded" in response.text
+    second = chain.rpc("POST", "/match/vehicles", {"plate": "ZZOAAAOOO1"})
+    assert not second["candidates"][0]["anpr"]
+    with connect(chain.source.database) as external:
+        external.execute("UPDATE plate_reads SET plate_text=? WHERE read_id=1", (TARGET,))
+    third = chain.rpc("POST", "/match/vehicles", {"plate": TARGET})
+    assert third["candidates"][0]["anpr"][0]["plate"]["raw"] == TARGET
+    assert third["complete"]
+
+
+def test_stale_gui_form_and_rto_failure_are_honest(chain: Any) -> None:
+    enroll(chain)
+    form = save_form(chain)
+    with connect(chain.source.database) as external:
+        external.execute("UPDATE plate_reads SET plate_text='EXTERNAL' WHERE read_id=1")
+    response = chain.gui.post("/data/1", data=form)
+    assert response.status_code == 409 and "Record changed; reload before saving" in response.text
+    assert "Save plate_text" not in response.text
+    chain.state["rto_down"] = True
+    response = chain.gui.post("/match", data={"csrf": csrf(chain.gui, "/match"), "plate": TARGET})
+    assert "Results incomplete" in response.text and "no response" in response.text
+    assert "No matching vehicles" not in response.text
+
+
+def test_lost_reply_commits_once_and_blocks_resubmit_until_record_and_audit_read(
+    chain: Any,
+) -> None:
+    enroll(chain)
+    form = save_form(chain)
+    chain.state["drop_write_reply"] = True
+    response = chain.gui.post("/data/1", data=form)
+    assert response.status_code == 502 and "Write outcome unknown" in response.text
+    assert "DISTANTVALUE" in response.text and "Save plate_text" not in response.text
+    assert chain.gui.post("/data/1", data=form).status_code == 409
+    assert chain.state["writes"] == 1
+    chain.state["audit_down"] = True
+    assert chain.gui.get("/data/1").status_code == 502
+    assert chain.gui.post("/data/1", data=form).status_code == 409
+    chain.state["audit_down"] = False
+    page = chain.gui.get("/data/1")
+    assert (
+        page.status_code == 200 and "DISTANTVALUE" in page.text and "Save plate_text" in page.text
+    )
+    assert chain.state["writes"] == 1
+    # No retry occurred; ordinary audit reflects the actual committed edit.
+    assert (
+        chain.rpc("GET", "/registry/anpr/audit/1", None)["entries"][0]["after"]["plate_text"]
+        == "DISTANTVALUE"
+    )

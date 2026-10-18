@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-
-class ManagerError(Exception):
-    """Operational failure: a foreign port, a dead engine, a missing command."""
+from common.network import ManagerError as ManagerError
 
 
 class ForeignPortError(ManagerError):

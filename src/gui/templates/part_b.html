@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block extra_scripts %}<script src="{{ static_url('part_b.js') }}" defer></script>{% endblock %}
+{% block content %}
+<div class="container part-b">
+  <nav class="toolbar" aria-label="Part B"><a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/data">Registry data</a> <a class="btn btn--ghost" href="/sources">Sources</a></nav>
+  <h1>{{ title.split(' — ')[0] }}</h1>
+  {% if error %}<div class="state-panel" role="alert"><h2>⚠ {{ error }}</h2></div>{% endif %}
+  {% if message %}<p role="status">ⓘ {{ message }}</p>{% endif %}
+
+  {% if page == 'sources' %}
+  <p>Attach registries using their private laptop IP. A blank Write key keeps reads available. Only ANPR plate editing is available in this slice.</p>
+  <form method="post" action="/sources" class="card" data-attach>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field"><label for="source">Registry</label><select name="source" id="source">{% for s in ['anpr','rto','insurance','theft','morth'] %}<option>{{ s }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="address">Private IP</label><input id="address" name="address" required autocomplete="off"></div>
+    <div class="field"><label for="write-key">Write key (optional)</label><input type="password" id="write-key" name="write_key" autocomplete="off" spellcheck="false"></div>
+    <button class="btn" type="submit">Attach source</button>
+    <p data-attach-status role="status" hidden></p>
+  </form>
+  {% if source_list %}<ul>{% for source in source_list.sources %}<li><strong>{{ source.source_id }}</strong>: {{ source.address or 'Unattached' }} — {{ 'Write access configured' if source.write_configured else 'Read-only: no write key' }}</li>{% endfor %}</ul>{% endif %}
+  {% elif page == 'match' %}
+  <p>Type plate · initial coverage: <strong>RTO / ANPR only</strong>. Ranked similarities offer candidates for review; they do not establish identity or file cases.</p>
+  <form method="post" action="/match" class="search-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field"><label for="plate">Type plate</label><input id="plate" name="plate" maxlength="128" value="{{ query|default('') }}" required></div>
+    <button type="submit" class="btn">Find vehicles</button>
+  </form>
+  {% if result %}
+  <section data-density="compact">
+    <h2 aria-live="polite">{{ '✓' if result.complete else '⚠' }} {{ result.message }}</h2>
+    <p class="tnum">Comparison form: {{ result.query_comparison }} · {{ result.candidates|length }} candidates · {{ '%.0f'|format(result.elapsed_ms) }} ms</p>
+    <p>Provisional config {{ result.config.version }} · distance ≤ {{ result.config.max_distance }}. Similarity is not a probability. Query context is missing (make, model, colour, jurisdiction).</p>
+    <details><summary>Configuration and source completeness evidence</summary><pre class="evidence-json">{{ result.config|tojson(indent=2) }}</pre></details>
+    {% for s in result.sources %}
+    <p class="tnum">{{ '⚠' if s.state in ['no-response','incomplete'] else '✓' }} <strong>{{ s.source_id|upper }}</strong> {{ s.state|replace('-', ' ') }}{% if s.snapshot %} · {{ s.snapshot.rows_returned }}/{{ s.snapshot.cap }} projected rows · observed {{ s.snapshot.observed_at }} · digest {{ s.snapshot.digest }}{% endif %} {{ s.reason or '' }}</p>
+    {% endfor %}
+    <div class="rcards">
+    {% for c in result.candidates %}
+      <article class="rcard"><header class="rcard__head"><div class="rcard__identity"><h3 class="tnum">{{ c.plate.comparison }}</h3><span>RTO {{ c.plate.record.relation }} · {{ c.plate.record.key }}</span></div></header>
+      <div class="rcard__body"><p class="tnum">Raw: {{ c.plate.raw }} · distance {{ c.distance }} · similarity {{ '%.3f'|format(c.similarity) }}</p>
+      <p>Mapping {{ c.plate.mapping_rule_id }} · {{ c.plate.transform_chain|join(' → ') }}</p>
+      <details><summary>Vehicle evidence and all ANPR read evidence ({{ c.anpr|length }})</summary><pre class="evidence-json">{{ c|tojson(indent=2) }}</pre></details>
+      {% if c.anpr %}<details><summary>ANPR raw plates and read IDs</summary><ul>{% for a in c.anpr %}<li class="tnum">{{ a.plate.record.key }} — {{ a.plate.raw }} · distance {{ a.distance }}</li>{% endfor %}</ul></details>{% else %}<p>ANPR: no similar read in the returned snapshot{% if not result.complete %}; coverage incomplete{% endif %}.</p>{% endif %}</div></article>
+    {% endfor %}
+    </div>
+  </section>
+  {% else %}<p>No search yet. Enter a noisy plate to see ranked RTO vehicles and current ANPR evidence.</p>{% endif %}
+  {% elif page == 'data' %}
+  <p>ANPR / plate_reads · edit one existing plate_text. Other fields remain native evidence. Read history before acting on an uncertain write.</p>
+  {% if request.query_params.get('saved') %}<p role="status">✓ Saved ANPR read {{ record.key.read_id if record else '' }}; current record and audit reloaded.</p>{% endif %}
+  {% if reload_id %}<p><a class="btn btn--ghost" href="/data/{{ reload_id }}">Reload current record and audit</a></p>{% endif %}
+  {% if blocked %}<p>Save is disabled until the current record and audit have been read.</p>{% if draft is defined %}<p>Retained draft plate_text: <code>{{ draft }}</code></p>{% endif %}{% endif %}
+  {% if listing %}
+    <p>{{ '⚠ ANPR no response' if listing.state == 'no-response' else '⚠ Results incomplete: source row cap exceeded' if listing.state == 'incomplete' else '✓ Current ANPR snapshot' }}</p>
+    {% if listing.snapshot %}<p class="tnum">{{ listing.snapshot.rows_returned }} rows · {{ listing.snapshot.observed_at }} · {{ listing.snapshot.digest }}</p>
+    <ul>{% for r in listing.snapshot.records if r.relation == 'plate_reads' %}<li class="tnum"><a class="btn btn--ghost" href="/data/{{ r.key.read_id }}">Edit record {{ r.key.read_id }}</a> — {{ r['values'].plate_text }}</li>{% else %}<li>No existing ANPR reads in this snapshot.</li>{% endfor %}</ul>{% endif %}
+  {% endif %}
+  {% if record %}
+  <section class="card" data-density="compact"><h2 class="tnum">ANPR read {{ record.key.read_id }}</h2>
+  <p>Before plate_text: <code>{{ record['values'].plate_text }}</code></p>
+  <details><summary>Native row and expected hash</summary><pre class="evidence-json">{{ record|tojson(indent=2) }}</pre></details>
+  {% if configured %}
+  <form method="post" action="/data/{{ record.key.read_id }}" data-plate-edit data-before="{{ record['values'].plate_text }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="expected_hash" value="{{ record.content_hash }}">
+    <div class="field"><label for="plate-text">After plate_text</label><input id="plate-text" name="plate_text" maxlength="128" required value="{{ record['values'].plate_text }}"></div>
+    <div class="field"><label for="reason">Reason</label><input id="reason" name="reason" maxlength="500" required></div>
+    <label class="part-b-confirm"><input type="checkbox" name="confirmed" value="yes" required> I confirm this before and after change to the synthetic ANPR read.</label>
+    <button type="submit" class="btn">Save plate_text</button>
+  </form>
+  {% else %}<p>ⓘ Read-only: no write key. Configure ANPR access in <a href="/sources">Sources</a>.</p>{% endif %}
+  </section>
+  <h2>Change history</h2><p>Application edits are audited. Direct SQLite edits have no fabricated application audit.</p>
+  {% for a in audit.entries %}<details><summary class="tnum">Audit {{ a.audit_ref }} · {{ a.at }} · {{ a.actor }} · {{ a.reason }}</summary><pre class="evidence-json">{{ a|tojson(indent=2) }}</pre></details>{% else %}<p>No application edits for this read.</p>{% endfor %}
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

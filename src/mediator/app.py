@@ -130,6 +130,9 @@ def create_app(
                 ),
             )
 
+    from mediator.registry import install
+    install(app, app_root, guard)
+
     @app.exception_handler(IncompleteMapping)
     async def incomplete_mapping(_request: Request, exc: IncompleteMapping) -> Response:
         return _json(

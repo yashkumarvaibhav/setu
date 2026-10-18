@@ -201,3 +201,13 @@ def test_a_source_container_is_told_nothing_about_its_peers(tmp_path: Path) -> N
         # Not local, so this container's healthcheck never waits on someone else's laptop.
         assert services[peer]["local"] is False
         assert services[peer]["base_url"] == unattached_url(peer)
+
+
+def test_recreated_main_restores_addresses_from_its_persisted_volume(tmp_path: Path) -> None:
+    root = main_root(tmp_path)
+    with answering("anpr") as client:
+        attach(root, "anpr", "10.20.30.11", client=client)
+    # Compose down/up recreates config from the image, while var/ is the retained volume.
+    (root / "config/services.local.toml").unlink()
+    prepare(root, "main", _configuration_values("demo-operator", "a-long-demo-passphrase"))
+    assert attached_addresses(root) == {"anpr": "10.20.30.11"}

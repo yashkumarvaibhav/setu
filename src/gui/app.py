@@ -331,6 +331,8 @@ def create_app(
     mediator_url: str | None = None,
     require_login: bool = True,
     operator_auth: OperatorAuth | None = None,
+    part_b_exchange: Callable[[str, str, dict[str, Any] | None], dict[str, Any]] | None = None,
+    app_root: Path = APP_ROOT,
 ) -> FastAPI:
     templates = Jinja2Templates(
         directory=str(TEMPLATES),
@@ -422,6 +424,9 @@ def create_app(
     held_demo_reset: DemoResetFn = (
         demo_reset if demo_reset is not None else reset_demo_data
     )
+
+    from gui.part_b import install
+    install(app, templates, gate, app_root, base, part_b_exchange)
 
     @app.get("/health")
     def health() -> JSONResponse:

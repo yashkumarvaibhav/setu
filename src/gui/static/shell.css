@@ -1274,7 +1274,7 @@ main:focus-visible {
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 0;
     height: var(--shell-mobile-nav-height);
     padding: var(--space-1);
@@ -2090,3 +2090,16 @@ main:focus-visible {
   .skeleton::after { animation: none; }
   .nav { backdrop-filter: none; }
 }
+
+/* Part B uses existing shell components; retain comfortable controls around dense evidence. */
+.part-b summary, .part-b-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  cursor: pointer;
+}
+.part-b > nav, .part-b form, .part-b .card { margin-block: var(--space-4); }
+.part-b form { display: grid; gap: var(--space-3); }
+.part-b form .btn { justify-self: start; }
+.part-b p, .part-b li { overflow-wrap: break-word; }

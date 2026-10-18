@@ -144,12 +144,12 @@ def test_mobile_navigation_keeps_every_destination_visible_in_a_fixed_tab_bar() 
     mobile = css[css.index("@media (max-width: 768px)") :]
     assert "bottom: 0" in mobile
     assert "position: fixed" in mobile
-    assert "grid-template-columns: repeat(6, minmax(0, 1fr))" in mobile
+    assert "grid-template-columns: repeat(7, minmax(0, 1fr))" in mobile
     assert "overflow-x: auto" not in mobile
 
     html = TestClient(create_app(require_login=False)).get("/search").text
-    assert html.count('class="nav-label-wide"') == 6
-    assert html.count('class="nav-label-narrow"') == 6
+    assert html.count('class="nav-label-wide"') == 7
+    assert html.count('class="nav-label-narrow"') == 7
     assert ">Schema review<" in html
     assert 'aria-label="Schema review"' in html
     assert 'aria-label="Demo controls"' in html

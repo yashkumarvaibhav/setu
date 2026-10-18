@@ -54,7 +54,8 @@ than a claim in a report.
 The single-machine setup binds to `127.0.0.1`. In the four-laptop Docker demo a registry
 publishes its wrapper port so its peers can reach it over the Wi-Fi; the operator console
 stays on `localhost`, and the databases stay inside Docker with no published ports at all.
-A wrapper is read-only over synthetic data, so what it exposes on the network is a
+Part A wrapper reads expose synthetic data; ANPR now also supports an authenticated,
+audited plate-text edit (see [Part B first slice](docs/part-b-first-slice.md)). Read access is a
 registry's public API and nothing else.
 
 | | |
@@ -71,6 +72,11 @@ collide with anything else on the host.
 ---
 
 ## Four-laptop demo — Windows, Linux or macOS with Docker
+
+For the new two-source typed search and audited ANPR edit, follow the
+[Part B first-slice demo](docs/part-b-first-slice.md) after starting main/RTO/ANPR.
+It includes the Sources form, source-host key display, direct SQLite edit and outage checks.
+
 
 Everyone runs the same Linux image, so every command below is identical in Windows
 PowerShell, a Linux terminal and macOS Terminal. Python and uv run inside the image;

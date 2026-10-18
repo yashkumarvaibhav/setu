@@ -1,0 +1,240 @@
+"""Small Part B pages in the existing shell. All source operations go over mediator HTTP."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import threading
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+
+from common.apitoken import HEADER, TokenUnavailable, api_token
+from gui.auth import COOKIE_NAME, OperatorAuth
+
+Exchange = Callable[[str, str, dict[str, Any] | None], dict[str, Any]]
+UNKNOWN_WRITE = "Write outcome unknown: reload the record before acting"
+
+
+class RegistryError(Exception):
+    def __init__(self, message: str, status: int = 502) -> None:
+        self.message, self.status = message, status
+        super().__init__(message)
+
+
+def http_exchange(
+    root: Path, base: str, method: str, path: str, body: dict[str, Any] | None
+) -> dict[str, Any]:
+    try:
+        token = api_token(root)
+        with httpx.Client(timeout=45) as client:
+            response = client.request(method, base + path, json=body, headers={HEADER: token})
+        payload = response.json()
+        if response.status_code != 200:
+            detail = payload.get("detail", "Registry request failed")
+            raise RegistryError(
+                detail if isinstance(detail, str) else "Invalid request", response.status_code
+            )
+        if not isinstance(payload, dict):
+            raise ValueError()
+        return payload
+    except (httpx.HTTPError, ValueError, TokenUnavailable) as exc:
+        raise RegistryError(
+            UNKNOWN_WRITE
+            if method == "PATCH"
+            else "Registry service unavailable; reload to try again"
+        ) from exc
+
+
+def install(
+    app: FastAPI,
+    templates: Jinja2Templates,
+    gate: OperatorAuth,
+    root: Path,
+    base: str,
+    exchange: Exchange | None = None,
+) -> None:
+    rpc = exchange if exchange is not None else lambda m, p, b: http_exchange(root, base, m, p, b)
+    uncertain: set[tuple[str, int]] = set()
+    state_lock = threading.Lock()
+
+    def session(request: Request) -> str:
+        return hashlib.sha256(request.cookies.get(COOKIE_NAME, "test-session").encode()).hexdigest()
+
+    def csrf(request: Request) -> str:
+        return hmac.new(
+            gate.secret.encode(), ("part-b-csrf:" + session(request)).encode(), hashlib.sha256
+        ).hexdigest()
+
+    def render(request: Request, page: str, **context: Any) -> Response:
+        status = context.pop("status", 200)
+        response = templates.TemplateResponse(
+            request,
+            "part_b.html",
+            {
+                "page": page,
+                "title": {"match": "Find vehicles", "data": "Registry data", "sources": "Sources"}[
+                    page
+                ]
+                + " — Setu",
+                "csrf": csrf(request),
+                **context,
+            },
+            status_code=status,
+        )
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    async def form(request: Request) -> dict[str, str] | None:
+        data = await request.form()
+        token = data.get("csrf", "")
+        if not isinstance(token, str) or not hmac.compare_digest(token, csrf(request)):
+            return None
+        return {name: value for name, value in data.items() if isinstance(value, str)}
+
+    @app.get("/sources")
+    def sources(request: Request, notice: str = "") -> Response:
+        notices = {
+            "configured": "Write access configured",
+            "readonly": "Read-only: no write key",
+            "rejected": "Write key rejected: read-only",
+        }
+        try:
+            return render(
+                request,
+                "sources",
+                source_list=rpc("GET", "/registry/sources", None),
+                message=notices.get(notice, ""),
+            )
+        except RegistryError as exc:
+            return render(request, "sources", error=exc.message, status=exc.status)
+
+    @app.post("/sources")
+    async def attach(request: Request) -> Response:
+        data = await form(request)
+        if data is None:
+            return JSONResponse({"detail": "CSRF check failed"}, status_code=403)
+        try:
+            result = rpc(
+                "POST",
+                "/registry/attach",
+                {
+                    "source": data.get("source", ""),
+                    "address": data.get("address", ""),
+                    "write_key": data.get("write_key", ""),
+                },
+            )
+            notice = (
+                "configured"
+                if result.get("write_configured")
+                else "rejected"
+                if data.get("write_key")
+                else "readonly"
+            )
+            target = "/sources?notice=" + notice
+            if request.headers.get("accept") == "application/json":
+                return JSONResponse({"redirect": target})
+            return RedirectResponse(target, status_code=303)
+        except RegistryError as exc:
+            return render(request, "sources", error=exc.message, status=exc.status)
+
+    @app.get("/match")
+    def find(request: Request) -> Response:
+        return render(request, "match")
+
+    @app.post("/match")
+    async def find_submit(request: Request) -> Response:
+        data = await form(request)
+        if data is None:
+            return JSONResponse({"detail": "CSRF check failed"}, status_code=403)
+        query = data.get("plate", "")
+        try:
+            return render(
+                request,
+                "match",
+                query=query,
+                result=rpc("POST", "/match/vehicles", {"plate": query}),
+            )
+        except RegistryError as exc:
+            return render(request, "match", query=query, error=exc.message, status=exc.status)
+
+    @app.get("/data")
+    def data_list(request: Request) -> Response:
+        try:
+            return render(request, "data", listing=rpc("GET", "/registry/anpr/records", None))
+        except RegistryError as exc:
+            return render(request, "data", error=exc.message, status=exc.status)
+
+    @app.get("/data/{read_id}")
+    def data_record(request: Request, read_id: int) -> Response:
+        try:
+            record = rpc("GET", f"/registry/anpr/records/plate_reads/{read_id}", None)
+            audit = rpc("GET", f"/registry/anpr/audit/{read_id}", None)
+            sources = rpc("GET", "/registry/sources", None)
+            configured = any(
+                s["source_id"] == "anpr" and s["write_configured"] for s in sources["sources"]
+            )
+            with state_lock:
+                uncertain.discard((session(request), read_id))
+            return render(request, "data", record=record, audit=audit, configured=configured)
+        except RegistryError as exc:
+            return render(
+                request,
+                "data",
+                error=exc.message,
+                status=exc.status,
+                reload_id=read_id,
+                blocked=True,
+            )
+
+    @app.post("/data/{read_id}")
+    async def save(request: Request, read_id: int) -> Response:
+        data = await form(request)
+        if data is None:
+            return JSONResponse({"detail": "CSRF check failed"}, status_code=403)
+        key = (session(request), read_id)
+        with state_lock:
+            blocked = key in uncertain
+            # A submitted write must be followed by a fresh read before another write,
+            # even if a second tab posts while this one waits for the wrapper.
+            uncertain.add(key)
+        if blocked:
+            return render(
+                request,
+                "data",
+                error=UNKNOWN_WRITE,
+                blocked=True,
+                reload_id=read_id,
+                draft=data.get("plate_text", ""),
+                status=409,
+            )
+        if data.get("confirmed") != "yes":
+            return render(
+                request,
+                "data",
+                error="Confirm the before and after before saving",
+                blocked=True,
+                reload_id=read_id,
+                status=400,
+            )
+        body = {name: data.get(name, "") for name in ("expected_hash", "plate_text", "reason")}
+        body["actor"] = getattr(request.state, "operator", None) or "operator"
+        try:
+            rpc("PATCH", f"/registry/anpr/records/plate_reads/{read_id}", body)
+            # This GET re-reads current record + audit before enabling a fresh edit.
+            return RedirectResponse(f"/data/{read_id}?saved=1", status_code=303)
+        except RegistryError as exc:
+            return render(
+                request,
+                "data",
+                error=exc.message,
+                blocked=True,
+                reload_id=read_id,
+                draft=data.get("plate_text", ""),
+                status=exc.status,
+            )
