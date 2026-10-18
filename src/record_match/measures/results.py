@@ -47,3 +47,71 @@ class WinklerResult(ComponentResult):
     prefix_length: int | None
     prefix_weight: float
     boosted: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class QGramResult(ComponentResult):
+    q: int
+    padding: str
+    left_tokens: tuple[str, ...] | None
+    right_tokens: tuple[str, ...] | None
+    intersection: tuple[str, ...] | None
+    union: tuple[str, ...] | None
+
+
+@dataclass(frozen=True)
+class TermWeight:
+    term: str
+    tf: int
+    df: int
+    idf: float
+    weight: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class CosineResult(ComponentResult):
+    corpus_digest: str
+    idf_mode: str
+    representation: str
+    left_vector: tuple[TermWeight, ...] | None
+    right_vector: tuple[TermWeight, ...] | None
+    unseen_left: tuple[str, ...] | None
+    unseen_right: tuple[str, ...] | None
+    dot_product: float | None
+    left_norm: float | None
+    right_norm: float | None
+    zero_norm: bool
+
+
+@dataclass(frozen=True)
+class SubstringBlock:
+    left_start: int
+    right_start: int
+    length: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class RatcliffResult(ComponentResult):
+    matched_characters: int | None
+    blocks: tuple[SubstringBlock, ...] | None
+
+
+@dataclass(frozen=True, kw_only=True)
+class SoundexResult:
+    code: str | None
+    missing: bool
+    explanation: str
+    config_version: str
+    identity_evidence: Literal[False] = False
+
+
+@dataclass(frozen=True)
+class PhoneticRun:
+    kind: Literal["letters", "digits"]
+    raw: str
+    code: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class PlateSoundexResult(SoundexResult):
+    runs: tuple[PhoneticRun, ...] | None
