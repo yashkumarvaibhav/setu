@@ -59,6 +59,8 @@ OBSERVED_SHAPE = [
     ("body_type", "TEXT", 0, 0),
     ("colour_seen", "TEXT", 0, 0),
     ("axle_count", "INTEGER", 0, 0),
+    ("make_seen", "TEXT", 0, 0),
+    ("model_seen", "TEXT", 0, 0),
 ]
 
 

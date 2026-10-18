@@ -43,5 +43,6 @@ erDiagram
         text vehicle_class
         date registered_on
         text rto_code
+        text colour
     }
 ```

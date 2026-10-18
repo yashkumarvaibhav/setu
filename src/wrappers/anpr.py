@@ -51,6 +51,7 @@ from sources.anpr.schema import (
     CAMERAS_COLUMNS,
     OBSERVED_VEHICLE_COLUMNS,
     PLATE_READS_COLUMNS,
+    apply_schema,
 )
 from sources.anpr.store import connect
 from sources.settings import Settings, load_settings
@@ -60,7 +61,7 @@ from .source import OperationNotSupported, SourceUnavailable, UnknownRelation
 from .sql import Placeholder, translate
 
 SOURCE_ID = "anpr"
-SCHEMA_VERSION = "anpr-1"
+SCHEMA_VERSION = "anpr-2"
 WIRE_FORMAT = WireFormat.JSON
 ROW_CAP = 5000
 """Ceiling on rows returned in one answer.
@@ -172,6 +173,8 @@ DESCRIPTOR = SourceDescriptor(
                 _attr("body_type", TEXT),
                 _attr("colour_seen", TEXT),
                 _attr("axle_count", INT),
+                _attr("make_seen", TEXT, description="Supplied observation, not image inference."),
+                _attr("model_seen", TEXT, description="Supplied observation, not image inference."),
             ),
         ),
     ),
@@ -191,6 +194,8 @@ class AnprSource:
         self._settings = settings if settings is not None else load_settings(app_root)
         ensure_source_key(app_root, SOURCE_ID)
         if self.database.is_file():
+            with closing(connect(self.database)) as conn, conn:
+                apply_schema(conn)
             migrate(self.database)
 
     @property

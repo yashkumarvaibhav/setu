@@ -588,6 +588,8 @@ def generate_corpus(seed: int = SEED) -> Corpus:
                     "body_type": seen_body,
                     "colour_seen": vehicle.colour,
                     "axle_count": vehicle.axle_count,
+                    "make_seen": vehicle.make,
+                    "model_seen": vehicle.model,
                 }
             )
             read_id += 1
@@ -630,6 +632,7 @@ def generate_corpus(seed: int = SEED) -> Corpus:
                 "vehicle_class": vehicle.vehicle_class,
                 "registered_on": vehicle.registered_on.isoformat(),
                 "rto_code": vehicle.rto_code,
+                "colour": vehicle.colour,
             }
         )
         fitness.append(

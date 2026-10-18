@@ -100,7 +100,12 @@ def _insert(
     payload: list[dict[str, object]] = []
     for index, row in enumerate(rows):
         try:
-            payload.append({name: row[name] for name in columns})
+            payload.append(
+                {
+                    name: (row.get(name) if name in ("make_seen", "model_seen") else row[name])
+                    for name in columns
+                }
+            )
         except KeyError as exc:
             raise LoadError(f"{table} row {index} missing {exc}") from exc
     conn.executemany(f"INSERT INTO {table} ({col_sql}) VALUES ({placeholders})", payload)

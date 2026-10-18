@@ -23,6 +23,8 @@ erDiagram
         text body_type
         text colour_seen
         integer axle_count
+        text make_seen
+        text model_seen
     }
     plate_edit_audit {
         integer audit_ref PK

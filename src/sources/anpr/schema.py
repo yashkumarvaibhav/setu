@@ -28,6 +28,8 @@ OBSERVED_VEHICLE_COLUMNS: tuple[str, ...] = (
     "body_type",
     "colour_seen",
     "axle_count",
+    "make_seen",
+    "model_seen",
 )
 
 DDL: tuple[str, ...] = (
@@ -69,3 +71,9 @@ def apply_schema(conn: sqlite3.Connection) -> None:
     conn.execute("PRAGMA foreign_keys=ON")
     for statement in DDL:
         conn.execute(statement)
+
+    # SQLite has no ADD COLUMN IF NOT EXISTS. Never rebuild populated tables.
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(observed_vehicle)")}
+    for name in ("make_seen", "model_seen"):
+        if name not in columns:
+            conn.execute(f"ALTER TABLE observed_vehicle ADD COLUMN {name} TEXT")

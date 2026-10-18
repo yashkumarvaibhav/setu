@@ -71,7 +71,7 @@ rto (PostgreSQL)                      insurance (MariaDB)
     chassis_no UK, engine_no,             insurer_code FK, cover_type ENUM,
     owner_id FK, make, model, variant,    start_dt VARCHAR(10), end_dt VARCHAR(10),
     fuel, vehicle_class,                  premium_inr DECIMAL(10,2), pol_status)
-    registered_on DATE, rto_code)       insurer(insurer_code PK, insurer_name,
+    registered_on DATE, rto_code, colour TEXT NULL)       insurer(insurer_code PK, insurer_name,
   owner(owner_id PK, owner_full_name,     irdai_licence)
     father_name, address_line, city,    claim(claim_id PK, policy_no FK,
     state, pincode, mobile)               claim_dt, claim_amount_inr, claim_status)
@@ -89,7 +89,8 @@ anpr (SQLite)                         theft (SQLite, a separate file)
     latitude, longitude, highway_code,    facility_name, hulk_weight_kg)
     jurisdiction)
   observed_vehicle(read_id PK FK,
-    body_type, colour_seen, axle_count)
+    body_type, colour_seen, axle_count,
+    make_seen TEXT NULL, model_seen TEXT NULL)
 
 morth (filesystem JSON documents)
   enforcement_case/{case_ref}.json = { case_ref, vehicle_id, opened_on, category,
@@ -133,3 +134,22 @@ mean three unrelated things. A matcher that never rejects a pair has not been de
 
 All plates are synthetic and come from the reserved block `ZZ` — not a MoRTH-issued state
 code. No real plate, person, policy, FIR or mobile number appears anywhere in this project.
+
+
+## Part B additive schema upgrade
+
+RTO `registration.colour` and ANPR `observed_vehicle.make_seen` / `model_seen` are
+nullable text. Source startup adds missing columns in place, preserving raw data;
+legacy rows receive NULL, never an inferred clean value. ANPR context is supplied
+observation, never inferred from a plate crop. Both descriptors and live profiles
+include these fields (`rto-2`, `anpr-2`). Loaders accept older corpus slices missing
+the optional columns. No plate-domain constraint is installed: an evaluator may
+insert any plate or noisy spelling, including leading-character damage.
+
+Reviewed Part B mappings are native identity projections under `PB-NATIVE-1`:
+`rto.registration.colour` → RTO candidate colour evidence;
+`anpr.observed_vehicle.make_seen` / `model_seen` → supplied make/model evidence.
+Each retains its native key, source, hash and identity transform. The existing
+Part A global GAV schema and accepted correspondence ledger are preserved;
+these Part B context fields do not create another global relation or change its
+published matcher weights. Context scoring lands with the later all-source task.

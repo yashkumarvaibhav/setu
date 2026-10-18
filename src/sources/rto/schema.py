@@ -38,6 +38,7 @@ REGISTRATION_COLUMNS: tuple[str, ...] = (
     "vehicle_class",
     "registered_on",
     "rto_code",
+    "colour",
 )
 FITNESS_COLUMNS: tuple[str, ...] = (
     "registration_mark",
@@ -110,3 +111,5 @@ def apply_schema(conn: Any) -> None:
     with conn.cursor() as cur:
         for statement in DDL:
             cur.execute(statement)
+        # B§3: additive only; existing values remain unknown until explicitly edited.
+        cur.execute("ALTER TABLE registration ADD COLUMN IF NOT EXISTS colour TEXT")

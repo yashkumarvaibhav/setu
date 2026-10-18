@@ -49,6 +49,7 @@ from sources.rto.schema import (
     HYPOTHECATION_COLUMNS,
     OWNER_COLUMNS,
     REGISTRATION_COLUMNS,
+    apply_schema,
 )
 from sources.rto.store import connect
 from sources.settings import Settings, load_settings
@@ -58,7 +59,7 @@ from .source import SourceUnavailable, UnknownRelation
 from .sql import Placeholder, identifier, translate
 
 SOURCE_ID = "rto"
-SCHEMA_VERSION = "rto-1"
+SCHEMA_VERSION = "rto-2"
 WIRE_FORMAT = WireFormat.JSON
 ROW_CAP = 5000
 
@@ -171,6 +172,7 @@ DESCRIPTOR = SourceDescriptor(
                     "(H3). insurance keeps DD-MM-YYYY in a VARCHAR on purpose.",
                 ),
                 _attr("rto_code", TEXT),
+                _attr("colour", TEXT, description="Recorded paint colour; may contain desk typos."),
             ),
         ),
         RelationDescriptor(
@@ -231,6 +233,10 @@ class RtoSource:
         self._settings = (
             settings if settings is not None else load_settings(app_root)
         )
+
+        # Local and container startup both upgrade this source without reseeding.
+        with self._open() as conn:
+            apply_schema(conn)
 
     @property
     def source_id(self) -> str:

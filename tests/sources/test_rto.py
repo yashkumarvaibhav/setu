@@ -147,6 +147,7 @@ def test_schema_matches_section_4_3(settings: Any, loaded: Any) -> None:
             "vehicle_class",
             "registered_on",
             "rto_code",
+            "colour",
         ]
         assert registration["registration_mark"]["data_type"] == "text"
         assert registration["chassis_no"]["is_nullable"] == "NO"

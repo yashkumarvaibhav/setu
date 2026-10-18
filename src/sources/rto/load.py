@@ -66,9 +66,7 @@ def load(*, settings: Settings, corpus_dir: Path) -> LoadReport:
             n_owner = _insert(cur, "owner", OWNER_COLUMNS, owners)
             n_registration = _insert(cur, "registration", REGISTRATION_COLUMNS, registrations)
             n_fitness = _insert(cur, "fitness", FITNESS_COLUMNS, fitness)
-            n_hypothecation = _insert(
-                cur, "hypothecation", HYPOTHECATION_COLUMNS, hypothecation
-            )
+            n_hypothecation = _insert(cur, "hypothecation", HYPOTHECATION_COLUMNS, hypothecation)
             # `owner_id` is SERIAL but the corpus supplies its own ids, so the
             # sequence is still at 1 after a load. Leave it past the highest id
             # or the next DEFAULT insert collides with a corpus row.
@@ -143,7 +141,9 @@ def _insert(
     payload: list[dict[str, object]] = []
     for index, row in enumerate(rows):
         try:
-            record: dict[str, object] = {name: row[name] for name in columns}
+            record: dict[str, object] = {
+                name: (row.get(name) if name in ("colour",) else row[name]) for name in columns
+            }
         except KeyError as exc:
             raise LoadError(f"{table} row {index} missing {exc}") from exc
         for column in date_columns:
