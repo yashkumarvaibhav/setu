@@ -120,7 +120,9 @@ def profiles() -> Mapping[tuple[str, str, str], AttributeProfile]:
             for column in sorted({key for row in rows for key in row}):
                 values = [row.get(column) for row in rows]
                 built[(source, relation, column)] = profile_attribute(
-                    relation, column, values  # type: ignore[arg-type]
+                    relation,
+                    column,
+                    values,  # type: ignore[arg-type]
                 )
     return built
 
@@ -132,7 +134,12 @@ def _profile(key: tuple[str, str, str]) -> AttributeProfile:
 def test_the_five_shared_key_columns_are_all_profiled() -> None:
     """Guards every number below: a typo in a key would silently skip an assertion."""
     assert set(profiles()) >= CARRIERS
-    assert len(profiles()) == 87
+    assert len(profiles()) == 90
+    assert {
+        ("rto", "registration", "colour"),
+        ("anpr", "observed_vehicle", "make_seen"),
+        ("anpr", "observed_vehicle", "model_seen"),
+    } <= set(profiles())
     for key in FIVE.values():
         assert _profile(key).distinct_count > 0, key
 
@@ -369,7 +376,7 @@ def _synthetic(
 def test_the_generated_corpus_has_no_nulls_at_all() -> None:
     """Stated up front, because it decides how criterion 4 can honestly be tested.
 
-    None of the 87 columns contains a null, though many are *declared* nullable — the
+    None of the 90 columns contains a null, though many are *declared* nullable — the
     descriptor flag says what the schema permits, not what the data holds. This is
     consistent with `§5`: its hazard table has no null-heavy-column entry, and `H10`
     is **row**-level absence — a vehicle missing from a source — not column-level
@@ -417,9 +424,9 @@ def test_the_shared_key_is_a_key_in_seven_of_its_nine_carriers() -> None:
     assert CARRIERS - unique == {FIVE["anpr"], FIVE["insurance"]}
     assert uniqueness(_profile(FIVE["anpr"])) == pytest.approx(0.115, abs=5e-4)
     assert uniqueness(_profile(FIVE["insurance"])) == pytest.approx(0.694, abs=5e-4)
-    assert cardinality_similarity(
-        _profile(FIVE["anpr"]), _profile(FIVE["rto"])
-    ) == pytest.approx(0.557, abs=5e-3)
+    assert cardinality_similarity(_profile(FIVE["anpr"]), _profile(FIVE["rto"])) == pytest.approx(
+        0.557, abs=5e-3
+    )
 
 
 def test_a_declared_key_stays_below_the_reject_line_against_a_nullable_column() -> None:

@@ -1,0 +1,78 @@
+{
+  "entities": [
+    "vehicle-005",
+    "vehicle-006",
+    "vehicle-007",
+    "vehicle-008",
+    "vehicle-013",
+    "vehicle-014",
+    "vehicle-015",
+    "vehicle-016",
+    "vehicle-021",
+    "vehicle-022",
+    "vehicle-023",
+    "vehicle-024",
+    "vehicle-029",
+    "vehicle-030",
+    "vehicle-031",
+    "vehicle-032",
+    "vehicle-037",
+    "vehicle-038",
+    "vehicle-039",
+    "vehicle-040",
+    "vehicle-045",
+    "vehicle-046",
+    "vehicle-047",
+    "vehicle-048",
+    "vehicle-053",
+    "vehicle-054",
+    "vehicle-055",
+    "vehicle-056",
+    "vehicle-061",
+    "vehicle-062",
+    "vehicle-063",
+    "vehicle-064",
+    "vehicle-069",
+    "vehicle-070",
+    "vehicle-071",
+    "vehicle-072",
+    "vehicle-077",
+    "vehicle-078",
+    "vehicle-079",
+    "vehicle-080",
+    "vehicle-085",
+    "vehicle-086",
+    "vehicle-087",
+    "vehicle-088",
+    "vehicle-093",
+    "vehicle-094",
+    "vehicle-095",
+    "vehicle-096"
+  ],
+  "entity_count": 48,
+  "native_hash": "32f59d091699182425ecb794d66b6cf6e2eb53b935d65c3cb6c3900489d91f25",
+  "no_match": [
+    {
+      "expected_entities": [],
+      "query": "ZZ8BWH4524",
+      "split": "test"
+    },
+    {
+      "expected_entities": [],
+      "query": "ZZ1CMH0316",
+      "split": "test"
+    },
+    {
+      "expected_entities": [],
+      "query": "ZZ4NLG7987",
+      "split": "test"
+    },
+    {
+      "expected_entities": [],
+      "query": "ZZ6CAZ9942",
+      "split": "test"
+    }
+  ],
+  "split": "test",
+  "version": "part-b-v1"
+}

@@ -122,3 +122,12 @@ MoRTH-issued state or union-territory code, so no generated plate can collide wi
 registration. Owner names, father's names, addresses, mobile numbers, chassis numbers, engine
 numbers, policy numbers and FIR numbers are all generated. No real person, vehicle, policy or
 case appears anywhere in this repository, and none ever will.
+
+## Part B noisy fixtures
+
+The counts and named fixtures above describe the reproducible **Part A baseline**.
+Fresh portable source volumes additionally receive the separate 98-vehicle Part B
+set. Existing volumes are migrated in place without row generation or reseeding.
+The complete cohort sizes, offline labels/splits/hashes, smoke generation and
+explicit insert-only installation for retained volumes are documented in
+[`part-b/data.md`](part-b/data.md). Runtime source rows contain recorded noise only.

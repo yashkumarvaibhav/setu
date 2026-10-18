@@ -71,8 +71,9 @@ def initialize_source(root: Path, role: str) -> None:
         return
     settings = load_settings(root)
     store = import_module(f"sources.{role}.store")
-    outcome = (store.ensure(settings) if role in {"rto", "insurance"}
-               else store.ensure(root, settings))
+    outcome = (
+        store.ensure(settings) if role in {"rto", "insurance"} else store.ensure(root, settings)
+    )
     if outcome != "created":
         raise ManagerError(
             f"{role}: existing store has no initialization marker; refusing to reseed. "
@@ -81,7 +82,10 @@ def initialize_source(root: Path, role: str) -> None:
     emit_corpus(root / "var/corpus")
     loader = import_module(f"sources.{role}.load")
     loader.load_app(root, settings)
-    marker.write_text("synthetic baseline initialized; preserve on restart\n")
+    from sources.demo import install_demo
+
+    install_demo(root, role)
+    marker.write_text("synthetic baseline + Part B initialized; preserve on restart\n")
     print(f"initialized fresh {role} synthetic store", flush=True)
 
 
@@ -217,6 +221,17 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     role = args[0] if args else ""
     try:
+        if role == "demo-data":
+            from sources.demo import install_demo
+
+            if len(args) != 2:
+                raise ManagerError("usage: demo-data <registry> (stop its wrapper first)")
+            if args[1] not in SOURCE_PORTS:
+                raise ManagerError("demo-data requires one registry name")
+            prepare(ROOT, args[1], os.environ)
+            count = install_demo(ROOT, args[1])
+            print(f"{args[1]}: inserted {count} demo rows; existing rows preserved")
+            return 0
         if role == "write-token":
             from common.source_access import source_key
 
@@ -278,8 +293,19 @@ def main(argv: list[str] | None = None) -> int:
             run_main(ROOT)
             return 0
         initialize_source(ROOT, role)
-        os.execv(sys.executable, [sys.executable, "-m", "wrappers.serve", role,
-                                 "--host", "0.0.0.0", "--port", str(SOURCE_PORTS[role])])
+        os.execv(
+            sys.executable,
+            [
+                sys.executable,
+                "-m",
+                "wrappers.serve",
+                role,
+                "--host",
+                "0.0.0.0",
+                "--port",
+                str(SOURCE_PORTS[role]),
+            ],
+        )
     except Exception as exc:
         print(f"Setu container: {exc}", file=sys.stderr)
         return 1

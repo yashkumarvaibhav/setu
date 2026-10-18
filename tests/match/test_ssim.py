@@ -59,9 +59,7 @@ SSIM_MODULE = Path(__file__).resolve().parents[2] / "src" / "match" / "ssim.py"
 def test_a_descriptor_becomes_a_three_level_tree() -> None:
     tree = tree_of(RTO)
     assert tree.root.name == "rto"
-    assert [child.name for child in tree.root.children] == [
-        r.name for r in RTO.relations
-    ]
+    assert [child.name for child in tree.root.children] == [r.name for r in RTO.relations]
     assert tree.nodes()[("rto", "registration", "make")].declared_type is AttributeType.STRING
     assert len(tree.paths()) == 1 + len(RTO.relations) + sum(
         len(r.attributes) for r in RTO.relations
@@ -71,9 +69,7 @@ def test_a_descriptor_becomes_a_three_level_tree() -> None:
 def test_leaves_are_attributes_and_internal_nodes_are_the_source_and_its_relations() -> None:
     """A leaf is a leaf because it has no children, not because a field says so."""
     tree = tree_of(RTO)
-    assert set(tree.internal_paths()) == {("rto",)} | {
-        ("rto", r.name) for r in RTO.relations
-    }
+    assert set(tree.internal_paths()) == {("rto",)} | {("rto", r.name) for r in RTO.relations}
     assert set(tree.leaf_paths()) == {
         ("rto", r.name, a.name) for r in RTO.relations for a in r.attributes
     }
@@ -321,12 +317,13 @@ def test_structure_alone_ranks_the_shared_key_alike_across_all_five_sources() ->
     `§8.2` gives it. Pinned because `SETU-0024`'s combiner depends on these exact
     numbers to clear `θ`.
     """
+    # SETU-0060 adds native context leaves; D-064 records score drift, not new weights.
     expected = {
-        ("anpr", "plate_reads", "plate_text"): 0.704,
+        ("anpr", "plate_reads", "plate_text"): 0.709,
         ("insurance", "policy", "vehicle_regn"): 0.815,
         ("rto", "registration", "registration_mark"): 0.772,
-        ("rto", "fitness", "registration_mark"): 0.768,
-        ("rto", "hypothecation", "registration_mark"): 0.776,
+        ("rto", "fitness", "registration_mark"): 0.767,
+        ("rto", "hypothecation", "registration_mark"): 0.775,
         ("theft", "theft_report", "veh_reg_num"): 0.791,
         ("theft", "scrappage", "veh_reg_num"): 0.778,
         ("morth", "enforcement_case", "vehicle_id"): 0.691,
@@ -342,13 +339,13 @@ def test_structure_alone_ranks_the_shared_key_alike_across_all_five_sources() ->
 def test_ssim_is_context_not_identity() -> None:
     """The number `D-030`'s consequences section publishes rather than smooths.
 
-    A similar relation pair lifts every attribute under it, so `make` scores 0.769
+    A similar relation pair lifts every attribute under it, so `make` scores 0.771
     against `image_ref` — nonsense on its own. Asserted so that a later "fix" that
     quietly suppressed it has to argue with `D-006`'s weights instead.
     """
     match = ssim(tree_of(RTO), tree_of(ANPR))
     absurd = match.leaf(("rto", "registration", "make"), ("anpr", "plate_reads", "image_ref"))
-    assert absurd == pytest.approx(0.769, abs=5e-4)
+    assert absurd == pytest.approx(0.771, abs=5e-4)
     # The two names have nothing in common — no shared token after the thesaurus.
     assert not token_set("make") & token_set("image_ref")
     # And `Lsim` still gives the pair 0.6, purely from edit distance between `make`
@@ -535,9 +532,7 @@ def test_f25_aligns_across_a_depth_mismatch() -> None:
     for leaf in ("City", "Street"):
         aligned, _ = match.best_match(("PO", "POShipTo", leaf))
         assert aligned == ("PurchaseOrder", "DeliverTo", "Address", leaf)
-    assert len(("PO", "POShipTo", "City")) != len(
-        ("PurchaseOrder", "DeliverTo", "Address", "City")
-    )
+    assert len(("PO", "POShipTo", "City")) != len(("PurchaseOrder", "DeliverTo", "Address", "City"))
 
 
 def test_f25_matches_the_two_container_nodes_the_slide_draws() -> None:
@@ -561,11 +556,11 @@ def test_f25_matches_the_two_container_nodes_the_slide_draws() -> None:
 
 # ── criterion 3: same-source structure beats unrelated cross-source (D-031) ─────
 
+
 def _attribute_paths(descriptor: SourceDescriptor, relation: str) -> list[tuple[str, ...]]:
     """Every leaf path of one relation, as `Ssim` addresses them."""
     return [
-        (descriptor.source_id, relation, a.name)
-        for a in descriptor.relation(relation).attributes
+        (descriptor.source_id, relation, a.name) for a in descriptor.relation(relation).attributes
     ]
 
 
@@ -591,13 +586,13 @@ def test_same_source_relations_outrank_unrelated_cross_source_ones() -> None:
         name: across.node(("rto", "registration"), ("anpr", name)) for name in UNRELATED_ANPR
     }
     assert min(same_source.values()) > max(unrelated.values()), (same_source, unrelated)
-    assert same_source["fitness"] == pytest.approx(0.564, abs=5e-4)
-    assert unrelated["cameras"] == pytest.approx(0.398, abs=5e-4)
+    assert same_source["fitness"] == pytest.approx(0.566, abs=5e-4)
+    assert unrelated["cameras"] == pytest.approx(0.399, abs=5e-4)
 
     # And the one anpr relation that beats them is the one sharing the key.
     shared = across.node(("rto", "registration"), ("anpr", "plate_reads"))
     assert shared > max(same_source.values())
-    assert shared == pytest.approx(0.707, abs=5e-4)
+    assert shared == pytest.approx(0.713, abs=5e-4)
 
 
 def test_registration_attributes_score_higher_against_fitness_than_unrelated_anpr() -> None:
@@ -612,16 +607,16 @@ def test_registration_attributes_score_higher_against_fitness_than_unrelated_anp
     all_pairs_unrelated = mean(across.leaf(a, b) for a in registration for b in unrelated)
     assert all_pairs_fitness > all_pairs_unrelated
     assert (all_pairs_fitness, all_pairs_unrelated) == (
-        pytest.approx(0.505, abs=5e-4),
-        pytest.approx(0.439, abs=5e-4),
+        pytest.approx(0.503, abs=5e-4),
+        pytest.approx(0.456, abs=5e-4),
     )
 
     best_fitness = mean(max(within.leaf(a, b) for b in fitness) for a in registration)
     best_unrelated = mean(max(across.leaf(a, b) for b in unrelated) for a in registration)
     assert best_fitness > best_unrelated
     assert (best_fitness, best_unrelated) == (
-        pytest.approx(0.633, abs=5e-4),
-        pytest.approx(0.547, abs=5e-4),
+        pytest.approx(0.628, abs=5e-4),
+        pytest.approx(0.579, abs=5e-4),
     )
 
 
@@ -630,11 +625,11 @@ def test_the_foreign_key_vicinity_widens_criterion_three_it_does_not_create_it()
 
     Criterion 3 holds without the cross-edges too, so the honest claim is about
     *margin*, not truth: at relation level the gap between `registration ↔ fitness`
-    and `registration ↔ anpr.cameras` is 0.069 without the vicinity and 0.166 with
-    it, and 0.069 across scores that span 0.33 to 0.71 is too thin to call structure.
+    and `registration ↔ anpr.cameras` is 0.068 without the vicinity and 0.167 with
+    it, and 0.068 across scores that span 0.33 to 0.71 is too thin to call structure.
 
     The one place it does decide the outcome is the aggregation over **all** of
-    `anpr`: without the vicinity `fitness` loses outright (0.452 against 0.482), which
+    `anpr`: without the vicinity `fitness` loses outright (0.448 against 0.488), which
     is the reading `D-031` rejects — so the mechanism is justified by the margin, and
     the reading is justified separately.
     """
@@ -649,17 +644,17 @@ def test_the_foreign_key_vicinity_widens_criterion_three_it_does_not_create_it()
     with_edges = ssim(tree_of(RTO), tree_of(RTO)).node(
         ("rto", "registration"), ("rto", "fitness")
     ) - ssim(tree_of(RTO), tree_of(ANPR)).node(("rto", "registration"), ("anpr", "cameras"))
-    assert without == pytest.approx(0.069, abs=5e-4)
+    assert without == pytest.approx(0.068, abs=5e-4)
     assert with_edges == pytest.approx(0.167, abs=5e-4)
 
     registration = _attribute_paths(RTO, "registration")
     fitness = _attribute_paths(RTO, "fitness")
     all_anpr = [p for r in ANPR.relations for p in _attribute_paths(ANPR, r.name)]
     assert mean(within.leaf(a, b) for a in registration for b in fitness) == pytest.approx(
-        0.452, abs=5e-4
+        0.448, abs=5e-4
     )
     assert mean(across.leaf(a, b) for a in registration for b in all_anpr) == pytest.approx(
-        0.482, abs=5e-4
+        0.488, abs=5e-4
     )
 
 

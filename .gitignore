@@ -29,3 +29,7 @@ config/services.local.toml
 # runtime and live in config/services.local.toml; database passwords never leave
 # the laptop that generated them, inside that registry's own volume.
 .demo/
+
+# Regenerable native benchmark inputs; offline labels/splits/hashes stay versioned.
+/benchmarks/part-b/v1/native/
+/benchmarks/part-b/v1/smoke/

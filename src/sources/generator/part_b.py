@@ -290,7 +290,7 @@ def generate_part_b(seed: int = SEED) -> PartBCorpus:
                 read = (
                     900060
                     if fixture == "FIXTURE_B_OCR_SUBSTITUTION" and variant == 0
-                    else (910000 + index * 10 + variant)
+                    else (1000000 + int(_token("read", index * 3 + variant, seed), 16) % 100000000)
                 )
                 clean_plate = _spelling(plate, "anpr")
                 raw = _plate_noise(plate, cohort, member, "anpr")
@@ -431,7 +431,7 @@ def generate_part_b(seed: int = SEED) -> PartBCorpus:
     return PartBCorpus(datasets, truth)
 
 
-def corpus_hash(datasets: dict[str, Any]) -> str:
+def corpus_hash(datasets: object) -> str:
     return hashlib.sha256(
         json.dumps(datasets, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()

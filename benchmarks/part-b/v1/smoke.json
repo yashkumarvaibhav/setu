@@ -1,0 +1,22 @@
+{
+  "entities": [
+    "vehicle-001",
+    "vehicle-009",
+    "vehicle-017",
+    "vehicle-025",
+    "vehicle-033",
+    "vehicle-041",
+    "vehicle-049",
+    "vehicle-057",
+    "vehicle-065",
+    "vehicle-073",
+    "vehicle-081",
+    "vehicle-082",
+    "vehicle-089",
+    "vehicle-097",
+    "vehicle-098"
+  ],
+  "entity_count": 15,
+  "split": "validation subset",
+  "version": "part-b-v1"
+}

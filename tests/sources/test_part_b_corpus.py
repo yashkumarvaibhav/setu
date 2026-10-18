@@ -130,23 +130,53 @@ def test_reserved_allocation_has_only_declared_close_neighbours() -> None:
 
     corpus = generate_part_b()
     baseline = [v.canon for v in generate_corpus().vehicles]
-    entities = corpus.truth['entities']
-    allowed = {frozenset(pair) for pair in corpus.truth['hard_negatives']}
-    for i,entity in enumerate(entities):
-        plate = entity['clean']['plate']
+    entities = corpus.truth["entities"]
+    allowed = {frozenset(pair) for pair in corpus.truth["hard_negatives"]}
+    for i, entity in enumerate(entities):
+        plate = entity["clean"]["plate"]
         assert RESERVED_PLATE.fullmatch(plate)
         if plate != FIXTURE_B_OCR_SUBSTITUTION:
-            assert all(_distance(plate,p) >= 4 for p in baseline)
+            assert all(_distance(plate, p) >= 4 for p in baseline)
         for other in entities[:i]:
-            if frozenset((entity['id'],other['id'])) not in allowed:
-                assert _distance(plate,other['clean']['plate']) >= 4
+            if frozenset((entity["id"], other["id"])) not in allowed:
+                assert _distance(plate, other["clean"]["plate"]) >= 4
 
 
 def test_generated_documents_allow_raw_noise_without_a_reserved_plate_validator() -> None:
     from sources.morth.schema import validate
-    for relations in [generate_part_b().datasets['morth']]:
-        for relation,rows in relations.items():
+
+    for relations in [generate_part_b().datasets["morth"]]:
+        for relation, rows in relations.items():
             for row in rows:
-                validate(relation,row)
-    validate('challan', {'challan_no':'TEST','vehicle_id':'dl 8c ab 1234?',
-             'issued_on':'01/01/2026','section':'TEST','amount_inr':1,'paid':True})
+                validate(relation, row)
+    validate(
+        "challan",
+        {
+            "challan_no": "TEST",
+            "vehicle_id": "dl 8c ab 1234?",
+            "issued_on": "01/01/2026",
+            "section": "TEST",
+            "amount_inr": 1,
+            "paid": True,
+        },
+    )
+
+
+def test_native_keys_are_unique_and_default_threshold_neighbours_are_planted() -> None:
+    from mediator.resolve import confusion_distance
+
+    corpus = generate_part_b()
+    for relations in corpus.datasets.values():
+        for rows in relations.values():
+            keys = [next(iter(row.values())) for row in rows]
+            assert len(keys) == len(set(keys))
+    baseline = [v.canon for v in generate_corpus().vehicles]
+    entities = corpus.truth["entities"]
+    allowed = {frozenset(pair) for pair in corpus.truth["hard_negatives"]}
+    for i, entity in enumerate(entities):
+        plate = entity["clean"]["plate"]
+        if plate != "ZZ0ABA0060":
+            assert all(confusion_distance(plate, p) > 2 for p in baseline)
+        for other in entities[:i]:
+            if frozenset((entity["id"], other["id"])) not in allowed:
+                assert confusion_distance(plate, other["clean"]["plate"]) > 2

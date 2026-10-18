@@ -1,5 +1,13 @@
 **Rubric item 5 — schema matching / mapping algorithm.**
 
+The numeric report tables below capture the Part A schema (`anpr-1`, `rto-1`).
+SETU-0060 adds three native context fields; current descriptors/profiles include them,
+so live structural scores change slightly while the published weights stay fixed.
+See [Part B schema regression evidence](part-b/data.md#schema-regression-evidence)
+for the re-measured structural values. These Part A tables are not a Part B record
+matcher selection or a claim about its new noisy corpus.
+
+
 | Name | Roll number | Role |
 |---|---|---|
 | Yash Kumar Vaibhav | MT25091 | Team lead |
