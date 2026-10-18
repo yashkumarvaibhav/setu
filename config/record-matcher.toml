@@ -1,0 +1,10 @@
+# Provisional first slice (D-060). Hand-set; not a calibrated identity probability.
+# C§14.1: unit insertion/deletion/other substitution; listed OCR pairs cost 0.3.
+# Exhaustive threshold verification, including plausible exact input; no top-k/prefix gate.
+version = "weighted-baseline-1"
+method = "legacy OCR weighted Levenshtein"
+max_distance = 2.0
+edit_cost = 1.0
+ocr_substitution_cost = 0.3
+ocr_pairs = "O0,I1,S5,B8,Z2 (bidirectional)"
+selection = "provisional; benchmark selection in SETU-0068"

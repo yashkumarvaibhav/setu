@@ -315,3 +315,16 @@ def test_this_wrapper_opens_only_this_source() -> None:
             assert not name.startswith(f"wrappers.{other}"), f"rto wrapper imports {name}"
         assert "pymysql" not in name
         assert "sqlite3" not in name
+
+
+def test_part_b_snapshot_is_current_and_counts_combined_relations(source: RtoSource) -> None:
+    snapshot = source.records()
+    assert snapshot.complete
+    assert {row.relation for row in snapshot.records} == set(RELATION_COLUMNS)
+    assert any(
+        row.values.get("registration_mark") == Plate(FIXTURE_SCRAPPED_STILL_SIGHTED).hyphenated
+        for row in snapshot.records
+        if row.relation == "registration"
+    )
+    partial = source.records(cap=1)
+    assert not partial.complete and partial.reason == "row_cap" and partial.rows_returned == 1

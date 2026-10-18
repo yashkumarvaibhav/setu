@@ -111,6 +111,15 @@ def create_app(
             headers=env.headers(),
         )
 
+    if hasattr(source, "records"):
+        @app.get("/records")
+        def records() -> Response:
+            try:
+                snapshot = source.records()
+            except SourceUnavailable:
+                return fail(CODE_SOURCE_UNAVAILABLE, "source store unavailable", 503)
+            return Response(content=snapshot.model_dump_json(), media_type="application/json")
+
     @app.get("/descriptor")
     def descriptor() -> Response:
         return ok(source.descriptor())

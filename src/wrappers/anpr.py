@@ -36,6 +36,7 @@ from common.descriptor import (
 from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.profile import AttributeProfile, ProfileScalar, SourceProfile
 from common.query import CandidateRequest, CandidateResponse, Cell, QueryRequest, QueryResponse
+from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -238,6 +239,22 @@ class AnprSource:
             matched_row_count=matched,
             truncated=len(returned) < matched,
         )
+
+    def records(self, *, cap: int = SOURCE_ROW_CAP) -> ProjectionSnapshot:
+        rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
+        with self._open() as conn:
+            conn.execute("BEGIN")
+            for relation in sorted(RELATION_COLUMNS):
+                columns = RELATION_COLUMNS[relation]
+                key = "camera_id" if relation == "cameras" else "read_id"
+                page = conn.execute(
+                    f"SELECT {', '.join(columns)} FROM {relation} ORDER BY {key} LIMIT ?",
+                    (cap + 1 - len(rows),),
+                ).fetchall()
+                rows.extend((relation, {key: row[key]}, dict(row)) for row in page)
+                if len(rows) > cap:
+                    break
+        return make_snapshot(SOURCE_ID, rows, cap=cap)
 
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`anpr` holds no authoritative identity, so it cannot block on one (`D-012`).

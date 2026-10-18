@@ -1,0 +1,170 @@
+"""SETU-0059: first assert noise, exhaustive retrieval and committed current data."""
+
+from dataclasses import replace
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from common.records import NativeRecord, ProjectionSnapshot, make_snapshot
+from common.vocabulary import WireFormat
+from mediator.catalog import SourceCatalog, SourceRegistration
+from mediator.record_search import match_vehicles
+from record_match.rank import load_config, rank_vehicles
+from sources.anpr.schema import apply_schema
+from sources.anpr.store import connect
+from sources.settings import load_settings
+from wrappers.anpr import AnprSource
+from wrappers.framework import create_app
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE_TARGET = "ZZ0AAA0001"
+
+
+def rto_snapshot(*plates: str) -> ProjectionSnapshot:
+    return make_snapshot(
+        "rto",
+        [
+            (
+                "registration",
+                {"registration_mark": p},
+                {"registration_mark": p, "make": "Synthetic"},
+            )
+            for p in plates
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    "query", ["ZZOAAAOOO1", "ZZ0AAA0001", "Z0AAA0001", "?Z0AAA0001", "zz-0a aa 0001", "ZZ0XAAA0001"]
+)
+def test_no_prefix_exact_or_length_gate(query: str) -> None:
+    result = rank_vehicles(
+        query,
+        rto_snapshot(FIXTURE_TARGET, "ZZ0AAA0002"),
+        make_snapshot("anpr", []),
+        load_config(ROOT),
+    )
+    assert {r.plate.comparison for r in result} >= {FIXTURE_TARGET}
+    assert result[0].plate.record.source_id == "rto"
+    assert result[0].plate.mapping_rule_id and result[0].plate.transform_chain
+    assert result[0].config_version
+    assert result[0].context_missing
+
+
+def test_all_threshold_matches_above_old_eight_and_256_limits() -> None:
+    plates = tuple(
+        f"ZZ0AAA{i:04d}"
+        for i in range(10_000)
+        if sum(a != b for a, b in zip(f"{i:04d}", "0001", strict=True)) <= 2
+    )[:300]
+    result = rank_vehicles(
+        FIXTURE_TARGET, rto_snapshot(*plates), make_snapshot("anpr", []), load_config(ROOT)
+    )
+    assert len(result) > 256
+    assert {r.plate.comparison for r in result} == set(plates)
+    reversed_result = rank_vehicles(
+        FIXTURE_TARGET,
+        rto_snapshot(*reversed(plates)),
+        make_snapshot("anpr", []),
+        load_config(ROOT),
+    )
+    assert [(r.plate.comparison, r.distance) for r in result] == [
+        (r.plate.comparison, r.distance) for r in reversed_result
+    ]
+
+
+@pytest.fixture
+def anpr(tmp_path: Path) -> AnprSource:
+    path = tmp_path / "anpr.sqlite"
+    with connect(path) as conn:
+        apply_schema(conn)
+        conn.execute("INSERT INTO cameras(camera_id) VALUES ('SYNTHETIC_CAMERA')")
+        conn.execute(
+            "INSERT INTO plate_reads(read_id,plate_text,ocr_confidence,camera_id,"
+            "captured_at) VALUES (1,?,0.9,'SYNTHETIC_CAMERA','2026-10-18T00:00:00Z')",
+            (FIXTURE_TARGET,),
+        )
+        conn.execute("INSERT INTO observed_vehicle(read_id,body_type) VALUES (1,'SEDAN')")
+    return AnprSource(tmp_path, replace(load_settings(ROOT), anpr_relpath=str(path)))
+
+
+def test_direct_sqlite_commit_changes_the_very_next_http_search(anpr: AnprSource) -> None:
+    wrapper = TestClient(create_app(anpr, WireFormat.JSON))
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "rto":
+            return httpx.Response(200, json=rto_snapshot(FIXTURE_TARGET).model_dump(mode="json"))
+        return httpx.Response(200, json=wrapper.get("/records").json())
+
+    catalog = SourceCatalog(
+        (
+            SourceRegistration("rto", "http://rto", WireFormat.JSON),
+            SourceRegistration("anpr", "http://anpr", WireFormat.JSON),
+        ),
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    first = match_vehicles(
+        anpr._app_root, FIXTURE_TARGET, catalog=catalog, config=load_config(ROOT)
+    )
+    assert first.candidates[0].anpr[0].plate.record.key == {"read_id": 1}
+    with connect(anpr.database) as independent_writer:
+        independent_writer.execute("UPDATE plate_reads SET plate_text='FARAWAY' WHERE read_id=1")
+    second = match_vehicles(
+        anpr._app_root, FIXTURE_TARGET, catalog=catalog, config=load_config(ROOT)
+    )
+    assert not second.candidates[0].anpr
+    assert first.sources[1].snapshot.digest != second.sources[1].snapshot.digest
+    assert second.complete
+
+
+def test_silent_rto_is_incomplete_never_no_match() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "rto":
+            raise httpx.ConnectError("offline")
+        return httpx.Response(200, json=make_snapshot("anpr", []).model_dump(mode="json"))
+
+    catalog = SourceCatalog(
+        (
+            SourceRegistration("rto", "http://rto", WireFormat.JSON),
+            SourceRegistration("anpr", "http://anpr", WireFormat.JSON),
+        ),
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    result = match_vehicles(ROOT, FIXTURE_TARGET, catalog=catalog)
+    assert not result.complete and result.kind == "incomplete"
+    assert result.sources[0].state == "no-response"
+    assert result.message == "Results incomplete"
+
+
+def test_combined_snapshot_cap_plus_one_and_exact_boundary(anpr: AnprSource) -> None:
+    # camera + observed + read share the cap; even an answered snapshot may be partial.
+    snap = anpr.records(cap=2)
+    assert not snap.complete and snap.reason == "row_cap" and snap.rows_returned == 2
+    assert anpr.records(cap=3).complete
+    assert {r.relation for r in anpr.records().records} == {
+        "cameras",
+        "observed_vehicle",
+        "plate_reads",
+    }
+    assert all(isinstance(r, NativeRecord) and r.content_hash for r in snap.records)
+
+
+def test_capped_response_cannot_claim_no_match_or_exhaustiveness() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        source = str(request.url.host)
+        snapshot = make_snapshot(source, [("registration", {"id": 1}, {"id": 1})], cap=0)
+        return httpx.Response(200, json=snapshot.model_dump(mode="json"))
+
+    catalog = SourceCatalog(
+        (
+            SourceRegistration("rto", "http://rto", WireFormat.JSON),
+            SourceRegistration("anpr", "http://anpr", WireFormat.JSON),
+        ),
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    result = match_vehicles(ROOT, FIXTURE_TARGET, catalog=catalog)
+    assert result.kind == "incomplete" and not result.complete
+    assert result.message == "Results incomplete: source row cap exceeded"
+    assert not result.candidates

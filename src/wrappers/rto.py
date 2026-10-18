@@ -36,6 +36,7 @@ from common.descriptor import (
 from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.profile import AttributeProfile, ProfileScalar, SourceProfile
 from common.query import CandidateRequest, CandidateResponse, Cell, QueryRequest, QueryResponse
+from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -286,6 +287,24 @@ class RtoSource:
             matched_row_count=matched,
             truncated=len(returned) < matched,
         )
+
+    def records(self, *, cap: int = SOURCE_ROW_CAP) -> ProjectionSnapshot:
+        rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
+        with self._open() as conn, conn.cursor() as cur:
+            cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            for relation in sorted(RELATION_COLUMNS):
+                columns = RELATION_COLUMNS[relation]
+                key = "owner_id" if relation == "owner" else "registration_mark"
+                cur.execute(
+                    f"SELECT {', '.join(columns)} FROM {identifier(relation)} "
+                    f"ORDER BY {key} LIMIT %s", (cap + 1 - len(rows),),
+                )
+                rows.extend((relation, {key: _cell(row[key])},
+                             {column: _cell(row[column]) for column in columns})
+                            for row in cur.fetchall())
+                if len(rows) > cap:
+                    break
+        return make_snapshot(SOURCE_ID, rows, cap=cap)
 
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`§12.1` stage 1 — blocking for an OCR-damaged plate (`D-012`).
