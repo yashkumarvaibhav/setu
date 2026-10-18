@@ -430,3 +430,29 @@ def union_candidates(channels: Sequence[CandidateSet | None], universe: int) -> 
         reason="; ".join(reasons) if reasons else None,
         fallback=sum(c.trace.fallback_candidates for c in channels if c is not None),
     )
+
+
+def verify_candidates(
+    candidates: CandidateSet,
+    scorer: Callable[[int], float | None],
+    accepts: Callable[[float], bool],
+) -> CandidateSet:
+    """Exact scoring of a union, including unproved exhaustive fallback and its cost.
+
+    None is missing evidence, never agreement. The caller supplies the actual
+    score/ensemble and comparison, not an invented bound for it.
+    """
+    started = time.perf_counter()
+    matches = set()
+    for i in sorted(candidates.ids):
+        score = scorer(i)
+        if score is not None and accepts(score):
+            matches.add(i)
+    return CandidateSet(
+        frozenset(matches),
+        replace(
+            candidates.trace,
+            verified=len(candidates.ids),
+            verification_ms=(time.perf_counter() - started) * 1000,
+        ),
+    )

@@ -184,3 +184,28 @@ def test_position_stage_prunes_surviving_prefix_candidate() -> None:
     assert result.trace.stages[-2].candidates == 1
     assert result.trace.stages[-1].name == "position"
     assert result.trace.stages[-1].candidates == 0
+
+
+def test_w6_page41_lake_overlap_table_and_page42_jaccard_discrepancy() -> None:
+    assert [[len(a & b) for b in LAKE_Y] for a in LAKE_X] == [[1, 0, 2], [2, 2, 3], [2, 1, 3]]
+    expected = [[0.25, 0, 0.5], [0.5, 0.5, 0.75], [0.4, 1 / 6, 0.6]]
+    for a, scores in zip(LAKE_X, expected, strict=True):
+        assert [set_score(a, b, "jaccard") for b in LAKE_Y] == scores
+    # The slide prints .2 for (x3,y4); two shared tokens / five union tokens = .4.
+    index = TokenIndex(LAKE_Y)
+    assert index.search(LAKE_X[2], SetRule("jaccard", 0.3)).ids == frozenset({0, 2})
+    assert index.search(LAKE_X[2], SetRule("jaccard", 0.6, strict=True)).ids == frozenset()
+    assert index.search(LAKE_X[2], SetRule("jaccard", 0.6)).ids == frozenset({2})
+
+
+def test_w6_page45_vishwanathan_qgram_bag_bound() -> None:
+    from record_match.blocking import unpadded_grams
+
+    left, right = "vishwanathan", "vishvnahtan"
+    a, b = unpadded_grams(left, 2), unpadded_grams(right, 2)
+    assert (sum(a.values()), sum(b.values())) == (11, 10)
+    assert sum((a & b).values()) == 5
+    assert max(sum(a.values()), sum(b.values())) - 2 * 4 == 3
+    assert independent_edit(left, right) == 4
+    assert EditIndex((right,), q=2).candidates(left, 4).ids == frozenset({0})
+    assert unpadded_grams("vishvan", 2) - unpadded_grams("vishwan", 2) == {"hv": 1, "va": 1}

@@ -8,7 +8,7 @@ from blocking_cases import independent_edit, small_strings
 
 from common.records import make_snapshot
 from mediator.resolve import OCR_SUBSTITUTIONS, confusion_distance
-from record_match.blocking import EditIndex, union_candidates
+from record_match.blocking import EditIndex, union_candidates, verify_candidates
 from record_match.bounded import bounded_edit_tenths
 from record_match.measures import jaro, ratcliff_obershelp
 from record_match.rank import load_config, rank_vehicles
@@ -47,7 +47,27 @@ def test_unproved_jaro_ratcliff_ensemble_unions_exhaustively() -> None:
     for scorer in (jaro, ratcliff_obershelp):
         for query in values:
             full = {i for i, v in enumerate(values) if scorer(query, v).value >= 0.7}
-            assert {i for i in merged.ids if scorer(query, values[i]).value >= 0.7} == full
+            verified = verify_candidates(
+                merged,
+                lambda i, scorer=scorer, query=query: scorer(query, values[i]).value,
+                lambda value: value >= 0.7,
+            )
+            assert verified.ids == full
+            assert verified.trace.verified == len(values)
+            assert verified.trace.verification_ms >= 0
+    # No component cutoff is implied by an arbitrary weighted/context ensemble.
+    for query in values:
+
+        def ensemble(i, query=query):
+            return (
+                0.4 * jaro(query, values[i]).value
+                + 0.6 * ratcliff_obershelp(query, values[i]).value
+            )
+
+        assert verify_candidates(merged, ensemble, lambda score: score > 0.8).ids == frozenset(
+            i for i in range(len(values)) if ensemble(i) > 0.8
+        )
+    assert not verify_candidates(merged, lambda i: None, lambda score: True).ids
     assert union_candidates((), len(values)).ids == merged.ids
     other = index.candidates("DWAYNE", 0)
     assert union_candidates((proven, other), len(values)).ids == proven.ids | other.ids

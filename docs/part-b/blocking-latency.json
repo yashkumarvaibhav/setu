@@ -1,0 +1,3026 @@
+{
+  "recorded_utc": "2026-10-18",
+  "baseline_commit": "f7d0f32c8c932a74288e5bca9433a95888457449",
+  "implementation_commit": "be10c3f",
+  "original": {
+    "mode": "original",
+    "baseline_ref": "f7d0f32",
+    "measured": "typed orchestration + HTTP snapshots + parsing + indexes + ranking; excludes response serialization/browser rendering/signature computation",
+    "percentile": "nearest rank",
+    "p50_ms": 1284.272367003723,
+    "p95_ms": 7840.844220998406,
+    "samples": [
+      {
+        "repeat": 0,
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 7126.049016995239,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 239564,
+        "signature": "d8cd1d0e3e3c4533954e4a00291cba74095c6f231a8ec5d2ad54bd958b1e1505",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 102.78844799904618,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 389.61836799717275,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 0,
+        "query": "ZZ0ABA0060",
+        "elapsed_ms": 1375.8498399984092,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29407,
+        "signature": "64dbcb183705dc5ee62409ff0a34d96beadaa22201df17c758a4d8fc876e3837",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 124.00245699973311,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 383.44712399702985,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 0,
+        "query": "ZZ0AAA0499",
+        "elapsed_ms": 9584.156737997546,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 234949,
+        "signature": "663d4309688e07316a54fe605b8fa7a85f0f555a1d30b6ce5cbc77c87037b111",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 105.9275810039253,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 395.19925900094677,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 0,
+        "query": "ZZOAAAOOO1",
+        "elapsed_ms": 1066.9787240040023,
+        "complete": true,
+        "vehicles": 14,
+        "evidence": 19079,
+        "signature": "5e8bbb25f934499d1cf3bfec79148f5a2a3993dd7909f53b2632b6036f28fb36",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 94.43483799987007,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 360.1330590026919,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 0,
+        "query": "Z0AAA0001",
+        "elapsed_ms": 1872.9535279999254,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29949,
+        "signature": "1e34e9781f8200bdbeeedfd691f5ccea30b9cd572ec0f3701f5b32f57bc97ccf",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 122.94476699753432,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 521.9932410036563,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 0,
+        "query": "FARAWAY987654321",
+        "elapsed_ms": 689.9549719964853,
+        "complete": true,
+        "vehicles": 0,
+        "evidence": 0,
+        "signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 133.6213559989119,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 462.660095996398,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 1,
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 7840.844220998406,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 239564,
+        "signature": "d8cd1d0e3e3c4533954e4a00291cba74095c6f231a8ec5d2ad54bd958b1e1505",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 120.10814299719641,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 365.8521249963087,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 1,
+        "query": "ZZ0ABA0060",
+        "elapsed_ms": 1258.1895210023504,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29407,
+        "signature": "64dbcb183705dc5ee62409ff0a34d96beadaa22201df17c758a4d8fc876e3837",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 96.64821399928769,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 353.1928650045302,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 1,
+        "query": "ZZ0AAA0499",
+        "elapsed_ms": 7351.5323259998695,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 234949,
+        "signature": "663d4309688e07316a54fe605b8fa7a85f0f555a1d30b6ce5cbc77c87037b111",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 95.36635399854276,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 363.086695993843,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 1,
+        "query": "ZZOAAAOOO1",
+        "elapsed_ms": 1022.3389379971195,
+        "complete": true,
+        "vehicles": 14,
+        "evidence": 19079,
+        "signature": "5e8bbb25f934499d1cf3bfec79148f5a2a3993dd7909f53b2632b6036f28fb36",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 107.0195229985984,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 383.3851169983973,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 1,
+        "query": "Z0AAA0001",
+        "elapsed_ms": 1480.455623997841,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29949,
+        "signature": "1e34e9781f8200bdbeeedfd691f5ccea30b9cd572ec0f3701f5b32f57bc97ccf",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 131.15087599726394,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 391.3489009937621,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 1,
+        "query": "FARAWAY987654321",
+        "elapsed_ms": 601.5435549998074,
+        "complete": true,
+        "vehicles": 0,
+        "evidence": 0,
+        "signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 110.01670200494118,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 393.0620370010729,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 2,
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 7066.695282002911,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 239564,
+        "signature": "d8cd1d0e3e3c4533954e4a00291cba74095c6f231a8ec5d2ad54bd958b1e1505",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 119.3139870010782,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 343.04082000016933,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 2,
+        "query": "ZZ0ABA0060",
+        "elapsed_ms": 1215.5813360004686,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29407,
+        "signature": "64dbcb183705dc5ee62409ff0a34d96beadaa22201df17c758a4d8fc876e3837",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 95.14143600245006,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 351.24835000169696,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 2,
+        "query": "ZZ0AAA0499",
+        "elapsed_ms": 7058.737831001054,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 234949,
+        "signature": "663d4309688e07316a54fe605b8fa7a85f0f555a1d30b6ce5cbc77c87037b111",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 91.59781099879183,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 350.69654900144087,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 2,
+        "query": "ZZOAAAOOO1",
+        "elapsed_ms": 1028.9567449945025,
+        "complete": true,
+        "vehicles": 14,
+        "evidence": 19079,
+        "signature": "5e8bbb25f934499d1cf3bfec79148f5a2a3993dd7909f53b2632b6036f28fb36",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 136.7554940006812,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 367.7160070001264,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 2,
+        "query": "Z0AAA0001",
+        "elapsed_ms": 1204.5424940006342,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29949,
+        "signature": "1e34e9781f8200bdbeeedfd691f5ccea30b9cd572ec0f3701f5b32f57bc97ccf",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 96.31257699948037,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 335.00254100363236,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 2,
+        "query": "FARAWAY987654321",
+        "elapsed_ms": 543.9207890012767,
+        "complete": true,
+        "vehicles": 0,
+        "evidence": 0,
+        "signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 129.0380579957855,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 333.3269260037923,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 3,
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 7062.987792996864,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 239564,
+        "signature": "d8cd1d0e3e3c4533954e4a00291cba74095c6f231a8ec5d2ad54bd958b1e1505",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 99.63669299759204,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 325.906722995569,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 3,
+        "query": "ZZ0ABA0060",
+        "elapsed_ms": 1284.272367003723,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29407,
+        "signature": "64dbcb183705dc5ee62409ff0a34d96beadaa22201df17c758a4d8fc876e3837",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 94.98766400065506,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 392.96209099848056,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 3,
+        "query": "ZZ0AAA0499",
+        "elapsed_ms": 7131.733357004123,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 234949,
+        "signature": "663d4309688e07316a54fe605b8fa7a85f0f555a1d30b6ce5cbc77c87037b111",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 93.53135999845108,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 333.47932300239336,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 3,
+        "query": "ZZOAAAOOO1",
+        "elapsed_ms": 1445.117023999046,
+        "complete": true,
+        "vehicles": 14,
+        "evidence": 19079,
+        "signature": "5e8bbb25f934499d1cf3bfec79148f5a2a3993dd7909f53b2632b6036f28fb36",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 154.0740630007349,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 516.3362590028555,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 3,
+        "query": "Z0AAA0001",
+        "elapsed_ms": 1210.9115249986644,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29949,
+        "signature": "1e34e9781f8200bdbeeedfd691f5ccea30b9cd572ec0f3701f5b32f57bc97ccf",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 118.01698100316571,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 339.54932400229154,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      },
+      {
+        "repeat": 3,
+        "query": "FARAWAY987654321",
+        "elapsed_ms": 523.2103919988731,
+        "complete": true,
+        "vehicles": 0,
+        "evidence": 0,
+        "signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 99.88849599903915,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 339.5402180030942,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": []
+      }
+    ]
+  },
+  "indexed": {
+    "mode": "indexed",
+    "baseline_ref": "f7d0f32",
+    "measured": "typed orchestration + HTTP snapshots + parsing + indexes + ranking; excludes response serialization/browser rendering/signature computation",
+    "percentile": "nearest rank",
+    "p50_ms": 892.2746210009791,
+    "p95_ms": 3323.3325839973986,
+    "samples": [
+      {
+        "repeat": 0,
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 3083.131522995245,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 239564,
+        "signature": "d8cd1d0e3e3c4533954e4a00291cba74095c6f231a8ec5d2ad54bd958b1e1505",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 105.46117500052787,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 349.94770599587355,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.9048219987307675,
+            "index_ms": 4.678639001213014,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 499,
+            "verified_pairs": 499,
+            "matched_records": 175,
+            "verification_ms": 14.434233999054413,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 39.35033199377358,
+            "index_ms": 3.559093995136209,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 80500,
+            "candidate_pairs": 76137,
+            "verified_pairs": 76137,
+            "matched_records": 239564,
+            "verification_ms": 1818.531024051481,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 0,
+        "query": "ZZ0ABA0060",
+        "elapsed_ms": 825.8143380007823,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29407,
+        "signature": "64dbcb183705dc5ee62409ff0a34d96beadaa22201df17c758a4d8fc876e3837",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 91.91062600439182,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 332.08755400119117,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.6873759963782504,
+            "index_ms": 4.100479003682267,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 111,
+            "verified_pairs": 111,
+            "matched_records": 22,
+            "verification_ms": 3.224291998776607,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 35.78200199990533,
+            "index_ms": 3.219161997549236,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 10120,
+            "candidate_pairs": 9547,
+            "verified_pairs": 9547,
+            "matched_records": 29407,
+            "verification_ms": 247.96836500172503,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 0,
+        "query": "ZZ0AAA0499",
+        "elapsed_ms": 3079.527509995387,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 234949,
+        "signature": "663d4309688e07316a54fe605b8fa7a85f0f555a1d30b6ce5cbc77c87037b111",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 92.17683799943188,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 351.3022629995248,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.2680559961590916,
+            "index_ms": 4.371849005110562,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 498,
+            "verified_pairs": 498,
+            "matched_records": 175,
+            "verification_ms": 15.81243499822449,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 38.24185599660268,
+            "index_ms": 3.5553739944589324,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 80500,
+            "candidate_pairs": 75753,
+            "verified_pairs": 75753,
+            "matched_records": 234949,
+            "verification_ms": 1845.1350450413884,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 0,
+        "query": "ZZOAAAOOO1",
+        "elapsed_ms": 928.2549130002735,
+        "complete": true,
+        "vehicles": 14,
+        "evidence": 19079,
+        "signature": "5e8bbb25f934499d1cf3bfec79148f5a2a3993dd7909f53b2632b6036f28fb36",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 171.8086180044338,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 409.34155300055863,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.8474230022984557,
+            "index_ms": 4.116845004318748,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 499,
+            "verified_pairs": 499,
+            "matched_records": 14,
+            "verification_ms": 15.256159997079521,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 35.28701599861961,
+            "index_ms": 3.2602350038359873,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 6440,
+            "candidate_pairs": 6109,
+            "verified_pairs": 6109,
+            "matched_records": 19079,
+            "verification_ms": 195.3633590019308,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 0,
+        "query": "Z0AAA0001",
+        "elapsed_ms": 1001.8755600031,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29949,
+        "signature": "1e34e9781f8200bdbeeedfd691f5ccea30b9cd572ec0f3701f5b32f57bc97ccf",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 147.29003899992676,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 412.4361450012657,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.2363360005547293,
+            "index_ms": 4.0212690000771545,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 498,
+            "verified_pairs": 498,
+            "matched_records": 22,
+            "verification_ms": 13.479560002451763,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 38.00768099608831,
+            "index_ms": 3.553088004991878,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 10120,
+            "candidate_pairs": 9646,
+            "verified_pairs": 9646,
+            "matched_records": 29949,
+            "verification_ms": 264.80619999347255,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 0,
+        "query": "FARAWAY987654321",
+        "elapsed_ms": 477.2505950022605,
+        "complete": true,
+        "vehicles": 0,
+        "evidence": 0,
+        "signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 91.98465599911287,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 333.3614739967743,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.2156289962586015,
+            "index_ms": 4.149238004174549,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 0,
+            "verified_pairs": 0,
+            "matched_records": 0,
+            "verification_ms": 0.0016759950085543096,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 36.65322499728063,
+            "index_ms": 3.261056001065299,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 0,
+            "candidate_pairs": 0,
+            "verified_pairs": 0,
+            "matched_records": 0,
+            "verification_ms": 0.0,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 1,
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 3065.740887002903,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 239564,
+        "signature": "d8cd1d0e3e3c4533954e4a00291cba74095c6f231a8ec5d2ad54bd958b1e1505",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 102.48417800175957,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 325.81715100241126,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.3218929966096766,
+            "index_ms": 4.538449997198768,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 499,
+            "verified_pairs": 499,
+            "matched_records": 175,
+            "verification_ms": 14.257711998652667,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 34.84088700497523,
+            "index_ms": 3.179111001372803,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 80500,
+            "candidate_pairs": 76137,
+            "verified_pairs": 76137,
+            "matched_records": 239564,
+            "verification_ms": 1827.5014569662744,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 1,
+        "query": "ZZ0ABA0060",
+        "elapsed_ms": 892.2746210009791,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29407,
+        "signature": "64dbcb183705dc5ee62409ff0a34d96beadaa22201df17c758a4d8fc876e3837",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 109.32477599999402,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 362.7473029991961,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.2569179966230877,
+            "index_ms": 4.305034002754837,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 111,
+            "verified_pairs": 111,
+            "matched_records": 22,
+            "verification_ms": 3.6930710048181936,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 35.482838000461925,
+            "index_ms": 3.593355002522003,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 10120,
+            "candidate_pairs": 9547,
+            "verified_pairs": 9547,
+            "matched_records": 29407,
+            "verification_ms": 260.4723310068948,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 1,
+        "query": "ZZ0AAA0499",
+        "elapsed_ms": 3047.223560002749,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 234949,
+        "signature": "663d4309688e07316a54fe605b8fa7a85f0f555a1d30b6ce5cbc77c87037b111",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 89.88470300391782,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 334.10149499832187,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.251948997785803,
+            "index_ms": 4.03914500202518,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 498,
+            "verified_pairs": 498,
+            "matched_records": 175,
+            "verification_ms": 14.777513999433722,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 36.726446996908635,
+            "index_ms": 3.818404999037739,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 80500,
+            "candidate_pairs": 75753,
+            "verified_pairs": 75753,
+            "matched_records": 234949,
+            "verification_ms": 1841.9265910051763,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 1,
+        "query": "ZZOAAAOOO1",
+        "elapsed_ms": 878.7470000024769,
+        "complete": true,
+        "vehicles": 14,
+        "evidence": 19079,
+        "signature": "5e8bbb25f934499d1cf3bfec79148f5a2a3993dd7909f53b2632b6036f28fb36",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 122.86216399661498,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 344.2238740026369,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.2298890000674874,
+            "index_ms": 4.611501994077116,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 499,
+            "verified_pairs": 499,
+            "matched_records": 14,
+            "verification_ms": 17.10147300036624,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 36.8817089984077,
+            "index_ms": 3.584330996091012,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 6440,
+            "candidate_pairs": 6109,
+            "verified_pairs": 6109,
+            "matched_records": 19079,
+            "verification_ms": 232.09268201026134,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 1,
+        "query": "Z0AAA0001",
+        "elapsed_ms": 1137.8613310007495,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29949,
+        "signature": "1e34e9781f8200bdbeeedfd691f5ccea30b9cd572ec0f3701f5b32f57bc97ccf",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 102.13615999964532,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 381.677306999336,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 4.136670002480969,
+            "index_ms": 4.538175999186933,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 498,
+            "verified_pairs": 498,
+            "matched_records": 22,
+            "verification_ms": 18.778008001390845,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 39.789160997315776,
+            "index_ms": 4.660990001866594,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 10120,
+            "candidate_pairs": 9646,
+            "verified_pairs": 9646,
+            "matched_records": 29949,
+            "verification_ms": 420.402303992887,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 1,
+        "query": "FARAWAY987654321",
+        "elapsed_ms": 479.5431979946443,
+        "complete": true,
+        "vehicles": 0,
+        "evidence": 0,
+        "signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 91.94090899836738,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 333.99673699750565,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.2214860038948245,
+            "index_ms": 4.481683004996739,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 0,
+            "verified_pairs": 0,
+            "matched_records": 0,
+            "verification_ms": 0.0015979967429302633,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 38.36036300344858,
+            "index_ms": 3.485134002403356,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 0,
+            "candidate_pairs": 0,
+            "verified_pairs": 0,
+            "matched_records": 0,
+            "verification_ms": 0.0,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 2,
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 3139.10634900094,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 239564,
+        "signature": "d8cd1d0e3e3c4533954e4a00291cba74095c6f231a8ec5d2ad54bd958b1e1505",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 97.04180400149198,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 349.3389310024213,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.2686609993106686,
+            "index_ms": 4.167398001300171,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 499,
+            "verified_pairs": 499,
+            "matched_records": 175,
+            "verification_ms": 15.742310002679005,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 39.440774999093264,
+            "index_ms": 3.547572996467352,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 80500,
+            "candidate_pairs": 76137,
+            "verified_pairs": 76137,
+            "matched_records": 239564,
+            "verification_ms": 1847.4023639646475,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 2,
+        "query": "ZZ0ABA0060",
+        "elapsed_ms": 881.8416970025282,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29407,
+        "signature": "64dbcb183705dc5ee62409ff0a34d96beadaa22201df17c758a4d8fc876e3837",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 97.59368399681989,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 359.80550599924754,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.582363002351485,
+            "index_ms": 4.421454999828711,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 111,
+            "verified_pairs": 111,
+            "matched_records": 22,
+            "verification_ms": 3.5159449980710633,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 37.24326099472819,
+            "index_ms": 3.39454800268868,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 10120,
+            "candidate_pairs": 9547,
+            "verified_pairs": 9547,
+            "matched_records": 29407,
+            "verification_ms": 264.1133630240802,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 2,
+        "query": "ZZ0AAA0499",
+        "elapsed_ms": 3323.3325839973986,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 234949,
+        "signature": "663d4309688e07316a54fe605b8fa7a85f0f555a1d30b6ce5cbc77c87037b111",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 131.06597699515987,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 338.3325730028446,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.5117929946864024,
+            "index_ms": 5.172541001229547,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 498,
+            "verified_pairs": 498,
+            "matched_records": 175,
+            "verification_ms": 17.581071006134152,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 46.049127995502204,
+            "index_ms": 3.3886359960888512,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 80500,
+            "candidate_pairs": 75753,
+            "verified_pairs": 75753,
+            "matched_records": 234949,
+            "verification_ms": 1979.4650829862803,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 2,
+        "query": "ZZOAAAOOO1",
+        "elapsed_ms": 772.4778379997588,
+        "complete": true,
+        "vehicles": 14,
+        "evidence": 19079,
+        "signature": "5e8bbb25f934499d1cf3bfec79148f5a2a3993dd7909f53b2632b6036f28fb36",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 116.49993399623781,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 352.7832710024086,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.1640129964216612,
+            "index_ms": 4.47231200087117,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 499,
+            "verified_pairs": 499,
+            "matched_records": 14,
+            "verification_ms": 14.323951996630058,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 35.75507599452976,
+            "index_ms": 3.3413810015190393,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 6440,
+            "candidate_pairs": 6109,
+            "verified_pairs": 6109,
+            "matched_records": 19079,
+            "verification_ms": 165.5689309918671,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 2,
+        "query": "Z0AAA0001",
+        "elapsed_ms": 878.2420399948023,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29949,
+        "signature": "1e34e9781f8200bdbeeedfd691f5ccea30b9cd572ec0f3701f5b32f57bc97ccf",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 104.97259800467873,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 341.1776830034796,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.360076996614225,
+            "index_ms": 4.167264996794984,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 498,
+            "verified_pairs": 498,
+            "matched_records": 22,
+            "verification_ms": 13.622528000269085,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 36.78694799600635,
+            "index_ms": 3.2628170010866597,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 10120,
+            "candidate_pairs": 9646,
+            "verified_pairs": 9646,
+            "matched_records": 29949,
+            "verification_ms": 258.0667759757489,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 2,
+        "query": "FARAWAY987654321",
+        "elapsed_ms": 567.384772002697,
+        "complete": true,
+        "vehicles": 0,
+        "evidence": 0,
+        "signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 98.50279999955092,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 417.78933699970366,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.4171099978266284,
+            "index_ms": 4.373373005364556,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 0,
+            "verified_pairs": 0,
+            "matched_records": 0,
+            "verification_ms": 0.0015690020518377423,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 36.19215200160397,
+            "index_ms": 3.282680998381693,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 0,
+            "candidate_pairs": 0,
+            "verified_pairs": 0,
+            "matched_records": 0,
+            "verification_ms": 0.0,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 3,
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 3305.0779669938493,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 239564,
+        "signature": "d8cd1d0e3e3c4533954e4a00291cba74095c6f231a8ec5d2ad54bd958b1e1505",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 96.9809379967046,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 361.1539420016925,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.2724600023357198,
+            "index_ms": 4.265256000508089,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 499,
+            "verified_pairs": 499,
+            "matched_records": 175,
+            "verification_ms": 14.623863004089799,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 36.041218001628295,
+            "index_ms": 3.366101002029609,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 80500,
+            "candidate_pairs": 76137,
+            "verified_pairs": 76137,
+            "matched_records": 239564,
+            "verification_ms": 1980.5959389996133,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 3,
+        "query": "ZZ0ABA0060",
+        "elapsed_ms": 1003.8872730001458,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29407,
+        "signature": "64dbcb183705dc5ee62409ff0a34d96beadaa22201df17c758a4d8fc876e3837",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 127.5411320020794,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 396.01992199459346,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 6.285488001594786,
+            "index_ms": 5.647876998409629,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 111,
+            "verified_pairs": 111,
+            "matched_records": 22,
+            "verification_ms": 3.4546450042398646,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 38.793530002294574,
+            "index_ms": 3.6428749954211526,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 10120,
+            "candidate_pairs": 9547,
+            "verified_pairs": 9547,
+            "matched_records": 29407,
+            "verification_ms": 296.44590401585447,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 3,
+        "query": "ZZ0AAA0499",
+        "elapsed_ms": 3833.9326019995497,
+        "complete": true,
+        "vehicles": 175,
+        "evidence": 234949,
+        "signature": "663d4309688e07316a54fe605b8fa7a85f0f555a1d30b6ce5cbc77c87037b111",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 114.14164899906609,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 502.04795700119575,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.9091670041671023,
+            "index_ms": 6.353750999551266,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 498,
+            "verified_pairs": 498,
+            "matched_records": 175,
+            "verification_ms": 20.00820799730718,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 62.76361400523456,
+            "index_ms": 4.059312006575055,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 80500,
+            "candidate_pairs": 75753,
+            "verified_pairs": 75753,
+            "matched_records": 234949,
+            "verification_ms": 2250.768901030824,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 3,
+        "query": "ZZOAAAOOO1",
+        "elapsed_ms": 778.6025819950737,
+        "complete": true,
+        "vehicles": 14,
+        "evidence": 19079,
+        "signature": "5e8bbb25f934499d1cf3bfec79148f5a2a3993dd7909f53b2632b6036f28fb36",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 95.6109939943417,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 361.2884940012009,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.309585001261439,
+            "index_ms": 4.259872999682557,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 499,
+            "verified_pairs": 499,
+            "matched_records": 14,
+            "verification_ms": 13.873455005523283,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 36.56798599695321,
+            "index_ms": 3.238600002077874,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 6440,
+            "candidate_pairs": 6109,
+            "verified_pairs": 6109,
+            "matched_records": 19079,
+            "verification_ms": 178.02118398685707,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 3,
+        "query": "Z0AAA0001",
+        "elapsed_ms": 878.748684997845,
+        "complete": true,
+        "vehicles": 22,
+        "evidence": 29949,
+        "signature": "1e34e9781f8200bdbeeedfd691f5ccea30b9cd572ec0f3701f5b32f57bc97ccf",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 94.4508489992586,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 332.70951099984813,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 5.024407000746578,
+            "index_ms": 4.539607994956896,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 498,
+            "verified_pairs": 498,
+            "matched_records": 22,
+            "verification_ms": 13.799571002891753,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 42.79684900393477,
+            "index_ms": 3.276381001342088,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 10120,
+            "candidate_pairs": 9646,
+            "verified_pairs": 9646,
+            "matched_records": 29949,
+            "verification_ms": 267.5959620028152,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      },
+      {
+        "repeat": 3,
+        "query": "FARAWAY987654321",
+        "elapsed_ms": 494.5381430006819,
+        "complete": true,
+        "vehicles": 0,
+        "evidence": 0,
+        "signature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "sources": [
+          {
+            "source": "rto",
+            "latency_ms": 93.80075000080978,
+            "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+            "rows": 1560,
+            "relations": {
+              "fitness": 500,
+              "hypothecation": 80,
+              "owner": 480,
+              "registration": 500
+            }
+          },
+          {
+            "source": "anpr",
+            "latency_ms": 349.3096269958187,
+            "digest": "236add715c439a767cc790bb630f83617bc81c3b46c9649414145cf65eb609aa",
+            "rows": 8012,
+            "relations": {
+              "cameras": 12,
+              "observed_vehicle": 4000,
+              "plate_reads": 4000
+            }
+          }
+        ],
+        "retrieval": [
+          {
+            "source_id": "rto",
+            "relation": "registration",
+            "source_rows": 1560,
+            "indexed_records": 500,
+            "indexed_values": 500,
+            "projection_ms": 3.2333939961972646,
+            "index_ms": 4.767986996739637,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 500,
+            "candidate_pairs": 0,
+            "verified_pairs": 0,
+            "matched_records": 0,
+            "verification_ms": 0.0017080019460991025,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          },
+          {
+            "source_id": "anpr",
+            "relation": "plate_reads",
+            "source_rows": 8012,
+            "indexed_records": 4000,
+            "indexed_values": 460,
+            "projection_ms": 36.28311400098028,
+            "index_ms": 3.319087998534087,
+            "config_version": "weighted-baseline-1:a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "config_digest": "a816e0acbb1848706d02ba870c1b5f97969470f2facfd599c4b1c1fa80f2f3f7",
+            "possible_pairs": 0,
+            "candidate_pairs": 0,
+            "verified_pairs": 0,
+            "matched_records": 0,
+            "verification_ms": 0.0,
+            "fallback_queries": 0,
+            "fallback_pairs": 0,
+            "fallback_reasons": []
+          }
+        ],
+        "equal_to_original": true
+      }
+    ]
+  },
+  "fallback_control": {
+    "scope": "Forward-only current RTO projection diagnostic; not full vehicle+ANPR latency; exhaustive verify and equality check",
+    "samples": [
+      {
+        "repeat": 0,
+        "mode": "weighted_unfolded",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 128.10363500466337,
+        "rto_scan_http_parse_ms": 100.40567400574218,
+        "index_ms": 3.139542997814715,
+        "matches": 175,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "edit_size",
+              "candidates": 500,
+              "elapsed_ms": 0.03658800414996222
+            },
+            {
+              "name": "qgram_bag",
+              "candidates": 500,
+              "elapsed_ms": 1.131000004534144
+            }
+          ],
+          "fallback_reason": "nonpositive q-gram bound: exhaustive length bucket",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 23.14232000207994,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 0,
+        "mode": "jaro_unproved",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 142.37783099815715,
+        "rto_scan_http_parse_ms": 123.27539199759485,
+        "index_ms": 5.8952350009349175,
+        "matches": 498,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "exhaustive_union",
+              "candidates": 500,
+              "elapsed_ms": 0.023757995222695172
+            }
+          ],
+          "fallback_reason": "unproved scorer or ensemble: exhaustive verification",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 12.855742999818176,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 0,
+        "mode": "ensemble_unproved",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 117.88913399504963,
+        "rto_scan_http_parse_ms": 86.70012099901214,
+        "index_ms": 2.618718004669063,
+        "matches": 307,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "exhaustive_union",
+              "candidates": 500,
+              "elapsed_ms": 0.01751600211719051
+            }
+          ],
+          "fallback_reason": "unproved scorer or ensemble: exhaustive verification",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 28.25984900118783,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 1,
+        "mode": "weighted_unfolded",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 113.11831700004404,
+        "rto_scan_http_parse_ms": 85.87763799732784,
+        "index_ms": 3.5093499973299913,
+        "matches": 175,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "edit_size",
+              "candidates": 500,
+              "elapsed_ms": 0.03809299960266799
+            },
+            {
+              "name": "qgram_bag",
+              "candidates": 500,
+              "elapsed_ms": 1.1277390003670007
+            }
+          ],
+          "fallback_reason": "nonpositive q-gram bound: exhaustive length bucket",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 22.095441003330052,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 1,
+        "mode": "jaro_unproved",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 98.25586400256725,
+        "rto_scan_http_parse_ms": 82.70443900255486,
+        "index_ms": 2.871098004106898,
+        "matches": 498,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "exhaustive_union",
+              "candidates": 500,
+              "elapsed_ms": 0.017145001038443297
+            }
+          ],
+          "fallback_reason": "unproved scorer or ensemble: exhaustive verification",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 12.369451003905851,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 1,
+        "mode": "ensemble_unproved",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 124.61272900691256,
+        "rto_scan_http_parse_ms": 93.81422600563383,
+        "index_ms": 2.781145005428698,
+        "matches": 307,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "exhaustive_union",
+              "candidates": 500,
+              "elapsed_ms": 0.024535002012271434
+            }
+          ],
+          "fallback_reason": "unproved scorer or ensemble: exhaustive verification",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 27.70034300192492,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 2,
+        "mode": "weighted_unfolded",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 147.1275619987864,
+        "rto_scan_http_parse_ms": 115.30862099607475,
+        "index_ms": 4.131253001105506,
+        "matches": 175,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "edit_size",
+              "candidates": 500,
+              "elapsed_ms": 0.03506900247884914
+            },
+            {
+              "name": "qgram_bag",
+              "candidates": 500,
+              "elapsed_ms": 1.217825003550388
+            }
+          ],
+          "fallback_reason": "nonpositive q-gram bound: exhaustive length bucket",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 25.93718199932482,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 2,
+        "mode": "jaro_unproved",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 136.4210460014874,
+        "rto_scan_http_parse_ms": 118.0836339990492,
+        "index_ms": 3.0235600061132573,
+        "matches": 498,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "exhaustive_union",
+              "candidates": 500,
+              "elapsed_ms": 0.019662002159748226
+            }
+          ],
+          "fallback_reason": "unproved scorer or ensemble: exhaustive verification",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 14.960635002353229,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 2,
+        "mode": "ensemble_unproved",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 126.26034800632624,
+        "rto_scan_http_parse_ms": 93.47643700311892,
+        "index_ms": 3.03075100237038,
+        "matches": 307,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "exhaustive_union",
+              "candidates": 500,
+              "elapsed_ms": 0.03486199420876801
+            }
+          ],
+          "fallback_reason": "unproved scorer or ensemble: exhaustive verification",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 29.300203997991048,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 3,
+        "mode": "weighted_unfolded",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 115.23667399887927,
+        "rto_scan_http_parse_ms": 85.19469999737339,
+        "index_ms": 5.450461998407263,
+        "matches": 175,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "edit_size",
+              "candidates": 500,
+              "elapsed_ms": 0.030602997867390513
+            },
+            {
+              "name": "qgram_bag",
+              "candidates": 500,
+              "elapsed_ms": 1.3356659983401187
+            }
+          ],
+          "fallback_reason": "nonpositive q-gram bound: exhaustive length bucket",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 22.798545003752224,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 3,
+        "mode": "jaro_unproved",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 98.34116099955281,
+        "rto_scan_http_parse_ms": 83.48840400140034,
+        "index_ms": 3.1693469936726615,
+        "matches": 498,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "exhaustive_union",
+              "candidates": 500,
+              "elapsed_ms": 0.017970996850635856
+            }
+          ],
+          "fallback_reason": "unproved scorer or ensemble: exhaustive verification",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 11.364974001480732,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      },
+      {
+        "repeat": 3,
+        "mode": "ensemble_unproved",
+        "query": "ZZ0AAA0001",
+        "elapsed_ms": 144.22152299812296,
+        "rto_scan_http_parse_ms": 112.1715800036327,
+        "index_ms": 2.9487830033758655,
+        "matches": 307,
+        "snapshot_digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "trace": {
+          "universe": 500,
+          "candidates": 500,
+          "reduction": 0.0,
+          "stages": [
+            {
+              "name": "exhaustive_union",
+              "candidates": 500,
+              "elapsed_ms": 0.018769998860079795
+            }
+          ],
+          "fallback_reason": "unproved scorer or ensemble: exhaustive verification",
+          "fallback_candidates": 500,
+          "verified": 500,
+          "verification_ms": 28.737127999193035,
+          "config_version": "course-blocking-1"
+        },
+        "measure_config_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173"
+      }
+    ]
+  }
+}

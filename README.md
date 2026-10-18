@@ -80,6 +80,8 @@ It includes the Sources form, source-host key display, direct SQLite edit and ou
 The pure Part B [similarity measures](docs/part-b/measures.md) document the lecture
 examples, exact conventions and discrepancies. They are available for benchmarking;
 the typed-search workflow still uses its published provisional distance baseline.
+[Lossless course blocking](docs/part-b/blocking.md) now indexes both vehicle retrieval
+and ANPR evidence, with exhaustive equality tests, typed traces and latency evidence.
 
 
 Everyone runs the same Linux image, so every command below is identical in Windows
