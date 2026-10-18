@@ -100,6 +100,10 @@ def install(
             return None
         return {name: value for name, value in data.items() if isinstance(value, str)}
 
+    from gui.ocr_routes import install as install_ocr
+
+    install_ocr(app, rpc, csrf)
+
     @app.get("/sources")
     def sources(request: Request, notice: str = "") -> Response:
         notices = {
@@ -147,18 +151,21 @@ def install(
             return render(request, "sources", error=exc.message, status=exc.status)
 
     @app.get("/match")
-    def find(request: Request, read_id: Annotated[int | None, Query(gt=0, le=2**63 - 1)] = None
-             ) -> Response:
+    def find(
+        request: Request, read_id: Annotated[int | None, Query(gt=0, le=2**63 - 1)] = None
+    ) -> Response:
         if read_id is None:
             return render(request, "match")
         try:
             evidence = rpc("GET", f"/registry/anpr/images/{read_id}", None)
             record = rpc("GET", f"/registry/anpr/records/plate_reads/{read_id}", None)
-            return render(request, "match", image=evidence, image_record=record,
-                          selected_read=read_id)
+            return render(
+                request, "match", image=evidence, image_record=record, selected_read=read_id
+            )
         except RegistryError as exc:
-            return render(request, "match", error=exc.message, status=exc.status,
-                          selected_read=read_id)
+            return render(
+                request, "match", error=exc.message, status=exc.status, selected_read=read_id
+            )
 
     @app.get("/anpr-images/{read_id}/{image_ref}")
     def anpr_image(read_id: int, image_ref: str) -> Response:
@@ -171,13 +178,22 @@ def install(
                 raise ValueError()
             data = base64.b64decode(encoded, validate=True)
             evidence = payload["evidence"]
-            if (evidence["read_id"] != read_id or evidence["image_ref"] != image_ref
-                    or len(data) != evidence["byte_size"] or len(data) > 2 * 1024 * 1024
-                    or hashlib.sha256(data).hexdigest() != evidence["sha256"]):
+            if (
+                evidence["read_id"] != read_id
+                or evidence["image_ref"] != image_ref
+                or len(data) != evidence["byte_size"]
+                or len(data) > 2 * 1024 * 1024
+                or hashlib.sha256(data).hexdigest() != evidence["sha256"]
+            ):
                 raise ValueError()
-            return Response(data, media_type="image/png", headers={
-                "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-            })
+            return Response(
+                data,
+                media_type="image/png",
+                headers={
+                    "Cache-Control": "no-store",
+                    "X-Content-Type-Options": "nosniff",
+                },
+            )
         except RegistryError as exc:
             return JSONResponse({"detail": exc.message}, status_code=exc.status)
         except (ValueError, KeyError, TypeError, binascii.Error):

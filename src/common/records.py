@@ -11,6 +11,7 @@ from pydantic import Field
 
 from common.model import ContractModel
 from common.query import Cell
+from ocr.models import Hypothesis
 from record_match.blocking import CandidateTrace
 
 SOURCE_ROW_CAP = 10_000
@@ -95,7 +96,26 @@ class AnprMatch(ContractModel):
     context: tuple[NativeRecord, ...] = ()
 
 
+class QueryInput(ContractModel):
+    text: str = Field(min_length=1, max_length=128)
+    origin: Literal["typed", "ocr", "correction"] = "typed"
+    hypothesis_id: str | None = None
+    region_id: str | None = None
+    hypothesis: Hypothesis | None = None
+    actor: str | None = None
+    at: str | None = None
+    reason: str | None = None
+    image_origin: dict[str, str | int] = Field(default_factory=dict)
+
+
+class QueryMatch(ContractModel):
+    input: QueryInput
+    distance: float
+    similarity: float
+
+
 class VehicleCandidate(ContractModel):
+    query_matches: tuple[QueryMatch, ...] = ()
     plate: PlateEvidence
     distance: float
     similarity: float
@@ -137,6 +157,8 @@ class SourceRetrievalTrace(ContractModel):
 
 
 class VehicleMatches(ContractModel):
+    inputs: tuple[QueryInput, ...] = ()
+    raw_inputs: tuple[QueryInput, ...] = ()
     query_raw: str
     query_comparison: str
     input_origin: str = "typed"

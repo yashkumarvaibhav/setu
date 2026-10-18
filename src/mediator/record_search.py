@@ -7,7 +7,13 @@ from pathlib import Path
 
 import httpx
 
-from common.records import ProjectionSnapshot, SnapshotReport, SourceRetrievalTrace, VehicleMatches
+from common.records import (
+    ProjectionSnapshot,
+    QueryInput,
+    SnapshotReport,
+    SourceRetrievalTrace,
+    VehicleMatches,
+)
 from mediator.catalog import SourceCatalog
 from record_match.rank import comparison, load_config, rank_vehicles
 
@@ -52,11 +58,13 @@ def match_vehicles(
     root: Path,
     query: str,
     *,
+    inputs: tuple[QueryInput, ...] = (),
     catalog: SourceCatalog | None = None,
     config: dict[str, str | int | float] | None = None,
 ) -> VehicleMatches:
     started = time.monotonic()
-    if not comparison(query) or len(query) > 128:
+    queries = inputs or (QueryInput(text=query),)
+    if len(queries) > 32 or any(not comparison(q.text) or len(q.text) > 128 for q in queries):
         raise ValueError("Type a plate containing letters or digits (up to 128 characters)")
     held = catalog if catalog is not None else SourceCatalog.from_app(root)
     cfg = config if config is not None else load_config(root)
@@ -75,6 +83,7 @@ def match_vehicles(
             anpr if anpr is not None else make_snapshot("anpr", []),
             cfg,
             trace=retrieval,
+            inputs=queries,
         )
     )
     complete = all(r.snapshot is not None and r.snapshot.complete for r in reports)
@@ -89,8 +98,10 @@ def match_vehicles(
         else "No matching vehicles"
     )
     return VehicleMatches(
-        query_raw=query,
-        query_comparison=comparison(query),
+        inputs=queries,
+        input_origin=queries[0].origin,
+        query_raw=query or " | ".join(q.text for q in queries),
+        query_comparison=" | ".join(comparison(q.text) for q in queries),
         complete=complete,
         kind="incomplete" if not complete else "matches" if candidates else "no_match",
         message=message,

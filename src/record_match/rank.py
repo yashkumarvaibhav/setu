@@ -13,6 +13,8 @@ from common.records import (
     NativeRecord,
     PlateEvidence,
     ProjectionSnapshot,
+    QueryInput,
+    QueryMatch,
     SourceRetrievalTrace,
     VehicleCandidate,
     content_hash,
@@ -57,11 +59,12 @@ def rank_vehicles(
     anpr: ProjectionSnapshot,
     config: dict[str, str | int | float],
     *,
+    inputs: tuple[QueryInput, ...] = (),
     exhaustive: bool = False,
     trace: list[SourceRetrievalTrace] | None = None,
 ) -> tuple[VehicleCandidate, ...]:
     started = time.perf_counter()
-    observed = comparison(query)
+    queries = inputs or (QueryInput(text=query),)
     limit = float(config["max_distance"])
     version = str(config["version"]) + ":" + str(config["digest"])
     reads = [plate_of(r, anpr, "plate_text") for r in anpr.records if r.relation == "plate_reads"]
@@ -176,7 +179,13 @@ def rank_vehicles(
     # distance / similarity object across vehicles, retaining every occurrence.
     evidence_cache: dict[tuple[int, float, int, str], AnprMatch] = {}
     candidates: list[VehicleCandidate] = []
-    for registration, score, retrieval_channel in forward.find(observed):
+    matches: dict[int, list[tuple[QueryInput, float, str]]] = {}
+    for item in queries:
+        for native, score, channel in forward.find(comparison(item.text)):
+            matches.setdefault(native, []).append((item, score, channel))
+    for registration, query_matches in matches.items():
+        best, score, retrieval_channel = min(query_matches, key=lambda m: (m[1], m[0].text))
+        observed = comparison(best.text)
         plate = registrations[registration]
         evidence = []
         for native, score_read, read_channel in evidence_lookup.find(plate.comparison):
@@ -201,6 +210,14 @@ def rank_vehicles(
         candidates.append(
             VehicleCandidate(
                 plate=plate,
+                query_matches=tuple(
+                    QueryMatch(
+                        input=item,
+                        distance=d,
+                        similarity=1 - d / max(len(comparison(item.text)), len(plate.comparison)),
+                    )
+                    for item, d, _ in query_matches
+                ),
                 distance=score,
                 similarity=1 - score / max(len(observed), len(plate.comparison)),
                 config_version=version,

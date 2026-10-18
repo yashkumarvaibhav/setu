@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block extra_scripts %}<script src="{{ static_url('part_b.js') }}" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{{ static_url('part_b.js') }}" defer></script><script src="{{ static_url('ocr.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div class="container part-b">
   <nav class="toolbar" aria-label="Part B"><a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/data">Registry data</a> <a class="btn btn--ghost" href="/sources">Sources</a></nav>
@@ -41,13 +41,36 @@
     </section>
     {% elif not selected_read %}<p>ⓘ No image selected. Enter a read ID to preview its source evidence.</p>{% endif %}
   </details>
+  <section class="card" data-ocr data-csrf="{{ csrf }}" data-read="{{ selected_read or '' }}" data-density="compact">
+    <h2>Read a plate from an image</h2>
+    <p>JPEG or PNG · up to 10 MiB / 20 million pixels. Local OCR keeps several possible reads. Confidence is uncalibrated; review the image. Photos and reads last only in this view.</p>
+    <div class="field"><label for="ocr-file">Upload photo</label><input id="ocr-file" type="file" accept="image/jpeg,image/png"></div>
+    <div class="toolbar"><button type="button" class="btn" id="ocr-upload">Read uploaded photo</button>
+    {% if image and image.state == 'available' %}<button type="button" class="btn btn--ghost" id="ocr-stored">Read ANPR image {{ image.read_id }}</button>{% endif %}
+    <button type="button" class="btn btn--ghost" id="ocr-reset">Start new search</button></div>
+    <p role="status" id="ocr-status">ⓘ No image processed. Upload a photo or read the selected ANPR image.</p>
+    <div id="ocr-editor" hidden>
+      <p>Drag a rectangle over the plate, or enter crop edges below as percentages of the reoriented image. Include every line; omit the IND strip and hologram when possible.</p>
+      <div class="ocr-image" id="ocr-image-wrap"><img id="ocr-preview" alt="Active transient plate input for visual review" draggable="false"><div id="ocr-boxes" aria-hidden="true"></div><div id="ocr-crop" hidden></div></div>
+      <div class="ocr-edges">{% for edge,value in [('left',0),('top',0),('right',100),('bottom',100)] %}<div class="field"><label for="crop-{{ edge }}">Crop {{ edge }} (%)</label><input type="number" id="crop-{{ edge }}" min="0" max="100" step="0.1" value="{{ value }}"></div>{% endfor %}</div>
+      <button type="button" class="btn btn--ghost" id="ocr-recrop">Crop and re-run OCR</button>
+    </div>
+    <div id="ocr-hypotheses" aria-live="polite"></div>
+    <form id="ocr-search">
+      <div class="field"><label for="ocr-correction">Correct read</label><input id="ocr-correction" maxlength="128" autocomplete="off" spellcheck="false" aria-describedby="correction-help"></div>
+      <p id="correction-help">Optional: search your correction with actor, time and reason beside the retained raw OCR. This changes search text only.</p>
+      <div class="field"><label for="ocr-reason">Correction reason</label><input id="ocr-reason" maxlength="500"></div>
+      <button type="submit" class="btn">Find vehicles from selected reads</button>
+    </form>
+    <div id="ocr-results" aria-live="polite"></div>
+  </section>
   <form method="post" action="/match" class="search-form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="field"><label for="plate">Type plate</label><input id="plate" name="plate" maxlength="128" value="{{ query|default('') }}" required></div>
     <button type="submit" class="btn">Find vehicles</button>
   </form>
   {% if result %}
-  <section data-density="compact">
+  <section data-density="compact" data-typed-results>
     <h2 aria-live="polite">{{ '✓' if result.complete else '⚠' }} {{ result.message }}</h2>
     <p class="tnum">Comparison form: {{ result.query_comparison }} · {{ result.candidates|length }} candidates · {{ '%.0f'|format(result.elapsed_ms) }} ms</p>
     <p>Provisional config {{ result.config.version }} · distance ≤ {{ result.config.max_distance }}. Similarity is not a probability. Query context is missing (make, model, colour, jurisdiction).</p>

@@ -19,7 +19,7 @@ from common.attachment import attach, attached_addresses
 from common.images import ImageEvidence
 from common.model import ContractModel
 from common.network import SOURCE_PORTS, ManagerError
-from common.records import NativeRecord, PlateEdit, VehicleMatches
+from common.records import NativeRecord, PlateEdit, QueryInput, VehicleMatches
 from common.source_access import KEY_HEADER, stored_key
 from mediator.catalog import SourceCatalog
 from mediator.record_search import fetch_snapshot, match_vehicles
@@ -28,7 +28,8 @@ UNKNOWN_WRITE = "Write outcome unknown: reload the record before acting"
 
 
 class MatchInput(ContractModel):
-    plate: str = Field(min_length=1, max_length=128)
+    plate: str = Field(default="", max_length=128)
+    inputs: tuple[QueryInput, ...] = Field(default=(), max_length=32)
 
 
 def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
@@ -87,7 +88,7 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
     @app.post("/match/vehicles")
     def vehicles(body: MatchInput) -> VehicleMatches:
         try:
-            return match_vehicles(root, body.plate, catalog=catalog())
+            return match_vehicles(root, body.plate, inputs=body.inputs, catalog=catalog())
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
 
@@ -149,18 +150,23 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
             raise HTTPException(422, "Invalid ANPR read ID")
         try:
             info = ImageEvidence.model_validate(
-                proxy("GET", f"/records/plate_reads/{read_id}/image"))
+                proxy("GET", f"/records/plate_reads/{read_id}/image")
+            )
             if info.read_id != read_id:
                 raise ValueError()
             if info.state == "available":
-                if any(v is None for v in (info.image_ref, info.sha256, info.byte_size,
-                                            info.width, info.height)):
+                if any(
+                    v is None
+                    for v in (info.image_ref, info.sha256, info.byte_size, info.width, info.height)
+                ):
                     raise ValueError()
                 # Proxy locations come from our route contract, never a peer-supplied URL.
-                info = info.model_copy(update={
-                    "proxy_url": f"/anpr-images/{read_id}/{info.image_ref}",
-                    "wrapper_reference": f"/images/{info.image_ref}?read_id={read_id}",
-                })
+                info = info.model_copy(
+                    update={
+                        "proxy_url": f"/anpr-images/{read_id}/{info.image_ref}",
+                        "wrapper_reference": f"/images/{info.image_ref}?read_id={read_id}",
+                    }
+                )
             return info
         except ValueError as exc:
             raise HTTPException(502, "ANPR returned invalid image evidence") from exc
@@ -179,8 +185,12 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
         client = held.client if held.client is not None else httpx.Client()
         try:
             started = time.monotonic()
-            with client.stream("GET", registration.url(f"/images/{image_ref}?read_id={read_id}"),
-                               timeout=registration.budget_s, follow_redirects=False) as response:
+            with client.stream(
+                "GET",
+                registration.url(f"/images/{image_ref}?read_id={read_id}"),
+                timeout=registration.budget_s,
+                follow_redirects=False,
+            ) as response:
                 if response.status_code == 404:
                     raise HTTPException(404, "Image unavailable for this ANPR read/reference")
                 if response.status_code != 200:
@@ -192,11 +202,16 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
                     data.extend(chunk)
                     if len(data) > 2 * 1024 * 1024 or time.monotonic() - started > 10:
                         raise HTTPException(502, "ANPR image exceeds the byte limit")
-            if (not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) != info.byte_size
-                    or hashlib.sha256(data).hexdigest() != info.sha256):
+            if (
+                not data.startswith(b"\x89PNG\r\n\x1a\n")
+                or len(data) != info.byte_size
+                or hashlib.sha256(data).hexdigest() != info.sha256
+            ):
                 raise HTTPException(502, "ANPR image integrity check failed")
-            return {"evidence": info.model_dump(mode="json"),
-                    "content_base64": base64.b64encode(data).decode("ascii")}
+            return {
+                "evidence": info.model_dump(mode="json"),
+                "content_base64": base64.b64encode(data).decode("ascii"),
+            }
         except httpx.HTTPError as exc:
             raise HTTPException(502, "ANPR image unavailable: source did not answer") from exc
         finally:
