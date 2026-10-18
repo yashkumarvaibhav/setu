@@ -20,6 +20,27 @@
   {% if source_list %}<ul>{% for source in source_list.sources %}<li><strong>{{ source.source_id }}</strong>: {{ source.address or 'Unattached' }} — {{ 'Write access configured' if source.write_configured else 'Read-only: no write key' }}</li>{% endfor %}</ul>{% endif %}
   {% elif page == 'match' %}
   <p>Type plate · initial coverage: <strong>RTO / ANPR only</strong>. Ranked similarities offer candidates for review; they do not establish identity or file cases.</p>
+  <details class="card anpr-picker"{% if selected_read %} open{% endif %}>
+    <summary class="btn btn--ghost">Use ANPR image</summary>
+    <p>View a capture from its owning registry and compare it with the recorded text.</p>
+    <form method="get" action="/match" data-image-picker>
+      <div class="field"><label for="image-read">ANPR read ID</label><input id="image-read" name="read_id" type="number" min="1" max="9223372036854775807" value="{{ selected_read or 900060 }}" required></div>
+      <button class="btn" type="submit">Preview ANPR image</button>
+      <p role="status" data-image-loading hidden>ⓘ Loading ANPR image…</p>
+    </form>
+    {% if image %}
+    <section class="anpr-preview" aria-label="ANPR image evidence">
+      <h2 class="tnum">ANPR read {{ image.read_id }}</h2>
+      <p>Recorded text: <code>{{ image_record['values'].plate_text }}</code></p>
+      {% if image.state == 'available' %}
+      <p role="status" data-image-status>ⓘ Loading image…</p>
+      <img data-anpr-image src="{{ image.proxy_url }}" width="{{ image.width }}" height="{{ image.height }}" alt="Synthetic plate capture owned by ANPR for read {{ image.read_id }}">
+      <p class="tnum">Captured {{ image.captured_at }} · {{ image.width }} × {{ image.height }} · {{ image.byte_size }} bytes · {{ image.degradation }}</p>
+      <details><summary>Image provenance and content hash</summary><pre class="evidence-json">{{ image|tojson(indent=2) }}</pre></details>
+      {% else %}<p role="status">⚠ Image unavailable. {{ image.reason }}.</p>{% endif %}
+    </section>
+    {% elif not selected_read %}<p>ⓘ No image selected. Enter a read ID to preview its source evidence.</p>{% endif %}
+  </details>
   <form method="post" action="/match" class="search-form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="field"><label for="plate">Type plate</label><input id="plate" name="plate" maxlength="128" value="{{ query|default('') }}" required></div>
@@ -57,6 +78,7 @@
   {% endif %}
   {% if record %}
   <section class="card" data-density="compact"><h2 class="tnum">ANPR read {{ record.key.read_id }}</h2>
+  <p><a class="btn btn--ghost" href="/match?read_id={{ record.key.read_id }}">View original ANPR image</a></p>
   <p>Before plate_text: <code>{{ record['values'].plate_text }}</code></p>
   <details><summary>Native row and expected hash</summary><pre class="evidence-json">{{ record|tojson(indent=2) }}</pre></details>
   {% if configured %}

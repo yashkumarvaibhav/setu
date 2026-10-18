@@ -501,3 +501,6 @@ services. Follow [the takeover example](docs/distributed-hosting.md#7-anyone-can
 Use `seed-local --sources <new-source> --yes` to initialize a newly hosted registry
 while preserving existing hosted stores. Seeding restores the synthetic baseline;
 retaining filed cases or review history requires a state transfer/backup.
+
+Generated ANPR image evidence, preview steps, reproducibility and measured OCR rates:
+[Part B synthetic images](docs/part-b/images.md).

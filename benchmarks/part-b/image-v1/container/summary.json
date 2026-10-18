@@ -1,0 +1,64 @@
+{
+  "generator_version": "plate-image-v1",
+  "pillow": "11.3.0",
+  "engine": "tesseract 5.3.0",
+  "eng_traineddata_sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+  "artwork_sha256": "5c11fe89993d4aae7a974167ac4c041ce7051f0eb950d47747cabeda7485e246",
+  "sample_unit": "30 fixed validation vehicles across five levels; no test use",
+  "full_frame_protocol": "psm 6,7,11 union; eng ASCII whitelist; no localisation/correction",
+  "oracle_protocol": "known synthetic box, 3x LANCZOS, 16px white pad, psm7",
+  "whole_plate_metric": "expected plate in all 10-character alphanumeric OCR windows",
+  "seconds": 115.324,
+  "levels": {
+    "clean": {
+      "n": 30,
+      "scenes": 0,
+      "full_exact": 26,
+      "full_rate": 0.8666666666666667,
+      "oracle_crop_exact": 17,
+      "oracle_crop_rate": 0.5666666666666667,
+      "full_character_accuracy": 0.9833333333333334,
+      "oracle_character_accuracy": 0.9566666666666667
+    },
+    "mild": {
+      "n": 30,
+      "scenes": 10,
+      "full_exact": 16,
+      "full_rate": 0.5333333333333333,
+      "oracle_crop_exact": 23,
+      "oracle_crop_rate": 0.7666666666666667,
+      "full_character_accuracy": 0.9266666666666666,
+      "oracle_character_accuracy": 0.9433333333333334
+    },
+    "moderate": {
+      "n": 30,
+      "scenes": 10,
+      "full_exact": 20,
+      "full_rate": 0.6666666666666666,
+      "oracle_crop_exact": 26,
+      "oracle_crop_rate": 0.8666666666666667,
+      "full_character_accuracy": 0.9666666666666667,
+      "oracle_character_accuracy": 0.9866666666666667
+    },
+    "hard": {
+      "n": 30,
+      "scenes": 30,
+      "full_exact": 2,
+      "full_rate": 0.06666666666666667,
+      "oracle_crop_exact": 23,
+      "oracle_crop_rate": 0.7666666666666667,
+      "full_character_accuracy": 0.06666666666666667,
+      "oracle_character_accuracy": 0.9166666666666666
+    },
+    "severe": {
+      "n": 30,
+      "scenes": 30,
+      "full_exact": 0,
+      "full_rate": 0,
+      "oracle_crop_exact": 0,
+      "oracle_crop_rate": 0,
+      "full_character_accuracy": 0.060000000000000005,
+      "oracle_character_accuracy": 0.7166666666666667
+    }
+  }
+}

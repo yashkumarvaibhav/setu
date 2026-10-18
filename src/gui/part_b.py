@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import hmac
+import re
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
@@ -144,8 +147,41 @@ def install(
             return render(request, "sources", error=exc.message, status=exc.status)
 
     @app.get("/match")
-    def find(request: Request) -> Response:
-        return render(request, "match")
+    def find(request: Request, read_id: Annotated[int | None, Query(gt=0, le=2**63 - 1)] = None
+             ) -> Response:
+        if read_id is None:
+            return render(request, "match")
+        try:
+            evidence = rpc("GET", f"/registry/anpr/images/{read_id}", None)
+            record = rpc("GET", f"/registry/anpr/records/plate_reads/{read_id}", None)
+            return render(request, "match", image=evidence, image_record=record,
+                          selected_read=read_id)
+        except RegistryError as exc:
+            return render(request, "match", error=exc.message, status=exc.status,
+                          selected_read=read_id)
+
+    @app.get("/anpr-images/{read_id}/{image_ref}")
+    def anpr_image(read_id: int, image_ref: str) -> Response:
+        if not 0 < read_id < 2**63 or not re.fullmatch(r"ap1_[0-9a-f]{40}", image_ref):
+            return JSONResponse({"detail": "Image unavailable: invalid reference"}, status_code=404)
+        try:
+            payload = rpc("GET", f"/registry/anpr/images/{read_id}/{image_ref}", None)
+            encoded = payload["content_base64"]
+            if not isinstance(encoded, str) or len(encoded) > 2_796_204:
+                raise ValueError()
+            data = base64.b64decode(encoded, validate=True)
+            evidence = payload["evidence"]
+            if (evidence["read_id"] != read_id or evidence["image_ref"] != image_ref
+                    or len(data) != evidence["byte_size"] or len(data) > 2 * 1024 * 1024
+                    or hashlib.sha256(data).hexdigest() != evidence["sha256"]):
+                raise ValueError()
+            return Response(data, media_type="image/png", headers={
+                "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+            })
+        except RegistryError as exc:
+            return JSONResponse({"detail": exc.message}, status_code=exc.status)
+        except (ValueError, KeyError, TypeError, binascii.Error):
+            return JSONResponse({"detail": "Image unavailable: invalid evidence"}, status_code=502)
 
     @app.post("/match")
     async def find_submit(request: Request) -> Response:

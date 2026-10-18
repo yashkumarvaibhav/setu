@@ -8,8 +8,23 @@ one: referential integrity holds inside a source and is violated across them
 
 ```mermaid
 erDiagram
+    plate_reads ||--o{ anpr_images : "read_id"
     plate_reads ||--o{ observed_vehicle : "read_id"
     cameras ||--o{ plate_reads : "camera_id"
+    anpr_image_versions {
+        text version PK
+    }
+    anpr_images {
+        integer read_id PK
+        text image_ref
+        text binding
+        text sha256
+        integer byte_size
+        integer width
+        integer height
+        text generator_version
+        text degradation
+    }
     cameras {
         text camera_id PK
         text location_name

@@ -15,5 +15,6 @@
     "hard": 346,
     "severe": 85
   },
-  "notes": "Includes source schema/load, Part B install, asset creation and persisted marker. Image build time excluded. Filesystem allocation overhead excluded."
+  "notes": "Includes schema/load, Part B install, assets and marker; image build excluded. Allocated size measured with du -s -B1 on this filesystem.",
+  "allocated_directory_bytes": 70524928
 }

@@ -1,0 +1,10 @@
+{
+  "network": "none",
+  "images": 4204,
+  "all_images_retrieved_and_hashed": true,
+  "bytes": 62803297,
+  "first_source_initialization_s": 71.69731989299908,
+  "repeat_initialization_s": 0.005642044001433533,
+  "edit_image_restart_audit_capability_preserved": true,
+  "tesseract": "tesseract 5.3.0"
+}

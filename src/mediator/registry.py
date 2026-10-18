@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import re
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -12,6 +16,7 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import Field
 
 from common.attachment import attach, attached_addresses
+from common.images import ImageEvidence
 from common.model import ContractModel
 from common.network import SOURCE_PORTS, ManagerError
 from common.records import NativeRecord, PlateEdit, VehicleMatches
@@ -136,6 +141,67 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
             if key
             else "Read-only: no write key",
         }
+
+    @app.get("/registry/anpr/images/{read_id}")
+    def image_metadata(read_id: int, request: Request) -> ImageEvidence:
+        guard(request)
+        if not 0 < read_id < 2**63:
+            raise HTTPException(422, "Invalid ANPR read ID")
+        try:
+            info = ImageEvidence.model_validate(
+                proxy("GET", f"/records/plate_reads/{read_id}/image"))
+            if info.read_id != read_id:
+                raise ValueError()
+            if info.state == "available":
+                if any(v is None for v in (info.image_ref, info.sha256, info.byte_size,
+                                            info.width, info.height)):
+                    raise ValueError()
+                # Proxy locations come from our route contract, never a peer-supplied URL.
+                info = info.model_copy(update={
+                    "proxy_url": f"/anpr-images/{read_id}/{info.image_ref}",
+                    "wrapper_reference": f"/images/{info.image_ref}?read_id={read_id}",
+                })
+            return info
+        except ValueError as exc:
+            raise HTTPException(502, "ANPR returned invalid image evidence") from exc
+
+    @app.get("/registry/anpr/images/{read_id}/{image_ref}")
+    def image_data(read_id: int, image_ref: str, request: Request) -> dict[str, Any]:
+        guard(request)
+        if not re.fullmatch(r"ap1_[0-9a-f]{40}", image_ref):
+            raise HTTPException(404, "Image unavailable: invalid reference")
+        info = image_metadata(read_id, request)
+        if info.state != "available" or info.image_ref != image_ref:
+            raise HTTPException(404, "Image unavailable for this ANPR read/reference")
+        held = catalog()
+        registration = held.registration("anpr")
+        owned = held.client is None
+        client = held.client if held.client is not None else httpx.Client()
+        try:
+            started = time.monotonic()
+            with client.stream("GET", registration.url(f"/images/{image_ref}?read_id={read_id}"),
+                               timeout=registration.budget_s, follow_redirects=False) as response:
+                if response.status_code == 404:
+                    raise HTTPException(404, "Image unavailable for this ANPR read/reference")
+                if response.status_code != 200:
+                    raise HTTPException(502, "ANPR image unavailable: source did not answer")
+                if response.headers.get("content-type", "").split(";")[0] != "image/png":
+                    raise HTTPException(502, "ANPR returned an invalid image response")
+                data = bytearray()
+                for chunk in response.iter_bytes(64 * 1024):
+                    data.extend(chunk)
+                    if len(data) > 2 * 1024 * 1024 or time.monotonic() - started > 10:
+                        raise HTTPException(502, "ANPR image exceeds the byte limit")
+            if (not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) != info.byte_size
+                    or hashlib.sha256(data).hexdigest() != info.sha256):
+                raise HTTPException(502, "ANPR image integrity check failed")
+            return {"evidence": info.model_dump(mode="json"),
+                    "content_base64": base64.b64encode(data).decode("ascii")}
+        except httpx.HTTPError as exc:
+            raise HTTPException(502, "ANPR image unavailable: source did not answer") from exc
+        finally:
+            if owned:
+                client.close()
 
     @app.get("/registry/anpr/records")
     def reads(request: Request) -> dict[str, Any]:

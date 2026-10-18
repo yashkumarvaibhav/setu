@@ -79,7 +79,10 @@ Font/layout calibration used validation only. These are synthetic observations,
 not real-photo accuracy guarantees or the final SETU-0068 benchmark.
 
 The laptop executable is Tesseract 5.3.4; Bookworm's pinned shared-image executable
-is 5.3.0. Their results must be identified separately. Neither version downloads
+is 5.3.0. The [no-network container calibration](image-calibration-container.json) repeated the same
+150 images and 600 OCR calls: every PNG hash and every raw OCR output matched
+the laptop run. Raw evidence is in `benchmarks/part-b/image-v1/container/`.
+Their versions remain identified separately. Neither version downloads
 language data at runtime. Language-data SHA-256 is recorded because matching
 version numbers alone is insufficient to reproduce OCR.
 
@@ -88,10 +91,14 @@ version numbers alone is insufficient to reproduce OCR.
 [Generation measurements](image-generation.json): a fresh source initialization,
 including schema/load, Part B installation and generation, took **75.85 seconds**
 on this Linux x86_64 laptop while tests/calibration were also running. A repeat
-initialization took **0.0018 seconds**. Image build time is excluded. All **4,204**
+initialization took **0.0018 seconds**. The independent
+[no-network shared-image run](image-container-runtime.json) took **71.70 seconds**
+and retrieved and hashed all 4,204 images, then preserved an edit, audit,
+capability and original PNG across restart (**0.0056 seconds**). Image build time is excluded. All **4,204**
 reads had associations: 1,860 clean, 1,271 mild, 642 moderate, 346 hard, 85 severe.
 The PNG payloads total **62,803,297 bytes (59.89 MiB)**, **6,564–22,499 bytes** per
-image; filesystem allocation and database/audit size are additional. Local ANPR
+image; the directory occupies **70,524,928 bytes (67.26 MiB)** with
+filesystem allocation on this laptop. Database/audit size is additional. Local ANPR
 readiness allows 180 seconds for the first generation instead of the ordinary
 8-second process startup budget. Slow hardware may need investigation if that
 bounded budget is exceeded; no health response is fabricated while initializing.
@@ -114,3 +121,45 @@ synthetic read and call it in the same owning SQLite transaction. Existing
 associations and mismatching existing assets cannot be replaced. A failed data
 transaction can leave an inert PNG, never a committed row pointing to a partial
 file; do not infer application audit success from asset existence.
+
+## Operator preview and owner check
+
+Sign in at `http://127.0.0.1:7200/match`, expand **Use ANPR image**, enter a read
+ID and choose **Preview ANPR image**. No write key is needed for viewing. The
+preview shows the original PNG beside current recorded text, capture time, level,
+size and expandable source/rule/transform/hash evidence. Loading, missing image,
+unknown read and source-unavailable states retain explicit text/icon feedback.
+Image bytes use the operator-only `/anpr-images/<read>/<ref>` proxy; the signed
+mediator fetches from the attached ANPR wrapper, bounds PNG bytes at 2 MiB, checks
+reference/hash/size and follows no redirect. The private wrapper accepts a read ID
+plus an opaque reference, never a filename/path. Integrity failures and foreign
+references fail explicitly; the browser cannot ask for arbitrary source files.
+
+1. Start the owned source(s) with the normal Compose command and attach ANPR in
+   **Sources**. Open `http://127.0.0.1:7200/match` and sign in.
+2. Open **Use ANPR image**, enter `900060`, then **Preview ANPR image**. The plate
+   visibly reads `ZZ 0A BA 0060`; **Recorded text** reads `ZZOABA006O`.
+3. Expand **Image provenance and content hash** and retain its SHA-256. Toggle
+   both themes; use Tab/Enter through the picker and preview button. Focus stays
+   visible and the white plate remains photographic evidence in either theme.
+4. If ANPR is attached read-only, supply its source write key in **Sources**
+   before this edit check. Open `http://127.0.0.1:7200/data/900060`, enter
+   `ZZ0ABA0061` in **After plate_text**, give a synthetic-test reason, check the
+   before/after confirmation, and **Save plate_text**. Confirm the dialog.
+5. Choose **View original ANPR image**. Recorded text now reads `ZZ0ABA0061`;
+   image/reference/hash still show the original evidence. Return to `/data/900060`
+   and restore `ZZOABA006O` with a reason. Both edits appear in Change history.
+6. Restart only ANPR using the existing Compose/manager command. Reopen the
+   preview: same original image and SHA-256, with the restored recorded value.
+7. Stop only ANPR and reload the preview. **ANPR no response** appears; it does
+   not claim the registry answered without an image. Restart the source.
+
+Viewing the source image is complete here. Automatic localisation/OCR and image
+search are SETU-0062; Insert/Delete/context editing and Undo retain their later
+task boundaries. The creation helper is ready for that Insert adapter.
+
+Character scores in the JSON use the best Levenshtein agreement among the same
+ten-character OCR windows, divided by ten; no complete window scores zero. They
+are hypothesis-window accuracy, not an unrestricted whole-output CER. The raw OCR
+strings are retained so SETU-0062/0068 can compute richer shortened/partial-read
+and localisation metrics without hiding these failures.

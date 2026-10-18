@@ -84,13 +84,25 @@ def test_no_source_module_imports_another_source() -> None:
 
 
 def test_no_source_module_imports_the_generator() -> None:
-    """The corpus is written to files and read back; a loader never calls the generator."""
+    """Only ANPR's B§2/B§9 creation/startup functions may use independent seed truth."""
+    image_owner = SOURCES / "anpr" / "images.py"
     for source in sorted(SOURCE_IDS):
         for path in _modules(SOURCES / source):
-            for name in _imports(path):
-                assert not name.startswith("sources.generator"), (
-                    f"{path.relative_to(APP_ROOT)} imports {name}"
-                )
+            tree = ast.parse(path.read_text())
+            allowed: set[int] = set()
+            if path == image_owner:
+                for node in tree.body:
+                    if isinstance(node, ast.FunctionDef) and node.name in {
+                        "attach_image", "initialize_images"
+                    }:
+                        allowed.update(id(child) for child in ast.walk(node))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and (node.module or "").startswith(
+                    "sources.generator"
+                ):
+                    assert id(node) in allowed and node.module == "sources.generator.plate_images"
+                elif isinstance(node, ast.Import):
+                    assert not any(a.name.startswith("sources.generator") for a in node.names)
 
 
 def test_each_source_uses_only_its_own_engine_driver() -> None:

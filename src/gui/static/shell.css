@@ -2103,3 +2103,9 @@ main:focus-visible {
 .part-b form { display: grid; gap: var(--space-3); }
 .part-b form .btn { justify-self: start; }
 .part-b p, .part-b li { overflow-wrap: break-word; }
+
+/* Original source image evidence uses the existing flat card and token system. */
+.anpr-picker > summary { width: fit-content; }
+.anpr-preview img { display: block; max-width: 100%; height: auto;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.anpr-preview { margin-block: var(--space-4); }
