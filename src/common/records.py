@@ -229,6 +229,7 @@ class VehicleMatches(ContractModel):
     input_origin: str = "typed"
     query_transform_chain: tuple[str, ...] = ("uppercase", "retain ASCII alphanumeric")
     coverage: tuple[str, ...] = ("rto", "anpr", "insurance", "theft", "morth")
+    scoring: dict[str, str] = Field(default_factory=dict)
     direction: Literal["forward", "reverse"] = "forward"
     input_groups: tuple[InputGroup, ...] = ()
     query_context: QueryContext = Field(default_factory=QueryContext)

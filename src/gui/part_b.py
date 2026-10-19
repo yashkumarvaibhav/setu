@@ -16,6 +16,7 @@ import httpx
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
 
 from common.apitoken import HEADER, TokenUnavailable, api_token
 from gui.auth import COOKIE_NAME, OperatorAuth
@@ -253,7 +254,8 @@ def install(
             from common.records import QueryContext
 
             context = QueryContext.model_validate(body.get("context", {}))
-            result = rpc(
+            result = await run_in_threadpool(
+                rpc,
                 "POST",
                 "/match/records" if body.get("reverse") is True else "/match/vehicles",
                 {"plate": body.get("plate", ""), "context": context.model_dump(mode="json")},

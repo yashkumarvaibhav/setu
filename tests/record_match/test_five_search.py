@@ -252,3 +252,38 @@ def test_each_measure_and_combination_retrieves_entire_exhaustive_set():
         ]
     with pytest.raises(ValueError):
         rank_all((QueryInput(text=TARGET),), snapshots(), dict(cfg, plate_measures="soundex"))
+
+
+def test_more_than_256_vehicles_and_all_native_evidence_equal_independent_threshold():
+    from mediator.resolve import confusion_distance
+
+    cfg = load_config(ROOT)
+    plates = tuple(
+        f"ZZ0AAA{i:04d}"
+        for i in range(10000)
+        if sum(a != b for a, b in zip(f"{i:04d}", "0001", strict=True)) <= 2
+    )[:300]
+    snaps = (
+        make_snapshot(
+            "rto",
+            [("registration", {"registration_mark": p}, {"registration_mark": p}) for p in plates],
+        ),
+        make_snapshot(
+            "anpr",
+            [("plate_reads", {"read_id": i}, {"plate_text": p}) for i, p in enumerate(plates[:5])],
+        ),
+    )
+    result = rank_all((QueryInput(text="ZZ0AAA0001"),), snaps, cfg)
+    assert {c.plate.comparison for c in result.candidates} == set(plates)
+    assert len(result.candidates) > 256
+    for c in result.candidates:
+        actual = {
+            result.records[i].plate.record.relation + ":" + str(result.records[i].plate.record.key)
+            for i in ids(result, c)
+        }
+        expected = {
+            r.plate.record.relation + ":" + str(r.plate.record.key)
+            for r in result.records
+            if confusion_distance(c.plate.comparison, r.plate.comparison) <= 2 + 1e-9
+        }
+        assert actual == expected

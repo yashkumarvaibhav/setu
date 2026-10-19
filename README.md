@@ -77,6 +77,11 @@ For the new two-source typed search and audited ANPR edit, follow the
 [Part B first-slice demo](docs/part-b-first-slice.md) after starting main/RTO/ANPR.
 It includes the Sources form, source-host key display, direct SQLite edit and outage checks.
 
+Current [five-source matching in both directions](docs/part-b/matching.md) extends
+that first slice with OCR agreement groups, independent fuzzy context, all native
+alternatives and compact local display pages. The [performance report](docs/part-b/matching-performance.json)
+publishes dense-query size and timing. Benchmark selection remains a later task.
+
 The pure Part B [similarity measures](docs/part-b/measures.md) document the lecture
 examples, exact conventions and discrepancies. They are available for benchmarking;
 the typed-search workflow still uses its published provisional distance baseline.

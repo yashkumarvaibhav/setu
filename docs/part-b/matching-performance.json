@@ -1,0 +1,81 @@
+{
+  "query": "ZZ0AAA0001",
+  "synthetic": true,
+  "config": {
+    "version": "weighted-baseline-1",
+    "method": "legacy OCR weighted Levenshtein",
+    "max_distance": 2.0,
+    "edit_cost": 1.0,
+    "ocr_substitution_cost": 0.3,
+    "ocr_pairs": "O0,I1,S5,B8,Z2 (bidirectional)",
+    "selection": "provisional; benchmark selection in SETU-0068",
+    "plate_measures": "weighted_levenshtein",
+    "plate_weights": "1",
+    "eligibility": "distance",
+    "min_similarity": 0.8,
+    "context_measures": "levenshtein,jaro_winkler",
+    "context_weights": "0.5,0.5",
+    "context_agreement": 0.75,
+    "weight_plate": 0.75,
+    "weight_make": 0.05,
+    "weight_model": 0.08,
+    "weight_colour": 0.08,
+    "weight_body": 0.02,
+    "weight_jurisdiction": 0.02,
+    "digest": "ea865d57f9f14e0b1068e1c4e467f1eb145d0330eaaa0148615c2ffd81b1f2ba"
+  },
+  "samples": [
+    {
+      "elapsed_http_ms": 7838.455,
+      "server_ms": 7527.374,
+      "uncompressed_json_bytes": 22137145,
+      "gzip_level1_bytes": 1949475,
+      "vehicles": 175,
+      "candidates": 187,
+      "evidence_links": 359460,
+      "anpr_links": 239564,
+      "record_pool": 5808
+    },
+    {
+      "elapsed_http_ms": 7835.609,
+      "server_ms": 7523.885,
+      "uncompressed_json_bytes": 22137154,
+      "gzip_level1_bytes": 1949473,
+      "vehicles": 175,
+      "candidates": 187,
+      "evidence_links": 359460,
+      "anpr_links": 239564,
+      "record_pool": 5808
+    },
+    {
+      "elapsed_http_ms": 7840.049,
+      "server_ms": 7550.45,
+      "uncompressed_json_bytes": 22137101,
+      "gzip_level1_bytes": 1949964,
+      "vehicles": 175,
+      "candidates": 187,
+      "evidence_links": 359460,
+      "anpr_links": 239564,
+      "record_pool": 5808
+    }
+  ],
+  "scope": "one laptop, local HTTP; descriptive n=3, not an accuracy or multi-laptop benchmark",
+  "browser": {
+    "query": "ZZ0AAA0001",
+    "theme_checked": [
+      "light",
+      "dark"
+    ],
+    "request_ms": 9531.9,
+    "encoded_body_bytes": 1949927,
+    "decoded_body_bytes": 22137174,
+    "json_parse_ms": 147.8,
+    "first_summary_render_ms": 6.1,
+    "page_2_render_ms": 4.8,
+    "initial_result_dom_nodes": 296,
+    "visible_candidates": 12,
+    "expanded_record_page_size": 50,
+    "source_requests_on_expand_and_paging": 0,
+    "notes": "One Brave Work browser sample. Timings descriptive; 359460 total links, including all 239564 ANPR links. Browser request time includes server/transfer and body read, excludes parse/render."
+  }
+}

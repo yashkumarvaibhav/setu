@@ -33,7 +33,7 @@
       var state = report ? report.state : 'no-response';
       var icon = state === 'no-response' ? '✕' : state === 'incomplete' ? '⚠' : state === 'empty' ? '○' : '✓';
       var text = source.toUpperCase()+' · '+state.replaceAll('-', ' ');
-      if (counts) text += ' · '+(counts[source] || 0)+' records';
+      if (counts) text += state === 'no-response' ? ' · count unknown' : ' · '+(counts[source] || 0)+' matching records'+(state === 'incomplete' ? ' (partial)' : '');
       var chip = node('span', icon+' '+text, row, 'chip chip--status');
       chip.dataset.status = state === 'no-response' ? 'offline' : state === 'incomplete' ? 'degraded' : state === 'empty' ? 'neutral' : 'healthy';
     });
@@ -85,12 +85,15 @@
     node('h2', (result.complete ? '✓ ' : '⚠ ')+result.message, out);
     var vehicles = result.candidates.filter(function (c) { return c.identity_kind === 'vehicle'; }).length;
     var links = result.record_sets.reduce(function (n, s) { return n+s.total; }, 0);
-    node('p', result.candidates.length+' candidates · '+vehicles+' registered vehicles · '+links+
-      ' evidence links · '+Math.round(result.elapsed_ms)+' ms · '+result.config.version, out, 'tnum');
+    node('p', (result.direction === 'reverse' ? result.candidates.length+' matching native records' : result.candidates.length+' candidates · '+vehicles+' registered vehicles · '+links+' evidence links')+' · '+Math.round(result.elapsed_ms)+' ms · '+result.config.version, out, 'tnum');
     node('p', 'Similarity and rank are uncalibrated. Ties and unresolved records require review. Search does not file a case.', out);
-    chips(out,result);
+    var counts = null;
+    if (result.direction === 'reverse') {
+      counts = {}; result.candidates.forEach(function (c) { var s = c.plate.record.source_id; counts[s] = (counts[s] || 0)+1; });
+    }
+    chips(out,result,counts);
     details(out,'Configuration, inputs, context, completeness and retrieval trace', {
-      config:result.config,inputs:result.inputs,raw_inputs:result.raw_inputs,
+      config:result.config,scoring:result.scoring,inputs:result.inputs,raw_inputs:result.raw_inputs,
       input_groups:result.input_groups,query_context:result.query_context,sources:result.sources,retrieval:result.retrieval});
     result.sources.forEach(function (s) {
       if (s.snapshot) node('p', s.source_id.toUpperCase()+' · '+s.snapshot.rows_returned+'/'+s.snapshot.cap+
@@ -113,6 +116,7 @@
       var card = node('article',null,parent,'rcard'), head = node('header',null,card,'rcard__head');
       node('h3',c.plate.comparison,head,'tnum');
       var body = node('div',null,card,'rcard__body');
+      node('p', c.plate.record.source_id.toUpperCase()+' / '+c.plate.record.relation+' · '+JSON.stringify(c.plate.record.key),body,'tnum');
       node('p', c.identity_kind === 'vehicle' ? 'Registered vehicle · RTO anchor' : '⚠ Unresolved native record · identity not established',body);
       node('p','Raw '+c.plate.raw+' · plate '+c.similarity.toFixed(3)+' · rank '+c.rank_score.toFixed(3),body,'tnum');
       var tied = result.candidates.some(function (other) { return other !== c && Math.abs(other.rank_score-c.rank_score) < 1e-12; });
@@ -143,6 +147,7 @@
     },metric);
     metric.totalRenderMs = performance.now()-start;
     metric.domNodes = out.querySelectorAll('*').length;
+    out.dataset.renderMs = metric.totalRenderMs.toFixed(3);
   }
   window.SetuMatches = {render:render,context:context};
   document.querySelectorAll('[data-match-payload]').forEach(function (script) {

@@ -1,5 +1,8 @@
 # Typed ranked search and one ANPR edit
 
+Historical first-slice instructions. Current matching covers all five registries; see
+[matching in both directions](part-b/matching.md) for the current contract and controls.
+
 This first Part B slice covers **RTO and ANPR only**. Use the shared image and the
 existing [four-laptop startup commands](../README.md#four-laptop-demo--windows-linux-or-macos-with-docker).
 Rebuild/re-export the image after upgrading, and load that same image on the source

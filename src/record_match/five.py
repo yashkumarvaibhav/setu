@@ -136,6 +136,7 @@ class Ranked:
     record_sets: tuple[RecordSet, ...]
     input_groups: tuple[InputGroup, ...]
     retrieval: tuple[SourceRetrievalTrace, ...]
+    scoring: dict[str, str]
 
 
 class Lookup:
@@ -145,8 +146,10 @@ class Lookup:
         pool: tuple[RecordEvidence, ...],
         scorer: Scorer,
         exhaustive: bool,
+        projection_ms: float = 0,
     ):
         self.snapshot, self.scorer = snapshot, scorer
+        self.projection_ms = projection_ms
         self.by_value: dict[str, list[int]] = defaultdict(list)
         for i, evidence in enumerate(pool):
             if evidence.plate.record.source_id == snapshot.source_id:
@@ -198,7 +201,7 @@ class Lookup:
             source_rows=self.snapshot.rows_returned,
             indexed_records=sum(map(len, self.by_value.values())),
             indexed_values=len(self.values),
-            projection_ms=0,
+            projection_ms=self.projection_ms,
             index_ms=self.index.index_ms if self.index else 0,
             config_version=str(self.scorer.config["version"]),
             config_digest=str(self.scorer.config["digest"]),
@@ -228,7 +231,13 @@ def rank_all(
     exhaustive: bool = False,
 ) -> Ranked:
     context = context or QueryContext()
-    records = tuple(record for snapshot in snapshots for record in project(snapshot))
+    projected: list[RecordEvidence] = []
+    projection_times = []
+    for snapshot in snapshots:
+        started = time.perf_counter()
+        projected.extend(project(snapshot))
+        projection_times.append((time.perf_counter() - started) * 1000)
+    records = tuple(projected)
     groups = input_groups(inputs)
     # One verification per comparison string. Keep all raw variants in InputGroup.
     queries = {g.comparison: g.inputs[0] for g in groups}
@@ -271,7 +280,10 @@ def rank_all(
             supplied.update(selected.context)
     words = tuple(v.comparison for r in records for v in r.context.values())
     scorer = Scorer(config, tuple(r.plate.comparison for r in records), words)
-    lookups = tuple(Lookup(snapshot, records, scorer, exhaustive) for snapshot in snapshots)
+    lookups = tuple(
+        Lookup(snapshot, records, scorer, exhaustive, projection_ms=ms)
+        for snapshot, ms in zip(snapshots, projection_times, strict=True)
+    )
     direct: dict[int, list[tuple[QueryInput, RecordGroup]]] = defaultdict(list)
     for query, item in queries.items():
         for lookup in lookups:
@@ -439,4 +451,13 @@ def rank_all(
         tuple(sets),
         groups,
         tuple(lookup.report() for lookup in lookups),
+        {
+            "measure_version": scorer.measure_config.version,
+            "measure_digest": scorer.measure_config.digest,
+            "plate_corpus_digest": scorer.plate_corpus.digest if scorer.plate_corpus else "absent",
+            "context_corpus_digest": scorer.word_corpus.digest if scorer.word_corpus else "absent",
+            "corpus_coverage": "partial"
+            if any(not s.complete for s in snapshots) or len(snapshots) != 5
+            else "complete",
+        },
     )

@@ -48,8 +48,14 @@ class Scorer:
         self.threshold = float(config.get("min_similarity", 0.8))
         if not isfinite(self.limit) or self.limit < 0 or not 0 <= self.threshold <= 1:
             raise ValueError("invalid plate threshold")
-        self.plate_corpus = fit_tfidf(plates, representation="qgrams") if plates else None
-        self.word_corpus = fit_tfidf(words, representation="words") if words else None
+        self.plate_corpus = (
+            fit_tfidf(plates, representation="qgrams", config=self.measure_config)
+            if plates
+            else None
+        )
+        self.word_corpus = (
+            fit_tfidf(words, representation="words", config=self.measure_config) if words else None
+        )
         self.cache: dict[tuple[str, str, bool], Score] = {}
         self.eligibility_cache: dict[tuple[str, str, bool], Score | None] = {}
 

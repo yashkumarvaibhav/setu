@@ -19,7 +19,7 @@
   </form>
   {% if source_list %}<ul>{% for source in source_list.sources %}<li><strong>{{ source.source_id }}</strong>: {{ source.address or 'Unattached' }} — {{ 'Write access configured' if source.write_configured else 'Read-only: no write key' }}</li>{% endfor %}</ul>{% endif %}
   {% elif page == 'match' %}
-  <p>Type plate · initial coverage: <strong>RTO / ANPR only</strong>. Ranked similarities offer candidates for review; they do not establish identity or file cases.</p>
+  <p>Plate image or text · current coverage: <strong>all five registries</strong>. Ranked similarities offer candidates for review; they do not establish identity or file cases.</p>
   <details class="card anpr-picker"{% if selected_read %} open{% endif %}>
     <summary class="btn btn--ghost">Use ANPR image</summary>
     <p>View a capture from its owning registry and compare it with the recorded text.</p>

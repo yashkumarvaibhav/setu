@@ -95,9 +95,9 @@ def match_vehicles(
         if capped
         else "Results incomplete"
         if not complete
-        else "Matching vehicles"
+        else ("Matching noisy records" if reverse else "Matching vehicles")
         if candidates
-        else "No matching vehicles"
+        else ("No matching records" if reverse else "No matching vehicles")
     )
     return VehicleMatches(
         inputs=queries,
@@ -120,6 +120,7 @@ def match_vehicles(
             for r in reports
         ),
         direction="reverse" if reverse else "forward",
+        scoring=ranked.scoring,
         input_groups=ranked.input_groups,
         query_context=context,
         record_pool=ranked.records,
