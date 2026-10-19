@@ -281,6 +281,10 @@ class Editor:
                     or content_hash(children) != body.expected_children_hash
                 ):
                     raise Conflict("Record changed; reload before saving")
+            if before is not None:
+                # Compare against the owning engine's returned native locator, not a
+                # case-equivalent URL spelling (MariaDB uses a native CI collation).
+                key = before.key[pk]
             new_key = values.get(pk, key)
             rename = not insert and new_key != key
             if rename and not (self.source == "rto" and relation == "registration"):

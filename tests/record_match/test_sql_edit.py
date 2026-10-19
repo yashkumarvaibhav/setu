@@ -211,3 +211,27 @@ def test_sql_audit_failure_rollback_and_source_auth(sql_source):
                 cur.execute("DROP FUNCTION IF EXISTS setu0063_reject()")
             cur.execute(f"DELETE FROM {relation} WHERE {pk}=%s", (key,))
             conn.commit()
+
+
+def test_insurance_native_key_lookup_case_does_not_turn_unchanged_key_into_rename(sql_source):
+    s, c, h = sql_source
+    if s.source_id != "insurance":
+        return
+    insert(c, h, "insurer", {"insurer_code": "PB0065", "insurer_name": "Synthetic native key test"})
+    try:
+        # MariaDB's native case-insensitive lookup returns the stored spelling.
+        state = c.get("/record-state/insurer/pb0065").json()
+        assert state["record"]["key"] == {"insurer_code": "PB0065"}
+        r = change(
+            c,
+            h,
+            "insurer",
+            "pb0065",
+            {"insurer_code": "PB0065", "insurer_name": "Updated"},
+            state=state,
+        )
+        assert r.status_code == 200, r.text
+    finally:
+        with s._open() as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM insurer WHERE insurer_code=%s", ("PB0065",))
+            conn.commit()
