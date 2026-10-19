@@ -414,8 +414,12 @@ def rank_all(
                 else "exhaustive snapshot",
             )
         )
+    # Forward: registered vehicles form the first group, unresolved native records the
+    # second (SETU-0068). An unresolved read identical to the query keeps its higher
+    # rank score as evidence, but it is not a vehicle and must not head the list.
     candidates.sort(
         key=lambda c: (
+            c.identity_kind == "unresolved",
             -c.rank_score,
             -c.similarity,
             c.plate.comparison,
