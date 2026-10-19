@@ -345,6 +345,10 @@ class MorthEditor:
             key = body.values.get(key_field)
             if not isinstance(key, str):
                 raise ValueError(f"{key_field} is required")
+            try:
+                document_id(relation, {key_field: key})
+            except SchemaError as exc:
+                raise ValueError(str(exc)) from exc
         elif key_field in body.values and body.values[key_field] != key:
             raise ValueError(f"{key_field} is immutable; delete and reinsert explicitly")
         with self.locked() as root:

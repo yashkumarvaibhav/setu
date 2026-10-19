@@ -198,6 +198,7 @@ def test_validation_key_immutability_and_business_key_uniqueness(c, h, morth):
     assert doc_path(morth, "enforcement_case", CASE["case_ref"]).read_bytes() == before
     insert(c, h, "challan", dict(CHALLAN, challan_no="CH-0065", amount_inr=True), 422)
     insert(c, h, "challan", CHALLAN, 409)
+    insert(c, h, "challan", dict(CHALLAN, challan_no="../escape"), 422)
     duplicate = new_case(
         vehicle_id=CASE["vehicle_id"],
         category=CASE["category"],
