@@ -300,6 +300,9 @@ def build_case(
     witness: Witness,
 ) -> Case:
     return {
+        "image.state": None,
+        "image.value": None,
+        "context.agreement": None,
         "field": field_name,
         "source": source,
         "relation": relation,

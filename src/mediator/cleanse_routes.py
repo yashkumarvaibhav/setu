@@ -315,3 +315,7 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
         except KnowledgeUnreadable as exc:
             raise HTTPException(503, str(exc)) from exc
         return {"discarded": draft_id}
+
+    from mediator.cleanse_apply import install as install_apply
+
+    install_apply(app, root, guard, store)

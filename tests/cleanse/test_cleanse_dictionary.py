@@ -30,7 +30,7 @@ def test_shipped_dictionaries_are_versioned_with_a_content_digest(
     dictionaries: Dictionaries,
 ) -> None:
     raw = json.loads((ROOT / "config/cleanse/dictionaries.json").read_text())
-    assert dictionaries.version == raw["version"] == "cleanse-dict-1"
+    assert dictionaries.version == raw["version"] == "cleanse-dict-2"
     assert len(dictionaries.digest) == 64
     assert set(dictionaries.fields) == {"make", "model", "colour", "body"}
     # Values the shipped dictionaries have never seen stay outside them.

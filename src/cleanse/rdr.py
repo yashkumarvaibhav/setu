@@ -147,7 +147,7 @@ class Cornerstone(ContractModel):
 
 
 class Rule(ContractModel):
-    id: str = Field(pattern=r"^(make|model|colour|body)-R[0-9]+$")
+    id: str = Field(pattern=r"^(make|model|colour|body|plate)-R[0-9]+$")
     field: str
     label: str = Field(min_length=1, max_length=120)
     predicates: tuple[Predicate, ...] = Field(default=(), max_length=MAX_PREDICATES)
@@ -214,7 +214,7 @@ class Tree(ContractModel):
     @field_validator("field")
     @classmethod
     def _field(cls, value: str) -> str:
-        if value not in FIELDS:
+        if value not in (*FIELDS, "plate"):
             raise ValueError(f"unknown field {value!r}")
         return value
 

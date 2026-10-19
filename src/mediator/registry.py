@@ -17,7 +17,7 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import Field
 
 from common.attachment import attach, attached_addresses
-from common.editing import RecordChange, RecordInsert
+from common.editing import RecordChange, RecordInsert, UndoChange
 from common.images import ImageEvidence
 from common.model import ContractModel
 from common.network import SOURCE_PORTS, ManagerError
@@ -327,3 +327,31 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
         return proxy(
             "DELETE", f"/records/{quote(relation, safe='')}/{quote(key, safe='')}", body, source
         )
+
+    @app.get("/registry/{source}/audit")
+    def all_audit(source: str, request: Request) -> Any:
+        guard(request)
+        editable(source)
+        return proxy("GET", "/audit-entries", source=source)
+
+    @app.get("/registry/{source}/audit-entry/{entry_ref}")
+    def audit_entry(source: str, entry_ref: int, request: Request) -> Any:
+        guard(request)
+        editable(source)
+        return proxy("GET", f"/audit/{entry_ref}", source=source)
+
+    @app.post("/registry/{source}/audit/{entry_ref}/undo")
+    def undo(source: str, entry_ref: int, body: UndoChange, request: Request) -> Any:
+        guard(request)
+        editable(source)
+        return proxy("POST", f"/audit/{entry_ref}/undo", body, source)
+
+    app.state.registry_proxy = proxy
+
+    def stored_image(read: int, request: Request) -> Any:
+        info = image_metadata(read, request)
+        if info.state != "available" or info.image_ref is None:
+            raise HTTPException(404, "Stored image unavailable")
+        return image_data(read, info.image_ref, request)
+
+    app.state.registry_image = stored_image

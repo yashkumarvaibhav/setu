@@ -13,6 +13,9 @@ type Value = str | float | None
 type Case = dict[str, Value]
 
 FEATURES: dict[str, str] = {
+    "image.state": "Integrity-checked stored image OCR state",
+    "image.value": "Canonical plate read from the stored image",
+    "context.agreement": "Independent descriptive context supports the RTO identity",
     "field": "Target field: make, model, colour or body",
     "source": "Registry holding the value (anpr or rto)",
     "relation": "Native relation holding the value",

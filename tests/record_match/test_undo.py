@@ -140,3 +140,18 @@ def test_real_sql_undo_primary_key_children_and_direct_edit(sql_source):  # noqa
             {},
             method="DELETE",
         )
+
+
+def test_undo_delete_refuses_reused_key_without_erasing_replacement(anpr):
+    c = client_for(anpr)
+    h = {KEY_HEADER: source_key(anpr._app_root, "anpr")}
+    original = c.get("/record-state/plate_reads/1").json()["record"]["values"]
+    ref = change(c, h, "plate_reads", 1, {}, method="DELETE").json()["audit_ref"]
+    replacement = dict(original, plate_text="ZZ9NEW0070")
+    replacement.pop("image_ref", None)
+    insert(c, h, "plate_reads", replacement)
+    undo(c, h, ref, 409)
+    assert (
+        c.get("/record-state/plate_reads/1").json()["record"]["values"]["plate_text"]
+        == "ZZ9NEW0070"
+    )

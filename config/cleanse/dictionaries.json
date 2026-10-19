@@ -1,5 +1,5 @@
 {
-  "version": "cleanse-dict-1",
+  "version": "cleanse-dict-2",
   "note": "Hand-written synthetic vocabulary for the Part A/B corpus. Changing a value needs a new version. Rule exceptions live in the RDR knowledge, not here.",
   "normalization": "uppercase; _ - . / , become spaces; whitespace collapsed",
   "fuzzy": {
@@ -25,7 +25,7 @@
     "model": {
       "canonical": [
         "COMET", "CRUISER", "ESTATE", "GRAN TOURISMO", "GRAND TOURER", "HATCH", "LORRY",
-        "MIX", "MIXH", "NEX", "OTHER MODEL", "SEDAN", "TEST MODEL", "VAN"
+        "MIX", "MIXH", "NEX", "OTHER MODEL", "SEDAN", "SWIFT", "TEST MODEL", "VAN"
       ],
       "aliases": {"TST MODEL": "TEST MODEL"},
       "ambiguous": {"GT": ["GRAN TOURISMO", "GRAND TOURER"]}
