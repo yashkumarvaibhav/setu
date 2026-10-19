@@ -8,7 +8,7 @@
   {% if message %}<p role="status">ⓘ {{ message }}</p>{% endif %}
 
   {% if page == 'sources' %}
-  <p>Attach registries using their private laptop IP. A blank Write key keeps reads available. Only ANPR plate editing is available in this slice.</p>
+  <p>Attach registries using their private laptop IP. A blank Write key keeps reads available. ANPR, RTO and insurance support audited native editing.</p>
   <form method="post" action="/sources" class="card" data-attach>
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="field"><label for="source">Registry</label><select name="source" id="source">{% for s in ['anpr','rto','insurance','theft','morth'] %}<option>{{ s }}</option>{% endfor %}</select></div>
@@ -88,6 +88,7 @@
   </form>
   <section data-match-results data-density="compact" aria-live="polite">{% include 'match_summary.html' %}</section>
   {% elif page == 'data' %}
+  {% if native_editor %}{% include 'registry_editor.html' %}{% else %}
   <p>ANPR / plate_reads · edit one existing plate_text. Other fields remain native evidence. Read history before acting on an uncertain write.</p>
   {% if request.query_params.get('saved') %}<p role="status">✓ Saved ANPR read {{ record.key.read_id if record else '' }}; current record and audit reloaded.</p>{% endif %}
   {% if reload_id %}<p><a class="btn btn--ghost" href="/data/{{ reload_id }}">Reload current record and audit</a></p>{% endif %}
@@ -114,6 +115,7 @@
   </section>
   <h2>Change history</h2><p>Application edits are audited. Direct SQLite edits have no fabricated application audit.</p>
   {% for a in audit.entries %}<details><summary class="tnum">Audit {{ a.audit_ref }} · {{ a.at }} · {{ a.actor }} · {{ a.reason }}</summary><pre class="evidence-json">{{ a|tojson(indent=2) }}</pre></details>{% else %}<p>No application edits for this read.</p>{% endfor %}
+  {% endif %}
   {% endif %}
   {% endif %}
 </div>

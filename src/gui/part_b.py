@@ -51,7 +51,7 @@ def http_exchange(
     except (httpx.HTTPError, ValueError, TokenUnavailable) as exc:
         raise RegistryError(
             UNKNOWN_WRITE
-            if method == "PATCH"
+            if method in {"PATCH", "POST", "DELETE"}
             else "Registry service unavailable; reload to try again"
         ) from exc
 
@@ -269,12 +269,9 @@ def install(
         except RegistryError as exc:
             return JSONResponse({"detail": exc.message}, status_code=exc.status)
 
-    @app.get("/data")
-    def data_list(request: Request) -> Response:
-        try:
-            return render(request, "data", listing=rpc("GET", "/registry/anpr/records", None))
-        except RegistryError as exc:
-            return render(request, "data", error=exc.message, status=exc.status)
+    from gui.native_editor import install as install_editor
+
+    install_editor(app, rpc, render, form, session)
 
     @app.get("/data/{read_id}")
     def data_record(request: Request, read_id: int) -> Response:

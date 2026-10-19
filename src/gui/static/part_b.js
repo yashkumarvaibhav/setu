@@ -49,3 +49,28 @@
     edit.querySelector('button[type="submit"]').disabled = true;
   });
 })();
+(function () {
+  var source = document.getElementById('registry-source');
+  var relation = document.getElementById('registry-relation');
+  function relations() {
+    if (!source || !relation) return;
+    Array.from(relation.options).forEach(function (option) {
+      option.hidden = option.dataset.source !== source.value;
+      option.disabled = option.hidden;
+    });
+    if (relation.selectedOptions[0].disabled) {
+      relation.value = Array.from(relation.options).find(function (o) { return !o.disabled; }).value;
+    }
+  }
+  if (source) { source.addEventListener('change', relations); relations(); }
+  document.querySelectorAll('form[data-editor-load],form[data-editor-save]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      if (event.submitter && event.submitter.name) {
+        var action = document.createElement('input'); action.type = 'hidden';
+        action.name = event.submitter.name; action.value = event.submitter.value; form.appendChild(action);
+      }
+      form.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+      var status = form.querySelector('[data-editor-loading]'); if (status) status.hidden = false;
+    });
+  });
+})();

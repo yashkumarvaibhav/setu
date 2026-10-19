@@ -10,12 +10,14 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, urlencode
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import Field
 
 from common.attachment import attach, attached_addresses
+from common.editing import RecordChange, RecordInsert
 from common.images import ImageEvidence
 from common.model import ContractModel
 from common.network import SOURCE_PORTS, ManagerError
@@ -39,12 +41,12 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
     def catalog() -> SourceCatalog:
         return SourceCatalog.from_app(root)
 
-    def proxy(method: str, path: str, body: PlateEdit | None = None) -> Any:
+    def proxy(method: str, path: str, body: Any = None, source: str = "anpr") -> Any:
         held = catalog()
-        registration = held.registration("anpr")
+        registration = held.registration(source)
         headers = {}
-        if method == "PATCH":
-            key = stored_key(root, "anpr", registration.base_url)
+        if method in {"PATCH", "POST", "DELETE"}:
+            key = stored_key(root, source, registration.base_url)
             if key is None:
                 raise HTTPException(403, "Read-only: no write key")
             headers[KEY_HEADER] = key
@@ -54,7 +56,7 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
             response = client.request(
                 method,
                 registration.url(path),
-                json=body.model_dump() if body is not None else None,
+                json=body.model_dump(mode="json") if body is not None else None,
                 headers=headers,
                 timeout=registration.budget_s,
             )
@@ -62,25 +64,34 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
                 raise HTTPException(
                     502,
                     UNKNOWN_WRITE
-                    if method == "PATCH"
-                    else "ANPR no response; reload record and audit",
+                    if method in {"PATCH", "POST", "DELETE"}
+                    else f"{source} no response; reload record and audit",
                 )
             if response.status_code != 200:
                 messages = {
                     401: "Write key rejected: read-only",
                     404: "ANPR read not found",
                     409: "Record changed; reload before saving",
-                    422: "Invalid plate edit",
+                    422: "Invalid native edit",
                 }
                 raise HTTPException(
                     response.status_code,
-                    messages.get(response.status_code, "ANPR request rejected"),
+                    (
+                        response.json().get(
+                            "detail",
+                            messages.get(response.status_code, "Registry request rejected"),
+                        )
+                        if response.status_code in {409, 422}
+                        else messages.get(response.status_code, "Registry request rejected")
+                    ),
                 )
             return response.json()
         except (httpx.HTTPError, ValueError) as exc:
             raise HTTPException(
                 502,
-                UNKNOWN_WRITE if method == "PATCH" else "ANPR no response; reload record and audit",
+                UNKNOWN_WRITE
+                if method in {"PATCH", "POST", "DELETE"}
+                else f"{source} no response; reload record and audit",
             ) from exc
         finally:
             if owned:
@@ -256,3 +267,61 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
     def update(read_id: int, body: PlateEdit, request: Request) -> Any:
         guard(request)
         return proxy("PATCH", f"/records/plate_reads/{read_id}", body)
+
+    def editable(source: str) -> None:
+        if source not in {"anpr", "rto", "insurance"}:
+            raise HTTPException(404, "Registry editor unavailable")
+
+    @app.get("/registry/{source}/schema")
+    def native_schema(source: str, request: Request) -> Any:
+        guard(request)
+        editable(source)
+        return proxy("GET", "/editor-schema", source=source)
+
+    @app.get("/registry/{source}/records")
+    def native_records(source: str, request: Request) -> Any:
+        guard(request)
+        editable(source)
+        return fetch_snapshot(catalog(), source).model_dump(mode="json")
+
+    @app.get("/registry/{source}/state/{relation}/{key:path}")
+    def native_state(source: str, relation: str, key: str, request: Request) -> Any:
+        guard(request)
+        editable(source)
+        return proxy(
+            "GET", f"/record-state/{quote(relation, safe='')}/{quote(key, safe='')}", source=source
+        )
+
+    @app.get("/registry/{source}/history/{relation}/{key:path}")
+    def native_history(source: str, relation: str, key: str, request: Request) -> Any:
+        guard(request)
+        editable(source)
+        return proxy(
+            "GET", "/audit?" + urlencode({"relation": relation, "key": key}), source=source
+        )
+
+    @app.post("/registry/{source}/records")
+    def native_insert(source: str, body: RecordInsert, request: Request) -> Any:
+        guard(request)
+        editable(source)
+        return proxy("POST", "/records", body, source)
+
+    @app.patch("/registry/{source}/native/{relation}/{key:path}")
+    def native_update(
+        source: str, relation: str, key: str, body: RecordChange, request: Request
+    ) -> Any:
+        guard(request)
+        editable(source)
+        return proxy(
+            "PATCH", f"/records/{quote(relation, safe='')}/{quote(key, safe='')}", body, source
+        )
+
+    @app.delete("/registry/{source}/native/{relation}/{key:path}")
+    def native_delete(
+        source: str, relation: str, key: str, body: RecordChange, request: Request
+    ) -> Any:
+        guard(request)
+        editable(source)
+        return proxy(
+            "DELETE", f"/records/{quote(relation, safe='')}/{quote(key, safe='')}", body, source
+        )
