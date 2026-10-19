@@ -216,3 +216,58 @@ def test_sqlite_snapshot_is_consistent_across_related_tables(
     )
     with original() as current:
         assert current.execute("SELECT plate_text FROM plate_reads").fetchone()[0] == "EXTERNAL"
+
+
+def test_one_disposable_http_client_per_search_keeps_all_five_reads_fresh(tmp_path, monkeypatch):
+
+    import shutil
+
+    import httpx
+
+    from common.records import make_snapshot
+    from mediator import record_search
+    from mediator.catalog import SourceCatalog, load_registrations
+
+    root = Path(__file__).resolve().parents[2]
+    (tmp_path / "config").mkdir()
+    for name in ("services.toml", "record-matcher.toml"):
+        shutil.copy(root / "config" / name, tmp_path / "config" / name)
+    clients, requests = [], []
+    epoch = [1]
+    names = {7101: "anpr", 7102: "insurance", 7103: "rto", 7104: "theft", 7105: "morth"}
+
+    def dispatch(req):
+        source = names[req.url.port]
+        requests.append((epoch[0], source))
+        snap = make_snapshot(
+            source,
+            [
+                (
+                    "theft_report",
+                    {"fir_no": "FRESH"},
+                    {"fir_no": "FRESH", "veh_reg_num": f"ZZ0PBA{epoch[0]:04d}"},
+                )
+            ]
+            if source == "theft"
+            else [],
+        )
+        return httpx.Response(200, json=snap.model_dump(mode="json"))
+
+    real = httpx.Client
+
+    def construct():
+        held = real(transport=httpx.MockTransport(dispatch))
+        clients.append(held)
+        return held
+
+    monkeypatch.setattr(record_search.httpx, "Client", construct)
+    catalog = SourceCatalog(load_registrations(tmp_path))
+    a = record_search.match_vehicles(tmp_path, "ZZ0PBA0001", catalog=catalog)
+    epoch[0] = 2
+    b = record_search.match_vehicles(tmp_path, "ZZ0PBA0002", catalog=catalog)
+    assert a.complete and b.complete
+    assert len(clients) == 2 and all(c.is_closed for c in clients)
+    assert {s for e, s in requests if e == 1} == set(names.values())
+    assert {s for e, s in requests if e == 2} == set(names.values())
+    assert len(requests) == 10
+    assert a.scoring["plate_corpus_digest"] != b.scoring["plate_corpus_digest"]
