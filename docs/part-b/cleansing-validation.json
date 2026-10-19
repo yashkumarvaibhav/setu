@@ -1,0 +1,54 @@
+{
+  "dictionary_digest": "528b04b0f95312a7fbb34a430011efb83c23f904d4d8d4b819c84744f5b82cd1",
+  "dictionary_version": "cleanse-dict-1",
+  "errors": [],
+  "fields": {
+    "body": {
+      "abstained_clean": 4,
+      "abstained_missing": 4,
+      "clean_kept": 96,
+      "clean_values": 96,
+      "noisy_values": 8
+    },
+    "colour": {
+      "abstained_conflict": 4,
+      "abstained_missing": 4,
+      "abstained_unresolved": 4,
+      "clean_flagged_conflict": 2,
+      "clean_kept": 108,
+      "clean_values": 110,
+      "corrected": 28,
+      "noisy_values": 40
+    },
+    "make": {
+      "abstained_conflict": 4,
+      "abstained_missing": 4,
+      "clean_flagged_conflict": 2,
+      "clean_kept": 140,
+      "clean_values": 142,
+      "noisy_values": 8
+    },
+    "model": {
+      "abstained_conflict": 4,
+      "abstained_missing": 4,
+      "abstained_unresolved": 4,
+      "clean_flagged_conflict": 2,
+      "clean_kept": 104,
+      "clean_values": 106,
+      "corrected": 32,
+      "noisy_values": 44
+    }
+  },
+  "knowledge": "seed v1",
+  "knowledge_digest": "0663686b912aa4c9553a6a8de8f933e720a7635c17aa6d06b12ceb2672867fb3",
+  "note": "Hand-set rules and thresholds; validation labels were inspected while setting the fuzzy minimum 0.70 and the witness link bound/margin 1.0. Not an accuracy claim for real data; the test split is untouched.",
+  "part_a_baseline_unlabelled": {
+    "body:clean": 4000,
+    "colour:clean": 4500,
+    "make:clean": 4500,
+    "model:clean": 4500
+  },
+  "scope": "ANPR observed_vehicle make/model/colour/body; RTO registration make/model/colour",
+  "split": "validation",
+  "task": "SETU-0069"
+}
