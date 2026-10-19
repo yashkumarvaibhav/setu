@@ -730,7 +730,7 @@ def validate(out: Path, *, ocr: bool = True) -> dict[str, Any]:
         "environment": environment(),
     }
     if ocr:
-        report["ocr"] = ocr_arm(split, chosen, chosen_policy, choice.threshold, out)
+        report["ocr"] = ocr_arm(split, chosen, chosen_policy, choice.threshold, out, per)
     report["elapsed_s"] = time.perf_counter() - started
     write(out / "validation.json", report)
     frozen = {
@@ -875,7 +875,16 @@ def test(directory: Path, *, ocr: bool = True, dry_run: Path | None = None) -> d
     }
     if ocr:
         report["ablations"]["ocr"] = ocr_arm(
-            split, chosen, chosen_policy, frozen["threshold"], target
+            split,
+            chosen,
+            chosen_policy,
+            frozen["threshold"],
+            target,
+            {
+                f"{m.id}:{p.kind}": (m, p, frozen["per_method_thresholds"][f"{m.id}:{p.kind}"])
+                for m in METHODS
+                for p in m.policies
+            },
         )
     else:
         report["ablations"]["ocr"] = {"state": "run locally", "reason": "OCR arm skipped"}
@@ -1077,8 +1086,18 @@ def ocr_raw(split: Split, directory: Path) -> dict[str, Any]:
 
 
 def ocr_arm(
-    split: Split, method: Method, policy: Policy, threshold: float, directory: Path
+    split: Split,
+    method: Method,
+    policy: Policy,
+    threshold: float,
+    directory: Path,
+    others: Mapping[str, tuple[Method, Policy, float]] | None = None,
 ) -> dict[str, Any]:
+    """Typed oracle text vs recorded text vs real OCR of the generated image.
+
+    The chosen method gets intervals; `others` (every method at its frozen threshold)
+    gets the same arms as a diagnostic. Neither feeds the selection rule.
+    """
     raw = ocr_raw(split, directory)
     queries = {q.read_id: q for q in split.forward if q.read_id is not None}
     arms: dict[str, list[Query]] = {"oracle": [], "recorded": [], "ocr_all": [], "ocr_top1": []}
@@ -1100,7 +1119,8 @@ def ocr_arm(
             }
         )
     extra = [q for arm in arms.values() for q in arm if q.texts]
-    split.score([method], extra)
+    every = {method.id: method} | {m.id: m for m, _, _ in (others or {}).values()}
+    split.score(list(every.values()), extra)
     out: dict[str, Any] = {
         "method": method.id,
         "policy": policy.kind,
@@ -1119,7 +1139,8 @@ def ocr_arm(
             for level, v in sorted(levels.items())
         },
     }
-    for name, held in arms.items():
+
+    def run_arm(held: Sequence[Query], m: Method, p: Policy, t: float) -> list[Outcome]:
         outcomes = []
         for q in held:
             if not q.texts:
@@ -1127,16 +1148,21 @@ def ocr_arm(
                 continue
             outcomes.append(
                 metrics.evaluate(
-                    q,
-                    split.universe,
-                    split.scores[method.id],
-                    policy,
-                    threshold,
-                    split.config,
-                    context=split.context,
+                    q, split.universe, split.scores[m.id], p, t, split.config, context=split.context
                 )
             )
-        s = interval_block(outcomes)
+        return outcomes
+
+    out["methods"] = {}
+    for key, (m, p, t) in (others or {}).items():
+        out["methods"][key] = {}
+        for name, held in arms.items():
+            summary = metrics.summarize(run_arm(held, m, p, t))
+            out["methods"][key][name] = {
+                k: summary[k] for k in ("queries", "top1", "recall", "precision", "f1")
+            }
+    for name, held in arms.items():
+        s = interval_block(run_arm(held, method, policy, threshold))
         out["arms"][name] = {
             k: s[k]
             for k in (
