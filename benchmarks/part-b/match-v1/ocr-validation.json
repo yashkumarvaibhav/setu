@@ -1,0 +1,1791 @@
+{
+  "engine": [
+    "tesseract 5.3.4"
+  ],
+  "reads": {
+    "100265397": {
+      "budget_hit": false,
+      "elapsed_ms": 992.050888000449,
+      "entity": "vehicle-049",
+      "hypotheses": [
+        "ZZOBPT2256",
+        "ZZOBPT2256",
+        "ZZOBPT2256",
+        "ZZOBPT2256",
+        "ZZOBPT2256",
+        "ZZOBPT2256"
+      ],
+      "image_sha256": "696c6e6245a05651c412f89283216bff40ec84dea22a34e397b59d57827d3ff9",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ0BPT2256"
+    },
+    "100320477": {
+      "budget_hit": false,
+      "elapsed_ms": 1132.1577630005777,
+      "entity": "vehicle-002",
+      "hypotheses": [
+        "ZZ5RJC4584",
+        "ZZ5RJC4584",
+        "ZZ5RJC4584",
+        "ZZ5RJC4584",
+        "ZZ5RJC4584",
+        "ZZ5RJC4584"
+      ],
+      "image_sha256": "95978ae91ff5aa772c43a310e23d570effe0890af894c74d539b15f4bf8dd1ac",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ5RJC4584"
+    },
+    "100972151": {
+      "budget_hit": false,
+      "elapsed_ms": 1085.3028989995437,
+      "entity": "vehicle-043",
+      "hypotheses": [
+        "ZZ3UMW7995",
+        "ZZ3UMW7995",
+        "ZZ3UMW7995",
+        "ZZ3UMW7995",
+        "ZZ3UMW7995",
+        "ZZ3UMW7995"
+      ],
+      "image_sha256": "a5d2ba2cea4955329911a39e6ac51d8328d97359a9e4b98298aa4f1cb881d7dc",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ3UMW7995"
+    },
+    "13080334": {
+      "budget_hit": false,
+      "elapsed_ms": 906.9224939994456,
+      "entity": "vehicle-067",
+      "hypotheses": [
+        "ZZ3ROK1305",
+        "ZZ3ROK1305",
+        "ZZ3ROK1305",
+        "ZZ3ROK1305",
+        "ZZ3ROK1305",
+        "ZZ3ROK1305"
+      ],
+      "image_sha256": "2b19b7994db4f32e5fea96136757e6215cc5c2b1f298fd55c0be0cd095bd8b3c",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ3ROK1305"
+    },
+    "13709910": {
+      "budget_hit": false,
+      "elapsed_ms": 944.7725670006548,
+      "entity": "vehicle-075",
+      "hypotheses": [
+        "ZLLMHIVOZS",
+        "4Z9NIALUO2ZS",
+        "2ZIMHIVOZS",
+        "ZZYMH1IVOZS",
+        "ZZIMHIVOZS",
+        "ZZIMH1IVOZS"
+      ],
+      "image_sha256": "460a642780ee911c9df87b226a7dd71aea019f83f3e5d473ed86833f93773ad4",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ9MHT0623"
+    },
+    "14315136": {
+      "budget_hit": false,
+      "elapsed_ms": 1098.7020490001669,
+      "entity": "vehicle-020",
+      "hypotheses": [
+        "ZZ1FUN8866",
+        "ZZ1FUN8866",
+        "ZZ1FUN8866",
+        "ZZ1FUN8866",
+        "ZZ1FUN8866",
+        "ZZ1FUN8866"
+      ],
+      "image_sha256": "4e39af97a7297b3ceb428b9fcd05a58471b142aabf74091005c1cd9cb9fa0600",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ1FUN8866"
+    },
+    "14924369": {
+      "budget_hit": false,
+      "elapsed_ms": 967.1530800005712,
+      "entity": "vehicle-075",
+      "hypotheses": [
+        "ZZ9MHT0622",
+        "ZZ9MHT0622",
+        "ZZOMHT0622",
+        "ZZOMHTO",
+        "ZZIMWHTB2",
+        "ZZOMHT062"
+      ],
+      "image_sha256": "99ad9741bee4785d8604d0e0e72d3ee9fb38b482341a0e3f797591aacb70948d",
+      "level": "severe",
+      "state": "ok",
+      "truth": "ZZ9MHT0623"
+    },
+    "16528845": {
+      "budget_hit": false,
+      "elapsed_ms": 1093.4835680000106,
+      "entity": "vehicle-042",
+      "hypotheses": [
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870"
+      ],
+      "image_sha256": "06259c0cd66c51bf59077789e5385fb3f4b2cd697bc36e68b833a3b533f9d8dc",
+      "level": "moderate",
+      "state": "ok",
+      "truth": "ZZ5ZDV2870"
+    },
+    "18041220": {
+      "budget_hit": false,
+      "elapsed_ms": 1080.7812229995761,
+      "entity": "vehicle-004",
+      "hypotheses": [
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9ICLV8919"
+      ],
+      "image_sha256": "0e92ea290466c0646812a3fede09ae43eaf6e90779b2e241e3e4082bc0f24805",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ9CLV8919"
+    },
+    "18123591": {
+      "budget_hit": false,
+      "elapsed_ms": 1177.0806470003663,
+      "entity": "vehicle-020",
+      "hypotheses": [
+        "ZZ1FUN8866",
+        "ZZ1FUN8866",
+        "ZZ1FUN8866",
+        "ZZ1FUN8866",
+        "ZZ1FUN8866",
+        "ZZ1FUN8866"
+      ],
+      "image_sha256": "e27b4d084a2683a6285794d4f629a9003e8fdb7f10a4c15d20abe78e5db82c70",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ1FUN8866"
+    },
+    "19342143": {
+      "budget_hit": false,
+      "elapsed_ms": 1168.0811869991885,
+      "entity": "vehicle-002",
+      "hypotheses": [
+        "ZZ5RJC4584",
+        "ZZ5RJC4584",
+        "ZZ5RJC4584",
+        "ZZ5RJC4584",
+        "ZZ5RJC4584",
+        "ZZORJC4584"
+      ],
+      "image_sha256": "ddba7fa439fa6ee2da4fbde655c50cdc72d07b892a6acf25f3bf6e28424cff25",
+      "level": "moderate",
+      "state": "ok",
+      "truth": "ZZ5RJC4584"
+    },
+    "22321779": {
+      "budget_hit": false,
+      "elapsed_ms": 1055.9213650003585,
+      "entity": "vehicle-092",
+      "hypotheses": [
+        "ZZ9ERX2058",
+        "ZZ9ERX2058",
+        "ZZ9ERX2058",
+        "ZZ9ERX2058",
+        "ZZYERX2058",
+        "2Z9ERX2058"
+      ],
+      "image_sha256": "806939177b7c5f80591cba3de6a6b04b28118795268c1737e4685f213117b5d4",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ9ERX2058"
+    },
+    "22640085": {
+      "budget_hit": false,
+      "elapsed_ms": 969.3454730004305,
+      "entity": "vehicle-089",
+      "hypotheses": [
+        "ZZ6SDX5859",
+        "ZZ6SDX5859",
+        "ZZ6SDX5859",
+        "ZZ6SDX5859",
+        "ZZ6SDX5859",
+        "2Z6SDX5859"
+      ],
+      "image_sha256": "7a6e0104e7ed3090fa6c5e027298b4bbfce5892a6d124f768ab2a38484d0a23d",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ6SDX5859"
+    },
+    "23498965": {
+      "budget_hit": false,
+      "elapsed_ms": 1042.3166250002396,
+      "entity": "vehicle-084",
+      "hypotheses": [
+        "ZZ5KLX7229",
+        "ZZ5KLX7229",
+        "ZZ5KLX7229",
+        "ZZ5KLX7229",
+        "ZZ5KLX7229",
+        "ZZ5KLX7229"
+      ],
+      "image_sha256": "eb347172e98bea1d3c80d9433694bbb76b4882ef7c579f9b81d08b528355c287",
+      "level": "moderate",
+      "state": "ok",
+      "truth": "ZZ5KLX7229"
+    },
+    "23728247": {
+      "budget_hit": false,
+      "elapsed_ms": 1015.318999999181,
+      "entity": "vehicle-052",
+      "hypotheses": [
+        "ZZ7UGJ9056",
+        "ZZ7UGJ9056",
+        "ZZ7UGJ9056",
+        "ZZ7UGJ9056",
+        "ZZ7UGJ9056",
+        "ZZ7UGJ9056"
+      ],
+      "image_sha256": "be79b90b797d6a9c790249215d875e918ae488da501dfb1a2fe9b571fe023397",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ7UGJ9056"
+    },
+    "2455873": {
+      "budget_hit": false,
+      "elapsed_ms": 1030.700947000696,
+      "entity": "vehicle-057",
+      "hypotheses": [
+        "ZZ9TVG0350",
+        "ZZ9TVG0350",
+        "ZZ9TVG0350",
+        "ZZ9TVG0350",
+        "ZZOTVG0350",
+        "2Z9TVG0350"
+      ],
+      "image_sha256": "54cef9b9923340ce580ae5dbaa3ef622f28973bde776ce38c7ff52971a7df665",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ9TVG0350"
+    },
+    "25124141": {
+      "budget_hit": false,
+      "elapsed_ms": 980.4092419999506,
+      "entity": "vehicle-035",
+      "hypotheses": [
+        "ZZ8DZD6862",
+        "ZZ8DZD6862",
+        "ZZ8DZD6862",
+        "ZZ8DZD6862",
+        "ZZ8DZD6862",
+        "ZZ8DZD6862"
+      ],
+      "image_sha256": "63a9d249a6a3694cb287898ae0ef2fff9d98e76aad0aed49b507596dec3ab7ad",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ8DZD6862"
+    },
+    "26030919": {
+      "budget_hit": false,
+      "elapsed_ms": 1063.4513660006633,
+      "entity": "vehicle-082",
+      "hypotheses": [
+        "ZZ3SJ4547",
+        "ZZ3SJI4547",
+        "ZZ3SJI4547",
+        "ZZ3SJ4547",
+        "ZZ38JI4547",
+        "Z2Z38JI4547"
+      ],
+      "image_sha256": "7db51955ee5bdc8b9127b27545f8d8792790f6231ce131fb2b7dceee18788dc6",
+      "level": "moderate",
+      "state": "ok",
+      "truth": "ZZ3SJI4547"
+    },
+    "26351186": {
+      "budget_hit": false,
+      "elapsed_ms": 1739.7823119999885,
+      "entity": "vehicle-059",
+      "hypotheses": [
+        "ZZSLUI014",
+        "ZZSLUI014",
+        "ZZSLUI014",
+        "ZZ8LUI014",
+        "Z2ZS8LUI014",
+        "226LUI014",
+        "Z27QILITFTAIAIA",
+        "Z7QIIITFQ4AA",
+        "2Z7RIIITFJAQ4AA",
+        "27RILITTAQAA",
+        "27Q11IT7A4A",
+        "Z77R21WIT7Q4AA"
+      ],
+      "image_sha256": "6e8a5c3903cb8ac04a9286decf92f2b74776d7355e9431a579d1ad3d9dd76f8b",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ8LUT7614"
+    },
+    "26571530": {
+      "budget_hit": false,
+      "elapsed_ms": 1178.400996000164,
+      "entity": "vehicle-001",
+      "hypotheses": [
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ60HR4803"
+      ],
+      "image_sha256": "ef664ec1efa0530bc83b36d7fd04d7bb3a3b1c2071ffa5487507482e93774342",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ6QHR4803"
+    },
+    "27808956": {
+      "budget_hit": false,
+      "elapsed_ms": 1009.5055310002863,
+      "entity": "vehicle-082",
+      "hypotheses": [
+        "ZZ3SJI4547",
+        "ZZ3SJI4547",
+        "ZZ3SJI4547",
+        "ZZ3SJI4547",
+        "ZZ239JI4547",
+        "2Z3SJI4547"
+      ],
+      "image_sha256": "bc87b44864d2c9013ca7f6b45d8255c54272c318908b27bbee7ece2a364b59b4",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ3SJI4547"
+    },
+    "28134183": {
+      "budget_hit": false,
+      "elapsed_ms": 964.6699569993871,
+      "entity": "vehicle-041",
+      "hypotheses": [
+        "ZZ0IDW1816",
+        "ZZ0IDW1816",
+        "ZZ0IDW1816",
+        "ZZ0IDW1816",
+        "ZZ0ODW1816",
+        "ZZODW1816"
+      ],
+      "image_sha256": "56c86cb025a85032ca37b88f9e04991803c2bb1722f748f3fe551b6adc9102f5",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ0IDW1816"
+    },
+    "2835284": {
+      "budget_hit": false,
+      "elapsed_ms": 974.8969419997593,
+      "entity": "vehicle-010",
+      "hypotheses": [
+        "ZZ10RX4247",
+        "ZZ10RX4247",
+        "ZZ10RX4247",
+        "ZZ10RX4247",
+        "ZZ10RX4247",
+        "ZZ10RX4247"
+      ],
+      "image_sha256": "6db02a9db7b85023171440e33c02f32ca2686b8bb0e909038f732df6df5ebadb",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ1ORX4247"
+    },
+    "28503567": {
+      "budget_hit": false,
+      "elapsed_ms": 943.4955069991702,
+      "entity": "vehicle-060",
+      "hypotheses": [
+        "ZZ2LVB4507",
+        "ZZ2LVB4507",
+        "ZZ2LVB4507",
+        "ZZ2LVB4507",
+        "ZZ2LVB4507",
+        "ZZ2LVB4507"
+      ],
+      "image_sha256": "b43ece4e74b3f8a94c2665e4651d03c91f2fc17f487748c0226060b736741cd8",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ2LVB4507"
+    },
+    "29547844": {
+      "budget_hit": false,
+      "elapsed_ms": 932.4926380004399,
+      "entity": "vehicle-097",
+      "hypotheses": [
+        "ZZ7CNO3482",
+        "2Z7C10MABY",
+        "ZZ7C10MABU",
+        "ZZ7C10BARL",
+        "2Z7C10SABU",
+        "ZZ7CIQFAR2"
+      ],
+      "image_sha256": "59a80fe5c7d1eb002a8fe2b445b3f5c6ddfe6326dde98154efe874f4180014d9",
+      "level": "severe",
+      "state": "ok",
+      "truth": "ZZ7CIQ3462"
+    },
+    "30429952": {
+      "budget_hit": false,
+      "elapsed_ms": 892.6644290004333,
+      "entity": "vehicle-084",
+      "hypotheses": [
+        "ZZ5KLX7229",
+        "ZZ5KLX7229",
+        "ZZ5KLX7229",
+        "ZZ5KLX7229",
+        "ZZ5KLX7229",
+        "ZZ5KLX7229"
+      ],
+      "image_sha256": "11351753161f0708ff2b79d8d4734d1702db6fe665bb71d389c361a03966bf5c",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ5KLX7229"
+    },
+    "34818597": {
+      "budget_hit": false,
+      "elapsed_ms": 1157.8971199996886,
+      "entity": "vehicle-012",
+      "hypotheses": [
+        "ZZ3HWY7660",
+        "ZZ3HWY7660",
+        "ZZ3HWY7660",
+        "ZZ3HWY7660",
+        "ZZ3HWY7660",
+        "ZZ3HWY7660"
+      ],
+      "image_sha256": "0ec31f27d9b3c824d63cd7ccb690d7061261157df78792de19be25fe158f327d",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ3HWY7660"
+    },
+    "34987585": {
+      "budget_hit": false,
+      "elapsed_ms": 965.4838890000974,
+      "entity": "vehicle-066",
+      "hypotheses": [
+        "ZZ3YWY1378",
+        "ZZ3YWY1378",
+        "ZZ3YWY1378",
+        "ZZ3YWY1378",
+        "ZZ3YWY1378",
+        "ZZ3YWY1378"
+      ],
+      "image_sha256": "ac771a5ce69d11ab726f6f990ae3ed819540a79cac3ee19d3b49b36f8dd3719f",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ3YWY1378"
+    },
+    "35032439": {
+      "budget_hit": false,
+      "elapsed_ms": 897.5971279996884,
+      "entity": "vehicle-033",
+      "hypotheses": [
+        "ZZOPRZ9177",
+        "ZZOPRZ9177",
+        "ZZOPRZ9177",
+        "ZZOPRZ9177",
+        "ZZOPRZ9177",
+        "ZZOPRZ9177"
+      ],
+      "image_sha256": "71f57f603edf6cfbba27a9e78dea9fad9cb79ddfaab9e054c8dd455ef98fe97b",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ0PRZ9177"
+    },
+    "35986267": {
+      "budget_hit": false,
+      "elapsed_ms": 1035.0755649997154,
+      "entity": "vehicle-011",
+      "hypotheses": [
+        "ZZ2GHC7418",
+        "ZZ2GHC7418",
+        "ZZ2GHC7418",
+        "ZZ2GHC7418",
+        "2ZZ2GHC7418",
+        "Z2Z2GHC7418"
+      ],
+      "image_sha256": "3aa9a3f412a32c1da8799044ffa2dde07cfc30277750fac6aedcf240d1cb2aea",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ2GHC7418"
+    },
+    "36093577": {
+      "budget_hit": false,
+      "elapsed_ms": 1016.1949120001736,
+      "entity": "vehicle-067",
+      "hypotheses": [
+        "ZZ3ROK1305",
+        "ZZ3ROK1305",
+        "ZZ3ROK1305",
+        "ZZ3ROK1305",
+        "ZZ3ROK1305",
+        "ZZ3ROK1305"
+      ],
+      "image_sha256": "638b8c2aeb14c22b3367d851a225921d9bbfc0702914151734453df71f5c0640",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ3ROK1305"
+    },
+    "36853950": {
+      "budget_hit": false,
+      "elapsed_ms": 996.5646179998657,
+      "entity": "vehicle-050",
+      "hypotheses": [
+        "ZZ3TLA2448",
+        "ZZ3TLA2448",
+        "ZZ3TLA2448",
+        "ZZ3TLA2448",
+        "ZZ3TLA2448",
+        "Z2Z3TLA2448"
+      ],
+      "image_sha256": "3212ce1919489d53a446e82676926510b0ce74b8fc4e1e5031e38bcd9a978a57",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ3TLA2448"
+    },
+    "37705910": {
+      "budget_hit": false,
+      "elapsed_ms": 1029.9675209998895,
+      "entity": "vehicle-044",
+      "hypotheses": [
+        "ZZ2LAH8297",
+        "ZZ2LAH8297",
+        "ZZ2LAH8297",
+        "ZZ2LAH8297",
+        "ZZ2LAH8297",
+        "ZZ2LAH8297"
+      ],
+      "image_sha256": "40ad5d17c15fdca8cce3aa0fd53fc61a7a7d2dedac0f56831d7f2e775fb5bee2",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ2LAH8297"
+    },
+    "37710940": {
+      "budget_hit": false,
+      "elapsed_ms": 1291.8641090000165,
+      "entity": "vehicle-012",
+      "hypotheses": [
+        "ZZ3HWY7660",
+        "ZZ3HWY7660",
+        "ZZ3HWY7660",
+        "ZZ3HWY7660",
+        "ZZ3HWY7660",
+        "ZZ3HWY7660"
+      ],
+      "image_sha256": "d3fedd72ffd767188a3ab7f06cb0389d82cf5d01dfefba4a56ec0047449b4ef6",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ3HWY7660"
+    },
+    "38304189": {
+      "budget_hit": false,
+      "elapsed_ms": 1070.4587829995944,
+      "entity": "vehicle-025",
+      "hypotheses": [
+        "ZZ3URE5642",
+        "ZZ3URE5642",
+        "ZZ3URE5642",
+        "ZZ3URE5642",
+        "ZZ3URE5642",
+        "ZZ3URE5642"
+      ],
+      "image_sha256": "8b3468959f71e3080496ae60eac1fbc48e751336a073b59b0b0db99dc252fc37",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ3URE5642"
+    },
+    "39940879": {
+      "budget_hit": false,
+      "elapsed_ms": 1004.3225999997958,
+      "entity": "vehicle-074",
+      "hypotheses": [
+        "ZZ5FKV5449",
+        "ZZ5FKV5449",
+        "ZZ5FKV5449",
+        "ZZ5FKV5449",
+        "ZZ5FKV5449",
+        "2Z5FKV5449"
+      ],
+      "image_sha256": "624a247a7173d0b321df0ee573b68fa4d761c1aae1a7286d3b385d95ac569ee7",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ5FKV5449"
+    },
+    "40357817": {
+      "budget_hit": false,
+      "elapsed_ms": 1033.1120509999892,
+      "entity": "vehicle-010",
+      "hypotheses": [
+        "ZZ10RX4247",
+        "ZZ10RX4247",
+        "ZZ10RX4247",
+        "ZZ10RX4247",
+        "ZZ10RX4247",
+        "ZZ10RX4247"
+      ],
+      "image_sha256": "09d10518e19dae82b636c0c09fa14675a6af88778f37d6ad13f5a2673ed05098",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ1ORX4247"
+    },
+    "42430380": {
+      "budget_hit": false,
+      "elapsed_ms": 1047.9486519998318,
+      "entity": "vehicle-090",
+      "hypotheses": [
+        "ZZ4CGM0852",
+        "ZZ4CGM0852",
+        "ZZ4CGM0852",
+        "ZZ4CGM0852",
+        "ZZ4CGM0852",
+        "ZZ4CGM0852"
+      ],
+      "image_sha256": "7099b28ab01fc749fbe8b9c47c2b712f5f91a7381f48fbfa350f39f55476d038",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ4CGM0852"
+    },
+    "43220259": {
+      "budget_hit": false,
+      "elapsed_ms": 943.1439970003339,
+      "entity": "vehicle-011",
+      "hypotheses": [
+        "ZZ2GHC7418",
+        "ZZ2GHC7418",
+        "ZZ2GHC7418",
+        "ZZ2GHC7418",
+        "ZZ2GHC7418",
+        "ZZ2GHC7418"
+      ],
+      "image_sha256": "e53c6e6a9db5c8e85f416d7679948afb7f1357dd6f0b922f1aa21646deab1fc2",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ2GHC7418"
+    },
+    "44090797": {
+      "budget_hit": false,
+      "elapsed_ms": 1091.1607999996704,
+      "entity": "vehicle-051",
+      "hypotheses": [
+        "ZZ0XVE9203",
+        "ZZ0XVE9203",
+        "ZZOXVE9203",
+        "ZZOXVE9203",
+        "ZZOXVE9203"
+      ],
+      "image_sha256": "533f0640d67a2cbcb66f2a756b1183d0c3c5e9c0f611e632671da43e2b29323a",
+      "level": "moderate",
+      "state": "ok",
+      "truth": "ZZ0XVE9203"
+    },
+    "46515915": {
+      "budget_hit": false,
+      "elapsed_ms": 979.7144569993179,
+      "entity": "vehicle-027",
+      "hypotheses": [
+        "ZZ9XHT8482",
+        "ZZ9XHT8482",
+        "ZZ9XHT8482",
+        "ZZ9XHT8482",
+        "ZZ9XHT8482",
+        "ZZ9XHT8482"
+      ],
+      "image_sha256": "8f305cddf65eb5dfae1e9772c315e42c44c712260309c222e12a27723af72dda",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ9XHT8482"
+    },
+    "46987595": {
+      "budget_hit": false,
+      "elapsed_ms": 1022.5501450004231,
+      "entity": "vehicle-001",
+      "hypotheses": [
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ60HR4803"
+      ],
+      "image_sha256": "ef664ec1efa0530bc83b36d7fd04d7bb3a3b1c2071ffa5487507482e93774342",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ6QHR4803"
+    },
+    "47393467": {
+      "budget_hit": false,
+      "elapsed_ms": 1015.1435560001119,
+      "entity": "vehicle-009",
+      "hypotheses": [
+        "ZZ0ABA0060",
+        "ZZ0ABA0060",
+        "ZZ0ABA0060",
+        "ZZ0ABA0060",
+        "ZZ0ABA0060",
+        "ZZ0ABA0060"
+      ],
+      "image_sha256": "5d39c054a301e7e8778ccf7dd0f82bf9df076276e2ccf4ce04e10028d5e1dc9a",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ0ABA0060"
+    },
+    "49173876": {
+      "budget_hit": false,
+      "elapsed_ms": 978.7289880005119,
+      "entity": "vehicle-042",
+      "hypotheses": [
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870",
+        "ZZ5ZDV2870"
+      ],
+      "image_sha256": "99d4a36a7f952e4cc0eabc68a33d74273b29c489ef891fc86bf87c7c2a4410ec",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ5ZDV2870"
+    },
+    "49624627": {
+      "budget_hit": false,
+      "elapsed_ms": 1006.9263440000213,
+      "entity": "vehicle-035",
+      "hypotheses": [
+        "ZZ8DZD6862",
+        "ZZ8DZD6862",
+        "ZZ8DZD6862",
+        "ZZ8DZD6862",
+        "ZZ8DZD6862",
+        "2Z8DZD6862"
+      ],
+      "image_sha256": "91ed814fef554b3c6615d18100f6b371fe61a98bcb75b481fb783aafd2fa8f73",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ8DZD6862"
+    },
+    "50032025": {
+      "budget_hit": false,
+      "elapsed_ms": 1053.3845859999929,
+      "entity": "vehicle-004",
+      "hypotheses": [
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9ICLV8919"
+      ],
+      "image_sha256": "0e92ea290466c0646812a3fede09ae43eaf6e90779b2e241e3e4082bc0f24805",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ9CLV8919"
+    },
+    "50292548": {
+      "budget_hit": false,
+      "elapsed_ms": 964.8969280005986,
+      "entity": "vehicle-043",
+      "hypotheses": [
+        "ZZ3UMW7995",
+        "ZZ3UMW7995",
+        "ZZ3UMW7995",
+        "ZZ3UMW7995",
+        "ZZ3UMW7995",
+        "ZZ3UMW7995"
+      ],
+      "image_sha256": "14dda547c27784838d5a937c18747240fe2747484c879c35892162c79459801c",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ3UMW7995"
+    },
+    "5096242": {
+      "budget_hit": false,
+      "elapsed_ms": 1132.642616999874,
+      "entity": "vehicle-026",
+      "hypotheses": [
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800"
+      ],
+      "image_sha256": "52233eba57bc8f98871a08ebb5daaeb04a9a0902a63af05b58238caef5905222",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ6CDZ7800"
+    },
+    "51029117": {
+      "budget_hit": false,
+      "elapsed_ms": 1056.7948800007798,
+      "entity": "vehicle-068",
+      "hypotheses": [
+        "ZZ1TKS9742",
+        "ZZ1TKS9742",
+        "ZZ1TKS9742",
+        "ZZ7TKS9742",
+        "ZZ7TKS9742",
+        "2Z7TKS9742"
+      ],
+      "image_sha256": "f02ce9dd58c1d11b5655df9fb46ca647e9025b7bddf6df2b795fc9c22371ed76",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ7TKS9742"
+    },
+    "51554654": {
+      "budget_hit": false,
+      "elapsed_ms": 934.4021590004559,
+      "entity": "vehicle-097",
+      "hypotheses": [
+        "ZZ7CIO3462",
+        "ZZ7C103462",
+        "ZZ7C103462",
+        "ZZ1C1IQ3462",
+        "ZZC1O3462",
+        "ZZ1C1O3462"
+      ],
+      "image_sha256": "79e8857e707cf8ad7c17fe22d2776712651abb62eaa0bf1dc5d9fb7876d41a36",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ7CIQ3462"
+    },
+    "54201232": {
+      "budget_hit": false,
+      "elapsed_ms": 1242.2310330002801,
+      "entity": "vehicle-017",
+      "hypotheses": [
+        "ZZ7TGA9172",
+        "ZZ7TGA9172",
+        "ZZ7TGA9172",
+        "ZZ7TGA9172",
+        "ZZ1TGA9172",
+        "227TGA9172"
+      ],
+      "image_sha256": "02c6527608f6ebaf38e2e2e23d9a047d6a5d3865f039f484f111b48e42aa3340",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ7TGA9172"
+    },
+    "54440515": {
+      "budget_hit": false,
+      "elapsed_ms": 1076.0403499998574,
+      "entity": "vehicle-019",
+      "hypotheses": [
+        "ZZ8TVV1813",
+        "ZZ8TVV1813",
+        "ZZ8TVV1813",
+        "ZZ8TVV1813",
+        "ZZ8TVV1813",
+        "2Z8TVV1813"
+      ],
+      "image_sha256": "dc564199fa752cbf63b2f6666eb087ec3b4f650984fb7c6140e7b4fab344a9cd",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ8TVV1813"
+    },
+    "54766932": {
+      "budget_hit": false,
+      "elapsed_ms": 1607.4150949998511,
+      "entity": "vehicle-050",
+      "hypotheses": [
+        "ZZ31LA2440",
+        "ZZISILAZ",
+        "Z231LAS40",
+        "ZZ3I1LAZ",
+        "ZZ35I1LA4Z",
+        "ZZ31LA",
+        "772TIA9AAD",
+        "772T1ASAAG",
+        "772T1AS9AAD",
+        "772T1A9AAQ",
+        "772TIADAAD",
+        "772T1ADAAO"
+      ],
+      "image_sha256": "699c99cf1a7d20b4ca55e24f773a9fc849ace29b234a1581dba7d53061c6e319",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ3TLA2448"
+    },
+    "55906688": {
+      "budget_hit": false,
+      "elapsed_ms": 1034.050852999826,
+      "entity": "vehicle-044",
+      "hypotheses": [
+        "ZZ2LAH8297",
+        "ZZ2LAH8297",
+        "ZZ2LAH8297",
+        "ZZ2LAH8297",
+        "ZZ2LAH8297",
+        "2Z2LAH8297"
+      ],
+      "image_sha256": "825b49681e39aefd056be961ad027c409629de2ee9df19048cb9e173d5cffd89",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ2LAH8297"
+    },
+    "56469584": {
+      "budget_hit": false,
+      "elapsed_ms": 938.7987259997317,
+      "entity": "vehicle-089",
+      "hypotheses": [
+        "ZZ6SDX5859",
+        "ZZ6SDX5859",
+        "ZZ6SDX5859",
+        "ZZ6SDX5859",
+        "ZZ6SDX5859",
+        "2Z6SDX5859"
+      ],
+      "image_sha256": "e0117a5286060a61bfd7f03f71833e432765fefe9abfbcae92e3598a3bfec8e9",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ6SDX5859"
+    },
+    "57288991": {
+      "budget_hit": false,
+      "elapsed_ms": 1113.1688659997963,
+      "entity": "vehicle-001",
+      "hypotheses": [
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803",
+        "ZZ6OHR4803"
+      ],
+      "image_sha256": "276930ee9813f081297f043009613b342730fc089a531d00aaf5f835a1a9b388",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ6QHR4803"
+    },
+    "5820033": {
+      "budget_hit": false,
+      "elapsed_ms": 1046.2680900000123,
+      "entity": "vehicle-019",
+      "hypotheses": [
+        "ZZ8TVV1813",
+        "ZZ8TVV1813",
+        "ZZ8TVV1813",
+        "ZZ8TVV1813",
+        "ZZ8TVV1813",
+        "2Z8TVV1813"
+      ],
+      "image_sha256": "f2564073f8cb2cefac7ba9b1f068b79b5bd773238372650529a028295e02836f",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ8TVV1813"
+    },
+    "60350450": {
+      "budget_hit": false,
+      "elapsed_ms": 1068.4676050004782,
+      "entity": "vehicle-083",
+      "hypotheses": [
+        "ZZ5KLX7228",
+        "ZZ5KLX7228",
+        "ZZ5KLX7228",
+        "ZZ5KLX7228",
+        "ZZ5KLX7228",
+        "2ZZ5KLX7228"
+      ],
+      "image_sha256": "8dfc6c6bc4c314fe1d90e4a8a09901bf5ea29da169a04a5b245f2ffae34c156e",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ5KLX7228"
+    },
+    "63649452": {
+      "budget_hit": false,
+      "elapsed_ms": 1965.1166880003075,
+      "entity": "vehicle-059",
+      "hypotheses": [
+        "ZZSLUI014",
+        "ZZSLUI014",
+        "ZZSLUI014",
+        "ZZ8LUI014",
+        "Z2ZS8LUI014",
+        "226LUI014",
+        "Z7QILTITTAIAIA",
+        "Z7QIIITFQ4AA",
+        "2Z7RIIITFJAQAA",
+        "27RILITTAQAA",
+        "27Q11ITI7OAAA",
+        "Z77R21WIT7Q4AA"
+      ],
+      "image_sha256": "831080e729519a5fe5cac7b80ddd43f423f41e122c161c2fd46fd129fb65bee4",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ8LUT7614"
+    },
+    "63860254": {
+      "budget_hit": false,
+      "elapsed_ms": 1333.041394999782,
+      "entity": "vehicle-068",
+      "hypotheses": [
+        "ZZ7TKS9742",
+        "ZZ7TKS9742",
+        "ZZ7TKS9742",
+        "ZZ7TKS9742",
+        "ZZ7TKS9742",
+        "ZZ7TKS9742"
+      ],
+      "image_sha256": "05460cf91ad9aa806877dac5016677a241eabb15518c83f12c5a03764c1baf25",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ7TKS9742"
+    },
+    "64809999": {
+      "budget_hit": false,
+      "elapsed_ms": 898.5221359998832,
+      "entity": "vehicle-033",
+      "hypotheses": [
+        "ZZOPRZ9177",
+        "ZZOPRZ9177",
+        "ZZOPRZ9177",
+        "ZZOPRZ9177",
+        "ZZOPRZ9177",
+        "ZZOPRZ9177"
+      ],
+      "image_sha256": "71f57f603edf6cfbba27a9e78dea9fad9cb79ddfaab9e054c8dd455ef98fe97b",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ0PRZ9177"
+    },
+    "65392490": {
+      "budget_hit": false,
+      "elapsed_ms": 945.6703589994504,
+      "entity": "vehicle-028",
+      "hypotheses": [
+        "ZZ8ESA3032",
+        "ZZ8ESA3032",
+        "ZZ8ESA3032",
+        "ZZ8ESA3032",
+        "ZZ8ESA3032",
+        "ZZ8ESA3032"
+      ],
+      "image_sha256": "17910c037c9a7234426e0dce2617731ea78921b1c473d6fbaccb222a42f3c87d",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ8ESA3032"
+    },
+    "6782529": {
+      "budget_hit": false,
+      "elapsed_ms": 1013.7158789993919,
+      "entity": "vehicle-025",
+      "hypotheses": [
+        "ZZ3URE5642",
+        "ZZ3URE5642",
+        "ZZ3URE5642",
+        "ZZ3URE5642",
+        "ZZ3URE5642",
+        "ZZ3URE5642"
+      ],
+      "image_sha256": "5732cc292edb01d5837324c49178ec7d4c81ff5860fcc3fb73a9757b50d77c06",
+      "level": "moderate",
+      "state": "ok",
+      "truth": "ZZ3URE5642"
+    },
+    "68015903": {
+      "budget_hit": false,
+      "elapsed_ms": 1056.6817819999414,
+      "entity": "vehicle-092",
+      "hypotheses": [
+        "ZZ9ERX2058",
+        "ZZ9ERX2058",
+        "ZZ9ERX2058",
+        "ZZ9ERX2058",
+        "ZZYERX2058",
+        "2Z9ERX2058"
+      ],
+      "image_sha256": "806939177b7c5f80591cba3de6a6b04b28118795268c1737e4685f213117b5d4",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ9ERX2058"
+    },
+    "68682795": {
+      "budget_hit": false,
+      "elapsed_ms": 947.5784220003334,
+      "entity": "vehicle-083",
+      "hypotheses": [
+        "ZZ5KLX7228",
+        "ZZ5KLX7228",
+        "ZZ5KLX7228",
+        "ZZ5KLX7228",
+        "ZZ5KLX7228",
+        "ZZ5KLX7228"
+      ],
+      "image_sha256": "9f93a0d01ac002f345323888c9f7b53bd03074ce396682c35753aa08f2a67ab4",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ5KLX7228"
+    },
+    "69058890": {
+      "budget_hit": false,
+      "elapsed_ms": 1214.4359880003321,
+      "entity": "vehicle-003",
+      "hypotheses": [
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295"
+      ],
+      "image_sha256": "9f6233badbe144c4d5c6ef1fc4d5caa5d2a3b8e484b869cf3791351b027a3114",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ4MWP6295"
+    },
+    "69921513": {
+      "budget_hit": false,
+      "elapsed_ms": 908.1539009994231,
+      "entity": "vehicle-003",
+      "hypotheses": [
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295"
+      ],
+      "image_sha256": "b39ae71ddc97f7cd8594c98fdf2d8ce4eef85434c6fc9d0429de7a7f52d699ab",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ4MWP6295"
+    },
+    "70685241": {
+      "budget_hit": false,
+      "elapsed_ms": 839.4205350004995,
+      "entity": "vehicle-066",
+      "hypotheses": [
+        "ZZ3YWY1378",
+        "ZZ3YWY1378",
+        "ZZ3YWY1378",
+        "ZZ3YWY1378",
+        "ZZ3YWY1378",
+        "223YWY1378"
+      ],
+      "image_sha256": "d045402003c42b4cf535e28e862213274ce0e87c2400e8c473c9c04673bd8ade",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ3YWY1378"
+    },
+    "71676324": {
+      "budget_hit": false,
+      "elapsed_ms": 961.4947189993472,
+      "entity": "vehicle-091",
+      "hypotheses": [
+        "ZZ8TUI4706",
+        "ZZ8TUI4706",
+        "ZZ8TUI4706",
+        "ZZ8TUI4706",
+        "ZZ8TUI4706",
+        "ZZ8STUI4706"
+      ],
+      "image_sha256": "7ab0db358ba11479bdbc40528f9242750962b34d4af8f2954d2236c0b5f142e0",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ8TUI4706"
+    },
+    "71824089": {
+      "budget_hit": false,
+      "elapsed_ms": 1109.5267259997854,
+      "entity": "vehicle-051",
+      "hypotheses": [
+        "ZZ0XVE9203",
+        "ZZ0XVE9203",
+        "ZZOXVE9203",
+        "ZZOXVE9203",
+        "ZZOXVE9203",
+        "2ZOXVE9203"
+      ],
+      "image_sha256": "d4761744b0713cfb064e7d1300798d28b39e046d3165b9c47278927b5be18220",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ0XVE9203"
+    },
+    "7235832": {
+      "budget_hit": false,
+      "elapsed_ms": 921.2614289999692,
+      "entity": "vehicle-081",
+      "hypotheses": [
+        "ZZ3SJI4546",
+        "ZZ3SJI4546",
+        "ZZ3SJI4546",
+        "ZZ3SJI4546",
+        "ZZ3SJI4546",
+        "ZZ3SJI4546"
+      ],
+      "image_sha256": "474596fe496c3186f8dff64fca0aadef7b1270d081178d910b131121b1764b10",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ3SJI4546"
+    },
+    "72463467": {
+      "budget_hit": false,
+      "elapsed_ms": 965.6184599998596,
+      "entity": "vehicle-058",
+      "hypotheses": [
+        "ZZ1ULO0781",
+        "ZZ1ULO0781",
+        "ZZ1ULO0781",
+        "ZZ1ULO0781",
+        "ZZ1ULO0781",
+        "ZZ1ULO0781"
+      ],
+      "image_sha256": "10cb07c49cca51556bd6995b2a7c28956c1d3d4c6aa6de9ab1f3487aab2945bc",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ1ULO0781"
+    },
+    "73085029": {
+      "budget_hit": false,
+      "elapsed_ms": 942.8113980002308,
+      "entity": "vehicle-018",
+      "hypotheses": [
+        "ZZ3UTT0081",
+        "ZZ3UTT0081",
+        "ZZ3UTT0081",
+        "ZZ3UTT0081",
+        "ZZ3UTT0081",
+        "ZZ3UTT0081"
+      ],
+      "image_sha256": "18d3ae47f7cf343e52d7d7a67573a95fc60bd2ecaa6255696b0d4f151d243fd1",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ3UTT0081"
+    },
+    "74210273": {
+      "budget_hit": false,
+      "elapsed_ms": 886.9529220000913,
+      "entity": "vehicle-081",
+      "hypotheses": [
+        "ZZ3SJI4546",
+        "ZZ3SJI4546",
+        "ZZ3SJI4546",
+        "ZZ3SJI4546",
+        "ZZ3SJI4546",
+        "ZZ3SJI4546"
+      ],
+      "image_sha256": "474596fe496c3186f8dff64fca0aadef7b1270d081178d910b131121b1764b10",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ3SJI4546"
+    },
+    "74220067": {
+      "budget_hit": false,
+      "elapsed_ms": 1005.1548470000853,
+      "entity": "vehicle-003",
+      "hypotheses": [
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "ZZ4MWP6295",
+        "Z7Z4MWP6295"
+      ],
+      "image_sha256": "6fdb9a26c69e0eb8be0b68c13840535d2f6b271b2966b78b2954ae3eb8f73d4b",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ4MWP6295"
+    },
+    "75289439": {
+      "budget_hit": false,
+      "elapsed_ms": 983.1162230002519,
+      "entity": "vehicle-098",
+      "hypotheses": [
+        "ZZ7XFL9067",
+        "ZZ7XFL9067",
+        "ZZ7XFL9067",
+        "ZZ1XFL9067",
+        "ZZXFL9067",
+        "2Z7XFL9067"
+      ],
+      "image_sha256": "6b835158e9ed24e9af68d0ba34addf3c996a203b13fd07d7b3a7a569848ad788",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ7XFL9067"
+    },
+    "75399688": {
+      "budget_hit": false,
+      "elapsed_ms": 994.7412400006215,
+      "entity": "vehicle-027",
+      "hypotheses": [
+        "ZZ9XHT8482",
+        "ZZ9XHT8482",
+        "ZZ9XHT8482",
+        "ZZ9XHT8482",
+        "ZZ9XHT8482",
+        "ZZ9XHT8482"
+      ],
+      "image_sha256": "b48005509f1deb97751c7ab7e0f56192d75bfc8cf4732000a7c0806f3db8272e",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ9XHT8482"
+    },
+    "77411849": {
+      "budget_hit": false,
+      "elapsed_ms": 981.7876759998398,
+      "entity": "vehicle-018",
+      "hypotheses": [
+        "ZZ3UTT0081",
+        "ZZ3UTT0081",
+        "ZZ3UTT0081",
+        "ZZ3UTT0081",
+        "ZZ3UTT0081"
+      ],
+      "image_sha256": "85a60e3c7fd53a378356adc7569a971325cd54a25b83a846f589a5e4729d5417",
+      "level": "moderate",
+      "state": "ok",
+      "truth": "ZZ3UTT0081"
+    },
+    "8033758": {
+      "budget_hit": false,
+      "elapsed_ms": 1035.1586550004868,
+      "entity": "vehicle-028",
+      "hypotheses": [
+        "ZZ8ESA3032",
+        "ZZ8ESA3032",
+        "ZZ8ESA3032",
+        "ZZ8ESA3032",
+        "ZZ8ESA3032",
+        "2Z8ESA3032"
+      ],
+      "image_sha256": "e65a5bc2f03227d807afc5a4475892f27a1d2d787e23a03ffca6716ce9dd7c81",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ8ESA3032"
+    },
+    "81439723": {
+      "budget_hit": false,
+      "elapsed_ms": 1108.732658000008,
+      "entity": "vehicle-034",
+      "hypotheses": [
+        "ZZ71XD3771",
+        "ZZ71XD3771",
+        "ZZ1XD3771",
+        "ZZI1XD3771",
+        "ZZXD3771",
+        "2Z71XD3771"
+      ],
+      "image_sha256": "ef3644857b0fd31c110df233e6b9290ec62f134cbc424a066d9a30ea16780497",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ7IXD3771"
+    },
+    "82251135": {
+      "budget_hit": false,
+      "elapsed_ms": 969.474868999896,
+      "entity": "vehicle-073",
+      "hypotheses": [
+        "ZZ0RKS2330",
+        "ZZORKS2330",
+        "ZZORKS2330",
+        "ZZORKS2330",
+        "ZZORKS2330",
+        "ZZORKS2330"
+      ],
+      "image_sha256": "0c7bd82b6619ef5947b47f7e9944dc43f24248a7f36971ccb29d94ed5bb20fa8",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ0RKS2330"
+    },
+    "83076252": {
+      "budget_hit": false,
+      "elapsed_ms": 1097.3109779997685,
+      "entity": "vehicle-065",
+      "hypotheses": [
+        "ZZ3HWS0622",
+        "ZZ3HWS0622",
+        "ZZ3HWS0622",
+        "ZZ3HWS0622",
+        "ZZ3HWS0622",
+        "ZZ3HWS0622"
+      ],
+      "image_sha256": "c4322002dadb9e844f6f5387038a3819855af9b9df42e7b35814aba69c0fdc91",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ3HWS0622"
+    },
+    "84712517": {
+      "budget_hit": false,
+      "elapsed_ms": 1034.5362259995454,
+      "entity": "vehicle-034",
+      "hypotheses": [
+        "ZZ71XD3771",
+        "ZZ71XD3771",
+        "ZZ71XD3771",
+        "ZZ71XD3771",
+        "ZZ71XD3771",
+        "ZZ1XD3771"
+      ],
+      "image_sha256": "9377b251c6243475d339b38cad3fd55851a59e530d900887bd4305b285f51472",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ7IXD3771"
+    },
+    "85223711": {
+      "budget_hit": false,
+      "elapsed_ms": 979.3497149994437,
+      "entity": "vehicle-041",
+      "hypotheses": [
+        "ZZ0IDW1816",
+        "ZZ0IDW1816",
+        "ZZ0IDW1816",
+        "ZZ0IDW1816",
+        "ZZ0ODW1816",
+        "ZZODW1816"
+      ],
+      "image_sha256": "56c86cb025a85032ca37b88f9e04991803c2bb1722f748f3fe551b6adc9102f5",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ0IDW1816"
+    },
+    "85484068": {
+      "budget_hit": false,
+      "elapsed_ms": 947.08402499964,
+      "entity": "vehicle-065",
+      "hypotheses": [
+        "ZZ3HWS0622",
+        "ZZ3HWS0622",
+        "ZZ3HWS0622",
+        "ZZ3HWS0622",
+        "ZZ3HWS0622",
+        "ZZ3HWS0622"
+      ],
+      "image_sha256": "c4322002dadb9e844f6f5387038a3819855af9b9df42e7b35814aba69c0fdc91",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ3HWS0622"
+    },
+    "86521464": {
+      "budget_hit": false,
+      "elapsed_ms": 990.8356010000716,
+      "entity": "vehicle-098",
+      "hypotheses": [
+        "ZZ7XFL9067",
+        "ZZ7XFL9067",
+        "ZZ7XFL9067",
+        "ZZ1XFL9067",
+        "ZZXFL9067",
+        "2Z7XFL9067"
+      ],
+      "image_sha256": "6b835158e9ed24e9af68d0ba34addf3c996a203b13fd07d7b3a7a569848ad788",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ7XFL9067"
+    },
+    "89302166": {
+      "budget_hit": false,
+      "elapsed_ms": 1049.0019360004226,
+      "entity": "vehicle-049",
+      "hypotheses": [
+        "ZZOBPT2256",
+        "ZZOBPT2256",
+        "ZZOBPT2256",
+        "ZZOBPT2256",
+        "ZZOBPT2256",
+        "2ZOBPT2256"
+      ],
+      "image_sha256": "1957d2d61652804731173d63ac47b87236869a422af5755540e5601febe2c6b8",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ0BPT2256"
+    },
+    "89940968": {
+      "budget_hit": false,
+      "elapsed_ms": 1050.6081590001486,
+      "entity": "vehicle-017",
+      "hypotheses": [
+        "ZZ7TGA9172",
+        "ZZ7TGA9172",
+        "ZZ7TGA9172",
+        "ZZ7TGA9172",
+        "ZZ7TGA9172",
+        "ZZ7TGA9172"
+      ],
+      "image_sha256": "9fb5690330d4e3887311da69852e89f7776b0725dcaae93341053652c503d2f0",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ7TGA9172"
+    },
+    "900060": {
+      "budget_hit": false,
+      "elapsed_ms": 910.3562059999604,
+      "entity": "vehicle-009",
+      "hypotheses": [
+        "ZZ0ABA0060",
+        "ZZ0ABA0060",
+        "ZZ0ABA0060",
+        "ZZ0ABA0060",
+        "ZZ0ABA0060",
+        "ZZ0ABA0060"
+      ],
+      "image_sha256": "5d39c054a301e7e8778ccf7dd0f82bf9df076276e2ccf4ce04e10028d5e1dc9a",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ0ABA0060"
+    },
+    "90062025": {
+      "budget_hit": false,
+      "elapsed_ms": 1118.4954129994367,
+      "entity": "vehicle-091",
+      "hypotheses": [
+        "ZZ81UI4GIV0",
+        "ZZS1IVI",
+        "ZZ8IVI4I",
+        "ZZ81VI4AIVYV",
+        "ZZBIVI4IV",
+        "Z2Z6IUIGAIYV"
+      ],
+      "image_sha256": "2ac53062e33b20282f8bd69f5e9393f3b9a5474c2c565d14f32bf41dfbafea81",
+      "level": "hard",
+      "state": "ok",
+      "truth": "ZZ8TUI4706"
+    },
+    "90407365": {
+      "budget_hit": false,
+      "elapsed_ms": 997.4889319992144,
+      "entity": "vehicle-057",
+      "hypotheses": [
+        "ZZ9TVG0350",
+        "ZZ9TVG0350",
+        "ZZ9TVG0350",
+        "ZZ9TVG0350",
+        "ZZ9TVG0350",
+        "ZZ9TVG0350"
+      ],
+      "image_sha256": "df5d1c0fb3f56186505eb1ec192750461ec16098413a3541e6cb30743e3a28d1",
+      "level": "moderate",
+      "state": "ok",
+      "truth": "ZZ9TVG0350"
+    },
+    "90708432": {
+      "budget_hit": false,
+      "elapsed_ms": 976.2722759996905,
+      "entity": "vehicle-074",
+      "hypotheses": [
+        "ZZ5FKV5449",
+        "ZZ5FKV5449",
+        "ZZ5FKV5449",
+        "ZZ5FKV5449",
+        "ZZ5FKV5449",
+        "2Z5FKV5449"
+      ],
+      "image_sha256": "21c18de263b3de5dcebfc861a639245d7411cfd09755e20668a3e1d5c6f8fc19",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ5FKV5449"
+    },
+    "92335389": {
+      "budget_hit": false,
+      "elapsed_ms": 1101.549877999787,
+      "entity": "vehicle-058",
+      "hypotheses": [
+        "ZZ1ULO0781",
+        "ZZ1ULO0781",
+        "ZZ1ULO0781",
+        "ZZ1ULO0781",
+        "ZZ1ULO0781",
+        "ZZ1ULO0781"
+      ],
+      "image_sha256": "10cb07c49cca51556bd6995b2a7c28956c1d3d4c6aa6de9ab1f3487aab2945bc",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ1ULO0781"
+    },
+    "93126885": {
+      "budget_hit": false,
+      "elapsed_ms": 1022.283256999799,
+      "entity": "vehicle-036",
+      "hypotheses": [
+        "ZZ61YH4891",
+        "ZZ61YH4891",
+        "ZZ61YH4891",
+        "ZZ61YH4891",
+        "ZZ61YH4891",
+        "ZZ6IYH4891"
+      ],
+      "image_sha256": "707a0375e7362e07d3c956d3e5b57bbd057878a0f28baf75d71d971203db7c10",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ6IYH4891"
+    },
+    "93764436": {
+      "budget_hit": false,
+      "elapsed_ms": 1080.6844469998396,
+      "entity": "vehicle-052",
+      "hypotheses": [
+        "ZZ7UGJ9056",
+        "ZZ7UGJ9056",
+        "ZZ7UGJ9056",
+        "ZZ1UGJ9056",
+        "ZZ1UGJ9056",
+        "ZZ71UGJ9056"
+      ],
+      "image_sha256": "9f8ecb790aa2f565d85b2a71a5a13aa09b2f3f0ab6f66c865c6958d07516b345",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ7UGJ9056"
+    },
+    "95046083": {
+      "budget_hit": false,
+      "elapsed_ms": 974.0826970000853,
+      "entity": "vehicle-002",
+      "hypotheses": [
+        "ZZ5RICASR4",
+        "2Z5RIC45RN",
+        "ZZ5RIC45W",
+        "ZZ5RICASMA",
+        "ZZ5RIC45RY",
+        "ZZ5RICABMA"
+      ],
+      "image_sha256": "82260b187c37a2b57e228e9afe5c2d1d7484b30e22c496eea6c4f31d4c9f6863",
+      "level": "severe",
+      "state": "ok",
+      "truth": "ZZ5RJC4584"
+    },
+    "95152220": {
+      "budget_hit": false,
+      "elapsed_ms": 975.1771700002791,
+      "entity": "vehicle-076",
+      "hypotheses": [
+        "ZZ6WNI5545",
+        "ZZ6WNI5545",
+        "ZZ6WNI5545",
+        "ZZ6WNI5545",
+        "ZZ6WNI5545",
+        "ZZ6WNI5545"
+      ],
+      "image_sha256": "93baa18341785498f92355184fad64a23061af440138d28ad599645ab9d4ecb8",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ6WNI5545"
+    },
+    "96098051": {
+      "budget_hit": false,
+      "elapsed_ms": 1017.2645429993281,
+      "entity": "vehicle-073",
+      "hypotheses": [
+        "ZZ0RKS2330",
+        "ZZORKS2330",
+        "ZZORKS2330",
+        "ZZORKS2330",
+        "ZZORKS2330",
+        "ZZORKS2330"
+      ],
+      "image_sha256": "0c7bd82b6619ef5947b47f7e9944dc43f24248a7f36971ccb29d94ed5bb20fa8",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ0RKS2330"
+    },
+    "96755308": {
+      "budget_hit": false,
+      "elapsed_ms": 937.5103800002762,
+      "entity": "vehicle-036",
+      "hypotheses": [
+        "ZZ61YH4891",
+        "ZZ61YH4891",
+        "ZZ61YH4891",
+        "ZZ6YH4891",
+        "ZZ6IYH4891"
+      ],
+      "image_sha256": "5cfea622f416f724fd2816aa4c7a9081a8e59c3d3e581e9fc865581998871cc0",
+      "level": "moderate",
+      "state": "ok",
+      "truth": "ZZ6IYH4891"
+    },
+    "96967333": {
+      "budget_hit": false,
+      "elapsed_ms": 1010.2837120002732,
+      "entity": "vehicle-060",
+      "hypotheses": [
+        "ZZ2LVB4507",
+        "ZZ2LVB4507",
+        "ZZ2LVB4507",
+        "ZZ2LVB4507",
+        "ZZ2LVB4507",
+        "ZZ2LVB4507"
+      ],
+      "image_sha256": "b43ece4e74b3f8a94c2665e4651d03c91f2fc17f487748c0226060b736741cd8",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ2LVB4507"
+    },
+    "97207864": {
+      "budget_hit": false,
+      "elapsed_ms": 1144.732923000447,
+      "entity": "vehicle-004",
+      "hypotheses": [
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "ZZ9CLV8919",
+        "2Z9CLV8919"
+      ],
+      "image_sha256": "8260727fdd32001090c5ed993bb2325b2ccc9800936cab2328b48817479e4a02",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ9CLV8919"
+    },
+    "98645046": {
+      "budget_hit": false,
+      "elapsed_ms": 1029.5616009998412,
+      "entity": "vehicle-090",
+      "hypotheses": [
+        "ZZ4CGM0852",
+        "ZZ4CGM0852",
+        "ZZ4CGM0852",
+        "ZZ4CGM0852",
+        "ZZ4CGM0852",
+        "ZZACGM0852"
+      ],
+      "image_sha256": "15dd6ef6a7240b787dbba56d5e6576d31ad3ad220edd738a39bd788133271e9a",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ4CGM0852"
+    },
+    "98939641": {
+      "budget_hit": false,
+      "elapsed_ms": 929.7561550001774,
+      "entity": "vehicle-076",
+      "hypotheses": [
+        "ZZ6WNI5545",
+        "ZZ6WNI5545",
+        "ZZ6WNI5545",
+        "ZZ6WNI5545",
+        "ZZ6WNI5545",
+        "ZZ6WNI5545"
+      ],
+      "image_sha256": "cfab187250602fc19e2800982d67ab32db073784a79a36e7af29b76503cb3bb3",
+      "level": "clean",
+      "state": "ok",
+      "truth": "ZZ6WNI5545"
+    },
+    "99131270": {
+      "budget_hit": false,
+      "elapsed_ms": 1081.9356930005597,
+      "entity": "vehicle-026",
+      "hypotheses": [
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800",
+        "ZZ6CDZ7800"
+      ],
+      "image_sha256": "795a77b05a2b8e1d26b3946469d8beb94ff30fdc7f3817153a5096bd488e0564",
+      "level": "mild",
+      "state": "ok",
+      "truth": "ZZ6CDZ7800"
+    }
+  },
+  "split": "validation"
+}

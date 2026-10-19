@@ -77,6 +77,17 @@
       edit.href = '/match?read_id='+encodeURIComponent(record.key.read_id);
     }
   }
+  /* Forward: registered vehicles are their own first group; unresolved native records
+     follow as a separate group. Order inside each group is the payload's rank order. */
+  function groups(result) {
+    if (result.direction === 'reverse') return [{kind:'record', title:'Matching native records', candidates:result.candidates}];
+    var vehicles = result.candidates.filter(function (c) { return c.identity_kind === 'vehicle'; });
+    var unresolved = result.candidates.filter(function (c) { return c.identity_kind !== 'vehicle'; });
+    return [
+      {kind:'vehicle', title:'Registered vehicles · '+vehicles.length+' RTO anchor'+(vehicles.length === 1 ? '' : 's'), candidates:vehicles},
+      {kind:'unresolved', title:'Unresolved native records · '+unresolved.length+' · identity not established', candidates:unresolved}
+    ].filter(function (g) { return g.candidates.length; });
+  }
   function render(out, result) {
     var start = performance.now();
     var metric = {direction:result.direction, candidates:result.candidates.length, page:1};
@@ -105,7 +116,11 @@
       node('p', g.count+' of '+g.total+' selected OCR variants read '+g.text, out, 'tnum');
     });
     if (!result.candidates.length) node('p', result.complete ? '○ No threshold matches in the answered snapshots.' : '⚠ No threshold matches in returned data; source coverage is incomplete.', out);
-    pager(out,result.candidates,12,function (parent,c) {
+    groups(result).forEach(function (group) {
+    var section = node('section', null, out, 'match-group');
+    section.dataset.group = group.kind;
+    if (result.direction !== 'reverse') node('h3', group.title, section, 'tnum');
+    pager(section,group.candidates,12,function (parent,c) {
       if (result.direction === 'reverse') {
         recordCard(parent,result.record_pool[c.record_id],c);
         var last = parent.lastElementChild;
@@ -119,7 +134,7 @@
       node('p', c.plate.record.source_id.toUpperCase()+' / '+c.plate.record.relation+' · '+JSON.stringify(c.plate.record.key),body,'tnum');
       node('p', c.identity_kind === 'vehicle' ? 'Registered vehicle · RTO anchor' : '⚠ Unresolved native record · identity not established',body);
       node('p','Raw '+c.plate.raw+' · plate '+c.similarity.toFixed(3)+' · rank '+c.rank_score.toFixed(3),body,'tnum');
-      var tied = result.candidates.some(function (other) { return other !== c && Math.abs(other.rank_score-c.rank_score) < 1e-12; });
+      var tied = group.candidates.some(function (other) { return other !== c && Math.abs(other.rank_score-c.rank_score) < 1e-12; });
       if (tied) node('p','⚠ Ambiguous: tied rank; review alternatives',body);
       node('p','Context: '+(c.context_agreements.join(', ') || 'no agreements')+' · conflicts: '+
         (c.context_conflicts.join(', ') || 'none observed')+' · missing: '+c.context_missing.join(', '),body);
@@ -144,12 +159,13 @@
         var open = node('a','Select vehicle — open 360',foot,'btn btn--ghost');
         open.href = '/vehicle/'+encodeURIComponent(c.plate.comparison);
       }
-    },metric);
+    },group.kind === 'unresolved' ? null : metric);
+    });
     metric.totalRenderMs = performance.now()-start;
     metric.domNodes = out.querySelectorAll('*').length;
     out.dataset.renderMs = metric.totalRenderMs.toFixed(3);
   }
-  window.SetuMatches = {render:render,context:context};
+  window.SetuMatches = {render:render,context:context,groups:groups};
   document.querySelectorAll('[data-match-payload]').forEach(function (script) {
     var out = script.parentElement, start = performance.now(), result = JSON.parse(script.textContent);
     var parse = performance.now()-start;

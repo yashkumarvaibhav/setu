@@ -209,11 +209,13 @@ def test_readonly_attach_and_wrong_source_key_cannot_edit(chain: Any) -> None:
 
 def test_edit_and_direct_sqlite_update_change_the_next_search(chain: Any) -> None:
     enroll(chain)
-    first = chain.rpc("POST", "/match/vehicles", {"plate": "ZZOAAAOOO1"})
+    # One OCR confusion. (Four, as in ZZOAAAOOO1, fall below the SETU-0068 combination's
+    # 0.8; that known gap is measured by the benchmark's OCR arm, not hidden here.)
+    first = chain.rpc("POST", "/match/vehicles", {"plate": "ZZ0AAA000I"})
     assert matched_anpr(first)[0]["plate"]["raw"] == TARGET
     response = chain.gui.post("/data/1", data=save_form(chain))
     assert response.status_code == 200 and "current record and audit reloaded" in response.text
-    second = chain.rpc("POST", "/match/vehicles", {"plate": "ZZOAAAOOO1"})
+    second = chain.rpc("POST", "/match/vehicles", {"plate": "ZZ0AAA000I"})
     assert not matched_anpr(second)
     with connect(chain.source.database) as external:
         external.execute("UPDATE plate_reads SET plate_text=? WHERE read_id=1", (TARGET,))

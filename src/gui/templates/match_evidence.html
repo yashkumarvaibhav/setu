@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon_check, icon_alert, icon_info %}
+{% macro num(x) -%}{{ '%.2f'|format(0.0 if x|abs < 0.005 else x) }}{%- endmacro %}
+{% macro ci(pair) -%}<span class="match-meta">[{{ num(pair[0]) }}, {{ num(pair[1]) }}]</span>{%- endmacro %}
+{% macro pct(x) -%}{{ '%.3f'|format(x) }}{%- endmacro %}
+{% block content %}
+<div class="container part-b evidence">
+  <nav class="toolbar" aria-label="Part B"><a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/match/evidence" aria-current="page">Matching evidence</a> <a class="btn btn--ghost" href="/data">Registry data</a> <a class="btn btn--ghost" href="/sources">Sources</a> <a class="btn btn--ghost" href="/cleanse">Cleanse</a></nav>
+  <h1>Which plate matcher, and why</h1>
+  {% if not e %}
+  <div class="state-panel" role="alert"><h2>{{ icon_alert() }} Benchmark evidence is not published</h2>
+    <p>Run <code>uv run python tools/match_benchmark.py publish</code> from the checkout to write <code>docs/part-b/match-evidence.json</code>.</p></div>
+  {% else %}
+  {% set c = e.chosen %}
+  <p class="lede">Every measure and hand-set combination, scored on the held-out <strong>{{ e.counts.test_entities }} vehicles</strong>
+    ({{ e.counts.test_forward_queries }} noisy-plate queries, {{ e.counts.test_reverse_queries }} vehicle queries, {{ e.counts.test_no_match_queries }} no-match queries; {{ e.counts.test_clusters }} bootstrap clusters).
+    Each method uses the threshold validation chose for it. Brackets are 95% entity-cluster bootstrap intervals.</p>
+
+  <section aria-labelledby="headline-title">
+    <h2 id="headline-title">Headline: held-out test</h2>
+    <div class="tbl-wrap"><table class="tbl" id="headline">
+      <thead><tr><th scope="col">Method</th><th scope="col">Threshold</th><th scope="col">Top-1</th><th scope="col">Recall@3</th><th scope="col">Forward F1</th><th scope="col">Reverse F1</th><th scope="col">vs chosen</th></tr></thead>
+      <tbody>
+      {% for r in e.headline %}
+        <tr{% if r.chosen %} class="evidence-chosen"{% endif %}>
+          <td data-label="Method"><span>{{ r.label }}{% if r.chosen %} <span class="chip chip--status" data-status="healthy">{{ icon_check() }}<span class="chip__label">Chosen</span></span>{% endif %}<br><span class="match-meta">{{ r.group }}</span></span></td>
+          <td data-label="Threshold" class="tnum">{{ '≤' if r.policy == 'distance' else '≥' }} {{ r.threshold }}{% if r.policy == 'count' %} bigrams{% endif %}</td>
+          <td data-label="Top-1" class="tnum"><span>{{ pct(r.top1) }} {{ ci(r.top1_ci) }}</span></td>
+          <td data-label="Recall@3" class="tnum">{{ pct(r.recall_at['3']) }}</td>
+          <td data-label="Forward F1" class="tnum"><span>{{ pct(r.forward_f1) }} {{ ci(r.forward_f1_ci) }}</span></td>
+          <td data-label="Reverse F1" class="tnum"><span>{{ pct(r.reverse_f1) }} {{ ci(r.reverse_f1_ci) }}</span></td>
+          <td data-label="vs chosen" class="tnum">{% if r.vs_chosen %}<span>{{ '%+.3f'|format(-r.vs_chosen.difference) }} {{ ci([-r.vs_chosen.ci[1], -r.vs_chosen.ci[0]]) }}
+            {% if r.vs_chosen.separable %}<span class="chip chip--status" data-status="degraded"><span class="chip__label">separably worse</span></span>{% else %}<span class="chip chip--status" data-status="neutral"><span class="chip__label">tie</span></span>{% endif %}</span>{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="match-meta">Top-1 and Recall@3 rank registered vehicles for a noisy plate. Forward F1 counts (plate, vehicle) pairs; reverse F1 counts (vehicle, native record) pairs. "vs chosen" is the method's primary score minus the chosen one's, with a paired interval.
+      Precision, recall, recall@1/10, no-match false positives, ambiguity, blocking and p50/p95 latency for every row are in <a href="/match/evidence.json">the machine-readable summary</a>.</p>
+  </section>
+
+  <section class="card" id="why" aria-labelledby="why-title">
+    <h2 id="why-title">{{ icon_check() }} Chosen: {{ c.label }}, similarity ≥ {{ c.threshold }}</h2>
+    {% for sentence in c.why %}<p>{{ sentence }}</p>{% endfor %}
+    <p>{{ c.test }}</p>
+    <p class="match-meta">Validation tie set (within {{ e.plan.tie_margin }}): {{ c.validation_tied|join(', ') }}. Declared tie-break order: {{ e.plan.tie_break|join(' → ') }}. Deciding step: <strong>{{ c.deciding }}</strong>.</p>
+    <p class="match-meta">Live config: <code>{% for k, v in c.live_config|dictsort %}{{ k }} = {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</code> in <code>config/record-matcher.toml</code>.</p>
+    {% if c.test_misses %}<p>{{ icon_alert() }} Where it fails on test: {% for k, v in c.test_misses.items() %}<strong>{{ k }}</strong> recall {{ pct(v.recall) }} over {{ v.queries }} queries{% if not loop.last %}; {% endif %}{% endfor %} — one vehicle whose damaged prefix plus inserted character scores just under {{ c.threshold }}.</p>{% endif %}
+    {% if e.separation.not_separable_from %}<p>{{ icon_info() }} The {{ e.counts.test_entities }}-vehicle test cannot separate the chosen method from: {{ e.separation.not_separable_from|join(', ') }}.</p>{% endif %}
+  </section>
+
+  <section id="failures" aria-labelledby="failures-title">
+    <h2 id="failures-title">Where each losing measure fails on plates</h2>
+    <p class="match-meta">Each example is a real validation query from the labelled corpus; the selection was made on validation.</p>
+    {% for n in e.failures %}
+    <article class="card">
+      <h3>{{ n.label }}</h3>
+      <p>{{ n.why }}</p>
+      <p class="tnum">{{ n.evidence }} <span class="match-meta">({{ n.example.cohort|replace('_', ' ') }})</span></p>
+    </article>
+    {% endfor %}
+  </section>
+
+  <section id="slices" aria-labelledby="slices-title">
+    <h2 id="slices-title">Chosen method by noise family (test)</h2>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th scope="col">Noise family</th><th scope="col">Queries</th><th scope="col">Top-1</th><th scope="col">Recall</th><th scope="col">Precision</th></tr></thead>
+      <tbody>{% for k, v in e.slices.noise_family|dictsort %}<tr><td data-label="Noise family">{{ k|replace('_', ' ') }}</td><td data-label="Queries" class="tnum">{{ v.queries }}</td><td data-label="Top-1" class="tnum">{{ pct(v.top1) if v.top1 is not none else '—' }}</td><td data-label="Recall" class="tnum">{{ pct(v.recall) }}</td><td data-label="Precision" class="tnum">{{ pct(v.precision) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="match-meta">Orphan and no-match queries have no registered vehicle, so top-1 is 0 by definition; their recall/precision of 1 means no vehicle was returned. Close negatives are planted one-character neighbours: precision 0.5 means the neighbour was also returned, ranked second.</p>
+    <p class="match-meta">By source: {% for k, v in e.slices.source|dictsort %}{{ k }} top-1 {{ pct(v.top1) }} ({{ v.queries }}){% if not loop.last %} · {% endif %}{% endfor %}.</p>
+  </section>
+
+  <section class="card" id="context" aria-labelledby="context-title">
+    <h2 id="context-title">Ablation: plate only vs plate + context</h2>
+    <p>{{ e.ablations.context.note }} Top-1 changed on <strong>{{ e.ablations.context.top1_changed_queries }}</strong> queries (difference {{ '%+.3f'|format(e.ablations.context.top1_difference) }} {{ ci(e.ablations.context.top1_difference_ci) }}).</p>
+    <p class="match-meta">By context state: {% for k, v in e.slices.context|dictsort %}{{ k }} {{ pct(v.top1) }} / plate only {{ pct(v.plate_only_top1) if v.plate_only_top1 is not none else '—' }} ({{ v.queries }}){% if not loop.last %} · {% endif %}{% endfor %}.</p>
+  </section>
+
+  <section class="card" id="blocking" aria-labelledby="blocking-title">
+    {% set b = e.ablations.blocking %}
+    <h2 id="blocking-title">Ablation: blocking vs exhaustive</h2>
+    <p>The chosen combination has {{ 'a' if b.chosen_live_index else 'no' }} proved index in the live runtime: every pair is verified, with exact bound-based rejection. Live <code>rank_all</code> on {{ b.queries }} test queries: {{ b.identical_results }}/{{ b.queries }} identical with and without that rejection (the exhaustive oracle), p50 {{ b.indexed_ms.p50 }} vs {{ b.exhaustive_ms.p50 }} ms, p95 {{ b.indexed_ms.p95 }} vs {{ b.exhaustive_ms.p95 }} ms.</p>
+    <p>Offline, the combination's own algebra proves a filter: {{ b.chosen_offline_bound.index }} drops {{ '%.1f'|format(100 * b.chosen_offline_bound.reduction) }}% of forward candidate pairs and loses {{ b.chosen_offline_bound.blocking_loss }} true pairs.
+      Weighted edit distance's folded q-gram index (live for the old setting) drops {{ '%.1f'|format(100 * b.weighted_index.reduction) }}% and loses {{ b.weighted_index.blocking_loss }}.
+      Part A's length + state-code block keeps only {{ '%.1f'|format(100 * b.part_a_block.completeness) }}% of true pairs and loses {{ b.part_a_block.blocking_loss }} that its own distance would have accepted.</p>
+  </section>
+
+  <section class="card" id="ocr" aria-labelledby="ocr-title">
+    {% set o = e.ablations.ocr %}
+    <h2 id="ocr-title">Ablation: typed text vs real OCR of the generated images</h2>
+    <p>{{ o.reads }} ANPR images of test vehicles, rendered from truth and read by {{ o.engine|join(' ') }}; {{ o.selection }}.</p>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th scope="col">Input</th><th scope="col">Queries</th><th scope="col">Vehicle top-1</th><th scope="col">F1</th></tr></thead>
+      <tbody>{% for k, label in [('oracle', 'Typed true plate (oracle)'), ('recorded', 'Recorded ANPR text'), ('ocr_all', 'OCR, all hypotheses'), ('ocr_top1', 'OCR, first hypothesis')] %}{% set a = o.arms[k] %}<tr><td data-label="Input">{{ label }}</td><td data-label="Queries" class="tnum">{{ a.queries }}</td><td data-label="Vehicle top-1" class="tnum"><span>{{ pct(a.top1) }} {{ ci(a.top1_ci) }}</span></td><td data-label="F1" class="tnum">{{ pct(a.f1) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="match-meta">Exact OCR reads by image level: {% for k, v in o.by_level|dictsort %}{{ k }} {{ v.exact_top1 }}/{{ v.reads }}{% if not loop.last %} · {% endif %}{% endfor %}. Every method's OCR top-1 is in the JSON summary.</p>
+  </section>
+
+  <section class="card" id="dense" aria-labelledby="dense-title">
+    {% set d = e.dense %}
+    <h2 id="dense-title">Dense block: a clean <code>{{ d.query }}</code></h2>
+    <p>At the frozen threshold the query returns <strong>{{ d.frozen.vehicles }}</strong> registered vehicles and <strong>{{ '{:,}'.format(d.frozen.evidence_links) }}</strong> evidence links; ranking takes p50 {{ '{:,.0f}'.format(d.frozen.p50_ms) }} ms / p95 {{ '{:,.0f}'.format(d.frozen.p95_ms) }} ms.
+      The provisional weighted ≤ 2 returned {{ d.provisional.vehicles }} vehicles, {{ '{:,}'.format(d.provisional.evidence_links) }} links, p50 {{ '{:,.0f}'.format(d.provisional.p50_ms) }} ms.</p>
+    <p class="match-meta">{{ d.measured }}; {{ d.rounds }} rounds; {{ d.corpus.projected_plate_records }} plate records from {{ d.corpus.source }}.</p>
+  </section>
+
+  <section id="raw" aria-labelledby="raw-title">
+    <h2 id="raw-title">Caveats, raw results and reproduction</h2>
+    <ul>{% for item in e.caveats %}<li>{{ item }}</li>{% endfor %}</ul>
+    <p>Machine-readable: <a href="/match/evidence.json">/match/evidence.json</a> (this page's data). Raw, offline only (not in the runtime image): {% for k, v in e.raw|dictsort %}<code>{{ v if v is string else v|join(', ') }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+    <p>Reproduce every phase in one command from the checkout:</p>
+    <pre class="evidence-json">{{ e.reproduce }}</pre>
+    <p class="match-meta">Primary metric: {{ e.plan.primary }}. Threshold rule: {{ e.plan.threshold_rule }}. Plan digest <code>{{ e.plan.plan_sha256[:16] }}…</code>.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -10,6 +10,20 @@ from record_match.bounded import bounded_edit_tenths
 from record_match.measures import MeasureConfig, fit_tfidf
 
 Config = dict[str, str | int | float]
+# Every component except Ratcliff-Obershelp is symmetric (measures.md); Ratcliff's tie
+# rule is directional, so a combination containing it is never symmetrised.
+DIRECTIONAL = frozenset({"ratcliff_obershelp"})
+# Cheapest first, so a hopeless pair is rejected before the edit-distance DP runs.
+COST_ORDER = (
+    "dice",
+    "jaccard",
+    "jaro",
+    "jaro_winkler",
+    "tfidf_cosine",
+    "ratcliff_obershelp",
+    "levenshtein",
+    "weighted_levenshtein",
+)
 NAMES = (
     "levenshtein",
     "weighted_levenshtein",
@@ -62,6 +76,9 @@ class Scorer:
         )
         self.cache: dict[tuple[str, str, bool], Score] = {}
         self.eligibility_cache: dict[tuple[str, str, bool], Score | None] = {}
+        self.symmetric = not DIRECTIONAL & set(self.plate_names)
+        self.pruned = 0
+        self.gram_cache: dict[str, frozenset[str]] = {}
 
     def selection(self, kind: str) -> tuple[tuple[str, ...], tuple[float, ...]]:
         names = tuple(
@@ -124,7 +141,7 @@ class Scorer:
     def eligible(self, left: str, right: str, *, exhaustive: bool = False) -> Score | None:
         key = (
             (min(left, right), max(left, right), exhaustive)
-            if self.proven_weighted
+            if self.proven_weighted or self.symmetric
             else (left, right, exhaustive)
         )
         if key not in self.eligibility_cache:
@@ -146,6 +163,13 @@ class Scorer:
             distance = bounded / 10
             value = 1 - distance / max(len(left), len(right))
             return Score(value, distance, {"weighted_levenshtein": value})
+        # Exact rejection for combinations; exhaustive=True keeps the unpruned oracle path.
+        combination = self.mode == "similarity" and len(self.plate_names) > 1
+        if combination and not exhaustive and self._hopeless(left, right):
+            self.pruned += 1
+            return None
+        if self.symmetric and (right, left, False) in self.cache:
+            self.cache[(left, right, False)] = self.cache[(right, left, False)]
         score = self.score(left, right)
         accepted = (
             (score.distance is not None and score.distance <= self.limit)
@@ -153,3 +177,101 @@ class Scorer:
             else score.similarity >= self.threshold
         )
         return score if accepted else None
+
+    def _hopeless(self, left: str, right: str) -> bool:
+        """True only if the pair cannot reach the threshold whatever the unscored parts are.
+
+        Unscored components are bounded above: edit similarity by 1 - |m-n|/max(m,n)
+        (any alignment needs |m-n| unit insertions/deletions), every other one by 1.
+        Cheap set measures run first; then, if one edit component remains, a banded
+        integer DP decides exactly whether its distance exceeds the budget the bound
+        still allows; slower measures run last. A small margin keeps float summation
+        order from ever rejecting a boundary pair. Survivors are scored in full.
+        """
+        weights = dict(zip(self.plate_names, self.plate_weights, strict=True))
+        longest = max(len(left), len(right))
+        edit_bound = 1 - abs(len(left) - len(right)) / longest if longest else 1.0
+        need = self.threshold - 1e-9
+        bound = sum(w * (edit_bound if n in NAMES[:2] else 1.0) for n, w in weights.items())
+        order = sorted(weights, key=COST_ORDER.index)
+        cheap_first = [n for n in order if n in ("dice", "jaccard")]
+        rest = [n for n in order if n not in cheap_first and n not in NAMES[:2]]
+        for name in cheap_first:
+            bound -= weights[name] * (1.0 - self._value(name, left, right))
+            if bound < need:
+                return True
+        edits = [n for n in weights if n in NAMES[:2]]
+        if len(edits) == 1 and longest:
+            distance = self._bounded_distance(edits[0], left, right, bound, weights, edit_bound)
+            if distance is None:
+                return True
+            bound -= weights[edits[0]] * (edit_bound - (1 - distance / longest))
+            if bound < need:
+                return True
+        for name in rest:
+            bound -= weights[name] * (1.0 - self._value(name, left, right))
+            if bound < need:
+                return True
+        return False
+
+    def _value(self, name: str, left: str, right: str) -> float:
+        if name in ("dice", "jaccard"):
+            # Filter only: the same set formula over request-cached padded q-gram sets.
+            a, b = self._grams(left), self._grams(right)
+            if not a and not b:
+                return 1.0
+            shared = len(a & b)
+            return 2 * shared / (len(a) + len(b)) if name == "dice" else shared / len(a | b)
+        fn = getattr(measures, name)
+        result = (
+            fn(left, right, corpus=self.plate_corpus)
+            if name == "tfidf_cosine"
+            else fn(left, right, config=self.measure_config)
+        )
+        return float(result.value or 0)
+
+    def _grams(self, text: str) -> frozenset[str]:
+        held = self.gram_cache.get(text)
+        if held is None:
+            held = self.gram_cache[text] = measures.q_grams(
+                text, q=self.measure_config.q, padding=self.measure_config.padding
+            )
+        return held
+
+    def _bounded_distance(
+        self,
+        name: str,
+        left: str,
+        right: str,
+        bound: float,
+        weights: dict[str, float],
+        edit_bound: float,
+    ) -> float | None:
+        """Exact edit distance if within the budget the bound allows; None if above it.
+
+        Returns the unbounded lower-bound-safe value 0.0 when no budget can be derived,
+        which never causes a rejection.
+        """
+        longest = max(len(left), len(right))
+        others = bound - weights[name] * edit_bound
+        required = (self.threshold - 1e-9 - others) / weights[name]
+        cost = self.measure_config.ocr_substitution_cost
+        cheap = round(cost * 10)
+        if required <= 0 or (name == "weighted_levenshtein" and cheap != cost * 10):
+            return 0.0
+        pairs = (
+            {p[0]: p[1] for p in self.measure_config.ocr_pairs}
+            | {p[1]: p[0] for p in self.measure_config.ocr_pairs}
+            if name == "weighted_levenshtein"
+            else {}
+        )
+        # One extra tenth of budget: a rejection never depends on float rounding.
+        budget = floor((1 - required) * longest * 10) + 1
+        if budget < 0:
+            return None
+        tenths = bounded_edit_tenths(
+            left, right, budget, pairs, cheap=cheap if name == "weighted_levenshtein" else 10
+        )
+        # The DP's distance feeds only the bound, never a returned score; the one-tenth
+        # slack above keeps it safe. A survivor is scored in full by the measure library.
+        return None if tenths is None else max(0.0, (tenths - 1) / 10)

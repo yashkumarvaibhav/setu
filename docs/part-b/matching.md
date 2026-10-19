@@ -28,7 +28,7 @@ Plate-bearing relations: ANPR `plate_reads`; RTO `registration`, `fitness`,
 native evidence. Owner/insurer rows without a plate are projection support, not invented
 noisy plate records. Missing FK targets do not fabricate plate values.
 
-## Scorer contract and provisional context
+## Scorer contract and context
 
 `config/record-matcher.toml` selects comma-separated `plate_measures` and
 `plate_weights`, plus `eligibility="distance"` / `max_distance` for one edit measure,
@@ -39,12 +39,18 @@ combination. Supported normalized components are `levenshtein`,
 a count in the measure library; phonetic codes remain a non-identifying baseline.
 Neither can silently become a probability or establish identity.
 
-The default remains **provisional** weighted Levenshtein, distance ≤2, unit insertion/
-deletion/other substitution and OCR costs 0.3 for O/0, I/1, S/5, B/8, Z/2. The proved
-folded q-gram filter precedes exact verification. Other measure/combination configurations
-use an explicit exhaustive fallback. No prefix, context or phonetic hard gate, no top-k
-cut, and no persistent candidate cache exists. The old schema matcher is unchanged.
-SETU-0068 owns benchmark selection; this task asserts no winning method or accuracy.
+Since SETU-0068 the default is the [benchmark's frozen selection](benchmark.md):
+`0.4 × weighted Levenshtein + 0.3 × Jaro-Winkler + 0.3 × Dice`, eligible at similarity
+≥ 0.8 (OCR costs 0.3 for O/0, I/1, S/5, B/8, Z/2). `/match/evidence` explains the choice.
+A combination has no proved index, so every pair is verified, with exact bound-based
+rejection and a symmetric cache (`scoring.py`); `exhaustive=True` keeps the unpruned oracle.
+The SETU-0060 provisional weighted Levenshtein ≤ 2 remains selectable and keeps its proved
+folded q-gram filter. No prefix, context or phonetic hard gate, no top-k cut, and no
+persistent candidate cache exists. The old schema matcher is unchanged.
+
+Forward results show **registered vehicles first, as their own group**, then unresolved
+native records as a second group; rank order holds within each group. An unresolved read
+identical to the query keeps its higher rank score as evidence but no longer heads the list.
 
 Supply optional **Make, Model, Colour, Body, Jurisdiction** in Find vehicles. These are
 operator observations, labelled unverified. Stored-image searches also read the selected

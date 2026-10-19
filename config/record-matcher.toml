@@ -1,23 +1,30 @@
-# Provisional first slice (D-060). Hand-set; not a calibrated identity probability.
-# C§14.1: unit insertion/deletion/other substitution; listed OCR pairs cost 0.3.
-# Lossless request-local retrieval + exact threshold verification; no top-k/state-prefix gate.
-version = "weighted-baseline-1"
-method = "legacy OCR weighted Levenshtein"
-max_distance = 2.0
+# SETU-0068 frozen selection: the one executable config for the live search.
+# Chosen on the validation split by the predeclared rule in tools/matchbench (no learned
+# weights, no optimiser); benchmarks/part-b/match-v1/selection.json records the rationale
+# and tests/record_match/test_match_benchmark.py pins this file to that selection.
+# Similarity and rank are uncalibrated evidence for review, not identity probabilities.
+version = "setu-0068-mix3-1"
+method = "0.4 OCR-weighted edit + 0.3 Jaro-Winkler + 0.3 Dice (padded bigrams)"
+selection = "SETU-0068 validation, frozen before the held-out test; see /match/evidence"
 edit_cost = 1.0
 ocr_substitution_cost = 0.3
 ocr_pairs = "O0,I1,S5,B8,Z2 (bidirectional)"
-selection = "provisional; benchmark selection in SETU-0068"
 
-# Runtime scorer interface. Change this file for SETU-0068 selection; no ranker rewrite.
-plate_measures = "weighted_levenshtein"
-plate_weights = "1"
-eligibility = "distance"
+# Runtime scorer interface. Change this file (and re-freeze) to change the live method.
+plate_measures = "weighted_levenshtein,jaro_winkler,dice"
+plate_weights = "0.4,0.3,0.3"
+eligibility = "similarity"
 min_similarity = 0.8
+# Unused under similarity eligibility. Kept for the legacy rank_vehicles path, whose
+# published weighted baseline (D-060) stays at distance <= 2.
+max_distance = 2.0
+# No proved index exists for this combination, so every pair is verified, with exact
+# bound-based rejection (scoring.py). Ranking verified identical to unpruned scoring.
 context_measures = "levenshtein,jaro_winkler"
 context_weights = "0.5,0.5"
 context_agreement = 0.75
 # Missing/self context contributes zero; no weight renormalisation. Context never gates.
+# These context weights are the hand-set SETU-0067 values; SETU-0068 did not tune them.
 weight_plate = 0.75
 weight_make = 0.05
 weight_model = 0.08

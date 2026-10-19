@@ -9,6 +9,13 @@ from record_match.rank import load_config
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = "ZZ0ABA0060"
 NOISY = "ZZOABA006O"
+# The SETU-0060..0067 provisional scorer, still selectable by config.
+WEIGHTED = {
+    "plate_measures": "weighted_levenshtein",
+    "plate_weights": "1",
+    "eligibility": "distance",
+    "max_distance": 2.0,
+}
 
 
 def snapshots():
@@ -257,7 +264,8 @@ def test_each_measure_and_combination_retrieves_entire_exhaustive_set():
 def test_more_than_256_vehicles_and_all_native_evidence_equal_independent_threshold():
     from mediator.resolve import confusion_distance
 
-    cfg = load_config(ROOT)
+    # The weighted-distance index path at scale (a config option; no longer the default).
+    cfg = load_config(ROOT) | WEIGHTED
     plates = tuple(
         f"ZZ0AAA{i:04d}"
         for i in range(10000)
@@ -308,6 +316,8 @@ def test_directional_scorers_and_published_edit_settings_are_not_silently_reinte
     with pytest.raises(ValueError, match="unit insertion"):
         Scorer(dict(load_config(ROOT), edit_cost=2), ("A",), ())
     changed = Scorer(
-        dict(load_config(ROOT), ocr_pairs="XQ", ocr_substitution_cost=0.2), ("X", "Q"), ()
+        dict(load_config(ROOT), **WEIGHTED, ocr_pairs="XQ", ocr_substitution_cost=0.2),
+        ("X", "Q"),
+        (),
     )
     assert changed.eligible("X", "Q").distance == pytest.approx(0.2)

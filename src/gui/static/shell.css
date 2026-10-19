@@ -2165,3 +2165,7 @@ main:focus-visible {
 
 /* Native NULL/confirmation controls use the shared action colour in both themes. */
 .part-b input[type="checkbox"] { accent-color: var(--accent); }
+/* SETU-0068 matching evidence: existing table/card/chip components, tokens only. */
+.evidence .evidence-chosen td { font-weight: 700; }
+.evidence .match-group h3, .match-group > h3 { margin-block: var(--space-4) var(--space-2); }
+
