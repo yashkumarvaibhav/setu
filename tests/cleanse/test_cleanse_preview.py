@@ -82,10 +82,11 @@ def test_read_900060_previews_blue_and_test_model_with_rto_witness_and_path() ->
         ("colour-R2", False, "else"),
         ("colour-R3", False, "else"),
         ("colour-R5", True, "except"),
-        ("colour-R6", False, "stop"),
+        ("colour-R6", False, "else"),
+        ("colour-R12", False, "stop"),
     ]
     assert colour.rule_id == "colour-R5"
-    conflict_check = colour.path[-1].predicates
+    conflict_check = next(v for v in colour.path if v.rule_id == "colour-R6").predicates
     assert [(r.text, r.result) for r in conflict_check] == [
         ("witness.state equals 'linked'", True),
         ("witness.value differs_from lookup.candidate", False),
