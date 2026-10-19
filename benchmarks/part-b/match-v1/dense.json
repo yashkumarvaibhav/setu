@@ -1,0 +1,117 @@
+{
+  "configs": {
+    "frozen": {
+      "candidates": 153,
+      "evidence_links": 255714,
+      "max_ms": 6960.0038019998465,
+      "p50_ms": 6878.79660499857,
+      "p95_ms": 6960.0038019998465,
+      "plate": {
+        "eligibility": "similarity",
+        "plate_measures": "weighted_levenshtein,jaro_winkler,dice",
+        "plate_weights": "0.4,0.3,0.3",
+        "threshold": 0.8
+      },
+      "record_pool": 5707,
+      "top_vehicles": [
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0001",
+          "rank_score": 0.75
+        },
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0011",
+          "rank_score": 0.699158
+        },
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0101",
+          "rank_score": 0.681
+        },
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0021",
+          "rank_score": 0.675474
+        },
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0031",
+          "rank_score": 0.675474
+        }
+      ],
+      "unresolved": 2,
+      "vehicles": 151
+    },
+    "provisional": {
+      "candidates": 187,
+      "evidence_links": 359537,
+      "max_ms": 5503.525878000801,
+      "p50_ms": 5161.469230999501,
+      "p95_ms": 5503.525878000801,
+      "plate": {
+        "eligibility": "distance",
+        "plate_measures": "weighted_levenshtein",
+        "plate_weights": "1",
+        "threshold": 2.0
+      },
+      "record_pool": 5817,
+      "top_vehicles": [
+        {
+          "distance": 0.0,
+          "plate": "ZZ-0A-AA-0001",
+          "rank_score": 0.75
+        },
+        {
+          "distance": 1.0,
+          "plate": "ZZ-0A-AA-0002",
+          "rank_score": 0.675
+        },
+        {
+          "distance": 1.0,
+          "plate": "ZZ-0A-AA-0003",
+          "rank_score": 0.675
+        },
+        {
+          "distance": 1.0,
+          "plate": "ZZ-0A-AA-0004",
+          "rank_score": 0.675
+        },
+        {
+          "distance": 1.0,
+          "plate": "ZZ-0A-AA-0005",
+          "rank_score": 0.675
+        }
+      ],
+      "unresolved": 12,
+      "vehicles": 175
+    }
+  },
+  "corpus": {
+    "distinct_values": 738,
+    "projected_plate_records": 6709,
+    "snapshots": {
+      "anpr": 8421,
+      "insurance": 754,
+      "morth": 256,
+      "rto": 1830,
+      "theft": 241
+    },
+    "source": "in-memory snapshots built from the Part A + Part B generators"
+  },
+  "environment": {
+    "cpus": 4,
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "system": "Linux",
+    "workers": 4
+  },
+  "measured": "rank_all only: projection, index build, verification, context, evidence; no HTTP, source reads, serialisation or rendering",
+  "query": "ZZ0AAA0001",
+  "rounds": 5,
+  "selection": {
+    "method": "combo_mix3",
+    "policy": "similarity",
+    "threshold": 0.8
+  }
+}
