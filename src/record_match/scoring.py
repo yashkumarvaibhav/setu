@@ -32,8 +32,12 @@ class Score:
 class Scorer:
     def __init__(self, config: Config, plates: tuple[str, ...], words: tuple[str, ...]):
         self.config = config
+        if float(config.get("edit_cost", 1)) != 1:
+            raise ValueError("the published measure library uses unit insertion/deletion cost")
+        pairs = str(config.get("ocr_pairs", "O0,I1,S5,B8,Z2")).replace(" (bidirectional)", "")
         self.measure_config = MeasureConfig(
-            ocr_substitution_cost=float(config.get("ocr_substitution_cost", 0.3))
+            ocr_substitution_cost=float(config.get("ocr_substitution_cost", 0.3)),
+            ocr_pairs=tuple(pairs.split(",")),
         )
         self.plate_names, self.plate_weights = self.selection("plate")
         self.context_names, self.context_weights = self.selection("context")
@@ -118,7 +122,11 @@ class Scorer:
         return score
 
     def eligible(self, left: str, right: str, *, exhaustive: bool = False) -> Score | None:
-        key = (min(left, right), max(left, right), exhaustive)
+        key = (
+            (min(left, right), max(left, right), exhaustive)
+            if self.proven_weighted
+            else (left, right, exhaustive)
+        )
         if key not in self.eligibility_cache:
             self.eligibility_cache[key] = self._eligible(left, right, exhaustive=exhaustive)
         return self.eligibility_cache[key]

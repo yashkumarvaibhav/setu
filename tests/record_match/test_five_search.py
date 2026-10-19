@@ -287,3 +287,27 @@ def test_more_than_256_vehicles_and_all_native_evidence_equal_independent_thresh
             if confusion_distance(c.plate.comparison, r.plate.comparison) <= 2 + 1e-9
         }
         assert actual == expected
+
+
+def test_directional_scorers_and_published_edit_settings_are_not_silently_reinterpreted():
+    import pytest
+
+    from record_match.measures import ratcliff_obershelp
+    from record_match.scoring import Scorer
+
+    cfg = dict(
+        load_config(ROOT),
+        plate_measures="ratcliff_obershelp",
+        plate_weights="1",
+        eligibility="similarity",
+        min_similarity=0,
+    )
+    scorer = Scorer(cfg, ("TIDE", "DIET"), ())
+    for a, b in (("TIDE", "DIET"), ("DIET", "TIDE")):
+        assert scorer.eligible(a, b).similarity == ratcliff_obershelp(a, b).value
+    with pytest.raises(ValueError, match="unit insertion"):
+        Scorer(dict(load_config(ROOT), edit_cost=2), ("A",), ())
+    changed = Scorer(
+        dict(load_config(ROOT), ocr_pairs="XQ", ocr_substitution_cost=0.2), ("X", "Q"), ()
+    )
+    assert changed.eligible("X", "Q").distance == pytest.approx(0.2)
