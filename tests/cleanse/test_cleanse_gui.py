@@ -57,7 +57,7 @@ def test_page_renders_states_and_navigation(gui: Any) -> None:
     assert page.status_code == 200
     assert 'aria-label="Find vehicles" class="is-active" aria-current="page"' in page.text
     assert "Knowledge version 1" in page.text and "No preview yet" in page.text
-    assert "Nothing on this page writes to a registry" in page.text
+    assert "Preview and rule publication leave source rows unchanged" in page.text
     assert "Preview corrections" in page.text and "state-loading" in page.text
     assert gui.gui.post("/cleanse", data={"scope": "all"}).status_code == 403
     gui.gui.cookies.clear()

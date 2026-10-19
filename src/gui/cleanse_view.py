@@ -9,8 +9,10 @@ from __future__ import annotations
 import hmac
 import json
 import re
+import threading
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import quote, urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
@@ -57,7 +59,7 @@ def install(
         return response
 
     async def form(request: Request) -> dict[str, str] | None:
-        data = await request.form()
+        data = await request.form(max_part_size=8 * 1024 * 1024)
         token = data.get("csrf", "")
         if not isinstance(token, str) or not hmac.compare_digest(token, csrf(request)):
             return None
@@ -97,6 +99,9 @@ def install(
         notices = {"discarded": "Draft discarded; knowledge unchanged"}
         return render(request, "cleanse", notice=notices.get(notice, ""))
 
+    pending: set[str] = set()
+    pending_lock = threading.Lock()
+
     @app.post("/cleanse")
     async def cleanse_preview(request: Request) -> Response:
         data = await form(request)
@@ -117,9 +122,14 @@ def install(
         except (ValueError, json.JSONDecodeError):
             return render(request, "cleanse", error="Invalid preview input", form=data, status=400)
         try:
-            result = rpc("POST", "/cleanse/preview", body)
+            if data.get("full_scan") != "yes" or body.get("draft_id") or body.get("inputs"):
+                result = rpc("POST", "/cleanse/preview", body)
+            else:
+                body.pop("inputs", None)
+                body["image_start"] = int(data.get("image_start", "0") or 0)
+                result = rpc("POST", "/cleanse/scan", body)
             return render(
-                request, "cleanse", preview=result, form=data, request_inputs=body["inputs"]
+                request, "cleanse", preview=result, form=data, request_inputs=body.get("inputs", [])
             )
         except error_type as exc:
             text, status = message(exc)
@@ -248,3 +258,125 @@ def install(
         if verb == "publish":
             return render(request, "published", version=result)
         return RedirectResponse(f"/cleanse/drafts/{draft_id}", status_code=303)
+
+    @app.post("/cleanse/review")
+    async def review(request: Request) -> Response:
+        data = await form(request)
+        if data is None:
+            return refused()
+        try:
+            body = {"scan": json.loads(data["scan"])}
+            if data.get("source"):
+                body.update(
+                    source=data["source"], relation=data["relation"], key=json.loads(data["key"])
+                )
+            result = rpc("POST", "/cleanse/review", body)
+            # Review re-reads current row AND audit before enabling another source action.
+            with pending_lock:
+                pending.discard(csrf(request))
+            return render(request, "apply-review", review=result)
+        except (ValueError, KeyError):
+            return render(request, "cleanse", error="Invalid review; scan afresh", status=422)
+        except error_type as exc:
+            text, status = message(exc)
+            return render(request, "cleanse", error=text, status=status)
+
+    @app.post("/cleanse/apply")
+    async def apply(request: Request) -> Response:
+        data = await form(request)
+        if data is None:
+            return refused()
+        try:
+            if data.get("confirmed") != "yes" or not data.get("reason", "").strip():
+                raise ValueError("Review and confirm the before/after and enter a reason")
+            items = json.loads(data["items"])
+            with pending_lock:
+                if csrf(request) in pending:
+                    raise ValueError(
+                        "Write outcome unknown: reload the record and audit before acting; "
+                        "scan and review afresh"
+                    )
+                pending.add(csrf(request))
+            result = rpc(
+                "POST",
+                "/cleanse/apply",
+                {"items": items, "actor": actor(request), "reason": data["reason"]},
+            )
+            return render(request, "apply-result", result=result)
+        except (ValueError, KeyError) as exc:
+            return render(request, "cleanse", error=str(exc), status=409)
+        except error_type as exc:
+            text, status = message(exc)
+            return render(request, "cleanse", error=text, status=status, write_error=True)
+
+    @app.get("/audit")
+    def audit(request: Request, source: str = "anpr", ref: int | None = None) -> Response:
+        if source not in ("anpr", "rto", "insurance"):
+            return render(request, "audit", error="Choose ANPR, RTO or insurance", status=422)
+        try:
+            entries = rpc("GET", f"/registry/{source}/audit", None)["entries"]
+            entry = (
+                rpc("GET", f"/registry/{source}/audit-entry/{ref}", None)
+                if ref is not None
+                else None
+            )
+            state = None
+            if entry:
+                loc = entry.get("new_locator") or entry["old_locator"]
+                key = str(next(iter(loc["key"].values())))
+                try:
+                    state = rpc(
+                        "GET",
+                        f"/registry/{source}/state/{quote(loc['relation'], safe='')}/"
+                        f"{quote(key, safe='')}",
+                        None,
+                    )
+                except error_type as exc:
+                    if getattr(exc, "status", 0) != 404:
+                        raise
+                    state = {"record": None, "children": [], "current": "absent"}
+                rpc(
+                    "GET",
+                    f"/registry/{source}/history/{quote(loc['relation'], safe='')}/"
+                    f"{quote(key, safe='')}",
+                    None,
+                )
+                with pending_lock:
+                    pending.discard(csrf(request))
+            return render(
+                request, "audit", entries=entries, entry=entry, current=state, source=source
+            )
+        except error_type as exc:
+            text, status = message(exc)
+            return render(request, "audit", error=text, source=source, status=status)
+
+    @app.post("/audit/{source}/{ref}/undo")
+    async def undo(request: Request, source: str, ref: int) -> Response:
+        data = await form(request)
+        if data is None:
+            return refused()
+        try:
+            if data.get("confirmed") != "yes" or not data.get("reason", "").strip():
+                raise ValueError("Confirm Undo and enter a reason")
+            with pending_lock:
+                if csrf(request) in pending:
+                    raise ValueError(
+                        "Write outcome unknown: reload the record and audit before acting"
+                    )
+                pending.add(csrf(request))
+            result = rpc(
+                "POST",
+                f"/registry/{source}/audit/{ref}/undo",
+                {"reason": data["reason"], "actor": actor(request)},
+            )
+            return RedirectResponse(
+                "/audit?" + urlencode({"source": source, "ref": result["audit_ref"]}),
+                status_code=303,
+            )
+        except (ValueError, KeyError) as exc:
+            return render(request, "audit", error=str(exc), source=source, status=409)
+        except error_type as exc:
+            text, status = message(exc)
+            return render(
+                request, "audit", error=text, source=source, status=status, write_error=True
+            )

@@ -37,7 +37,9 @@ def http_exchange(
 ) -> dict[str, Any]:
     try:
         token = api_token(root)
-        with httpx.Client(timeout=45) as client:
+        with httpx.Client(
+            timeout=90 if path in {"/cleanse/scan", "/cleanse/apply"} else 45
+        ) as client:
             response = client.request(method, base + path, json=body, headers={HEADER: token})
         payload = response.json()
         if response.status_code != 200:

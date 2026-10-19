@@ -55,12 +55,15 @@
     {% if p.plate_link %}<p class="match-meta">Plate link: {{ p.plate_link.explanation }}</p>{% endif %}
     <pre class="evidence-json">{{ p.case|tojson(indent=2) }}</pre>
   </details>
-  {% if with_action %}
+  {% if p.image %}<details open><summary>Stored image and independent identity witnesses</summary>
+    {% if p.image.evidence %}<a class="btn btn--ghost" href="/data?source=anpr&amp;relation=plate_reads&amp;key={{ p.image.evidence.read_id }}">Inspect original image · read {{ p.image.evidence.read_id }}</a>{% endif %}
+    <pre class="evidence-json">{{ {'image': p.image, 'context': p.context, 'registration': p.registration}|tojson(indent=2) }}</pre></details>{% endif %}
+  {% if with_action and p.field != 'plate' %}
   <form method="post" action="/cleanse/rule" data-cleanse-busy>
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="source" value="{{ p.source }}"><input type="hidden" name="field" value="{{ p.field }}">
     {% if p.source == 'anpr' %}<input type="hidden" name="read_id" value="{{ p.key.read_id }}">{% else %}<input type="hidden" name="registration_mark" value="{{ p.key.registration_mark }}">{% endif %}
-    <input type="hidden" name="inputs_json" value="{{ (inputs or [])|tojson }}">
+    <input type="hidden" name="inputs_json" value="{{ (inputs or [])|tojson|forceescape }}">
     <button type="submit" class="btn btn--ghost">Add rule exception for this case</button>
     <div class="state-loading" data-busy-status hidden aria-live="polite"><span>Loading case…</span><div class="skeleton" aria-hidden="true"></div></div>
   </form>
@@ -72,8 +75,9 @@
 <div class="container part-b cleanse">
   <nav class="toolbar" aria-label="Cleansing"><a class="btn btn--ghost" href="/cleanse">Preview corrections</a> <a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/sources">Sources</a></nav>
   <h1>Cleanse recorded data</h1>
-  <p>Preview corrections for make, model, colour and body against dictionaries, plate-linked witnesses and Ripple Down Rules. <strong>Nothing on this page writes to a registry</strong>: publishing a rule changes main's rule knowledge only. Apply and Undo are a later task.</p>
-  {% if error %}<div class="state-error" role="alert">{{ icon_alert() }}<div><h2>{{ error }}</h2><p>Next step: reload the page or start again from Preview corrections. No registry was changed.</p></div></div>{% endif %}
+  <p><a class="btn btn--ghost" href="/audit">Audit and Undo</a></p>
+  <p>Preview corrections for make, model, colour and body against dictionaries, plate-linked witnesses and Ripple Down Rules. Preview and rule publication leave source rows unchanged. Review and explicitly Apply a correction to its owning registry; inspect its durable history and conflict-checked Undo in <a href="/audit">Audit</a>.</p>
+  {% if error %}<div class="state-error" role="alert">{{ icon_alert() }}<div><h2>{{ error }}</h2><p>Next step: reload the page or start again from Preview corrections. {% if write_error %}A failed or timed-out write may have committed. Reload the current record and its audit before acting again; never resend automatically. <a href="/audit">Inspect audit</a>.{% endif %}</p></div></div>{% endif %}
   {% if notice %}<p role="status">ⓘ {{ notice }}</p>{% endif %}
 
   {% if knowledge %}
@@ -92,19 +96,21 @@
   <section class="card" aria-labelledby="preview-heading" data-cleanse-ocr data-csrf="{{ csrf }}">
     <h2 id="preview-heading">Preview corrections</h2>
     <form method="post" action="/cleanse" data-cleanse-busy data-preview-form>
+      <input type="hidden" name="full_scan" value="yes">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <input type="hidden" name="inputs_json" value="" data-inputs-json>
       <fieldset class="cleanse-scope"><legend>Records</legend>
-        {% set scope = (form or {}).get('scope', 'read') %}
+        {% set scope = (form or {}).get('scope', 'all') %}
         <label class="part-b-confirm"><input type="radio" name="scope" value="read"{% if scope == 'read' %} checked{% endif %}> One ANPR read</label>
         <label class="part-b-confirm"><input type="radio" name="scope" value="registration"{% if scope == 'registration' %} checked{% endif %}> One RTO registration</label>
-        <label class="part-b-confirm"><input type="radio" name="scope" value="all"{% if scope == 'all' %} checked{% endif %}> All current ANPR observations and RTO registrations</label>
+        <label class="part-b-confirm"><input type="radio" name="scope" value="all"{% if scope == 'all' %} checked{% endif %}> Scan ANPR, RTO and insurance</label>
       </fieldset>
       <div class="context-fields">
         <div class="field"><label for="cleanse-read">ANPR read ID</label><input id="cleanse-read" name="read_id" type="number" min="1" max="9223372036854775806" value="{{ (form or {}).get('read_id', '900060') }}" data-read-id></div>
         <div class="field"><label for="cleanse-registration">RTO registration mark</label><input id="cleanse-registration" name="registration_mark" maxlength="128" value="{{ (form or {}).get('registration_mark', '') }}" autocomplete="off"></div>
         <div class="field"><label for="cleanse-plate">Typed plate evidence (optional)</label><input id="cleanse-plate" name="plate" maxlength="128" value="{{ (form or {}).get('plate', '') }}" autocomplete="off" spellcheck="false" aria-describedby="plate-help"></div>
       </div>
+      <div class="field"><label for="image-start">Stored-image page start (0, 8, 16…)</label><input id="image-start" name="image_start" type="number" min="0" step="8" value="{{ (form or {}).get('image_start', '0') }}"></div>
       <p id="plate-help" class="match-meta">For one read, typed or OCR plate evidence replaces the recorded plate when finding the RTO witness. Plate images supply plate text only; they never observe make, model, colour or body.</p>
       {% if knowledge and knowledge.drafts %}<div class="field"><label for="cleanse-draft">Preview with draft (optional)</label><select id="cleanse-draft" name="draft_id"><option value="">Published knowledge</option>{% for d in knowledge.drafts %}<option value="{{ d.id }}"{% if (form or {}).get('draft_id') == d.id %} selected{% endif %}>{{ d.rule.id }} {{ d.rule.label }}</option>{% endfor %}</select></div>{% endif %}
       <div class="toolbar"><button type="button" class="btn btn--ghost" data-ocr-read>Read ANPR image for this read</button><button type="submit" class="btn">Preview corrections</button></div>
@@ -120,6 +126,12 @@
     <div class="match-chips">{% for s in preview.sources %}{{ source_chip(s) }}{% endfor %}</div>
     {% if not preview.complete %}<div class="state-unavailable" role="alert">{{ icon_warn() }}<div class="state-unavailable__copy"><h2>{{ preview.message }}</h2><p>Witness-dependent corrections are withheld while a source is unavailable; nothing is invented. Retry when it answers.</p></div></div>
     {% else %}<p role="status">{{ '✓' if not preview.listed else 'ⓘ' }} {{ preview.message }}</p>{% endif %}
+    {% if preview.signature %}
+    <p class="tnum"><strong>{{ preview.anomaly_count }} anomalies / missing values · {{ preview.confident_count }} confident proposals</strong></p>
+    <p class="match-meta">{{ preview.coverage }} Image page: {{ preview.image_page.used }}/{{ preview.image_page.limit }} images re-read; {{ preview.image_page.deferred }} deferred. All deferred records remain listed below. Re-scan with the next page start {{ preview.image_page.next_start }} to inspect more images.</p>
+    <ul>{% for source, outcomes in preview.per_source.items() %}<li>{{ source|upper }}: {{ outcomes|tojson }}</li>{% endfor %}</ul>
+    <form method="post" action="/cleanse/review" data-cleanse-busy><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="scan" value="{{ preview|tojson|forceescape }}"><button type="submit" class="btn"{% if not preview.confident_count %} disabled{% endif %}>Review all confident proposals (up to 100 rows)</button><div class="state-loading" data-busy-status hidden aria-live="polite">Reading current rows and audit…</div></form>
+    {% endif %}
     <div class="cleanse-table"><table class="cleanse-counts">
       <caption>Field-level outcome counts</caption>
       {% set labels = {'proposed': 'Proposed correction', 'conflict': 'Context conflict', 'unresolved': 'Unresolved anomaly', 'missing': 'Missing (unknown)', 'clean': 'Clean'} %}
@@ -127,14 +139,31 @@
       <tbody>{% for f, c in preview.counts.items() %}<tr><th scope="row">{{ f }}</th>{% for s in labels %}<td class="tnum">{{ c[s] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
     </table></div>
     <p class="match-meta tnum">{{ preview.listed }} listed{% if preview.truncated %}, first {{ preview.proposals|length }} shown{% endif %} · {{ '%.0f'|format(preview.elapsed_ms) }} ms · source writes: {{ preview.source_writes }}</p>
-    {% for p in preview.proposals %}{{ proposal_card(p, request_inputs if preview.scope == 'read' else []) }}{% else %}
-      <div class="state-empty" role="status"><h2>No anomalies in the previewed records</h2><p>Clean and missing values are counted above.</p></div>
+    {% for p in preview.proposals %}{{ proposal_card(p, request_inputs if preview.scope == 'read' else []) }}
+{% else %}
+      <div class="state-empty" role="status"><h2>{{ "No detected anomalies in the previewed records" if preview.complete else "No anomaly rows returned; source coverage incomplete" }}</h2><p>Clean and missing values are counted above. A partial scan cannot establish a clean dataset.</p></div>
     {% endfor %}
   {% else %}
     <div class="state-empty" role="status"><h2>No preview yet</h2><p>Choose records and select Preview corrections. Every preview reads the registries live.</p></div>
   {% endif %}
   </section>
 
+  {% elif page == 'apply-review' %}
+    <h2>Review source corrections</h2><p>Each row commits separately with its source audit. There is no distributed all-or-nothing transaction. Undo may conflict after later edits.</p>
+    {% for item in review['items'] %}<article class="card" data-density="compact"><h3>{{ item.source|upper }} {{ item.relation }} {{ item.key|tojson }}</h3><p>Before</p><pre class="evidence-json">{{ item.before|tojson(indent=2) }}</pre><p>Proposed changes (one transaction for these fields)</p><pre class="evidence-json">{{ item['values']|tojson(indent=2) }}</pre><details><summary>Image/context evidence and full rule trace</summary><pre class="evidence-json">{{ item.proposals|tojson(indent=2) }}</pre></details></article>{% endfor %}
+    {% for failure in review.refused %}<p role="alert">⚠ {{ failure.source }} {{ failure.key }}: {{ failure.message }}</p>{% endfor %}
+    <p>{{ review.remaining_confident_rows }} further confident rows outside this bounded action; re-scan after applying.</p>
+    {% if review['items'] %}<form method="post" action="/cleanse/apply" data-cleanse-busy class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="items" value="{{ review['items']|tojson|forceescape }}"><div class="field"><label for="apply-reason">Reason retained in every source audit</label><input id="apply-reason" name="reason" required maxlength="500"></div><label class="part-b-confirm"><input type="checkbox" name="confirmed" value="yes" required> I reviewed the before/after and evidence; apply each listed row separately.</label><button type="submit" class="btn">Apply correction</button><div class="state-loading" data-busy-status hidden aria-live="polite">Applying each source transaction once…</div></form>{% else %}<p>No applicable rows. Scan afresh.</p>{% endif %}
+  {% elif page == 'apply-result' %}
+    <h2>Source outcomes</h2><p>{{ result.message }}</p>
+    {% for outcome in result.outcomes %}<article class="card"><h3>{{ '✓' if outcome.status == 'applied' else '⚠' }} {{ outcome.source|upper }} {{ outcome.relation }} {{ outcome.key|tojson }} · {{ outcome.status }}</h3><p>{{ outcome.message }}</p>{% if outcome.audit_ref %}<a class="btn btn--ghost" href="/audit?source={{ outcome.source }}&amp;ref={{ outcome.audit_ref }}">Inspect audit {{ outcome.audit_ref }} and Undo</a>{% endif %}<a class="btn btn--ghost" href="/data?source={{ outcome.source }}&amp;relation={{ outcome.relation }}&amp;key={{ outcome.key.values()|first|urlencode }}">Reload current row and audit</a></article>{% endfor %}
+    <p><a class="btn" href="/cleanse">Re-scan current data</a> <a class="btn btn--ghost" href="/match">Refresh forward search</a> <a class="btn btn--ghost" href="/match/records">Refresh reverse search</a></p>
+  {% elif page == 'audit' %}
+    <h2>Audit and Undo</h2><nav class="toolbar" aria-label="Audit sources">{% for s in ['anpr','rto','insurance'] %}<a class="btn btn--ghost" href="/audit?source={{ s }}">{{ s|upper }} audit</a>{% endfor %}</nav>
+    {% if entry %}<article class="card" data-density="compact"><h3>{{ source|upper }} source_edit_audit · {{ entry.audit_ref }} · {{ entry.action }}</h3><p>Actor {{ entry.actor }} · {{ entry.at }} · {{ entry.reason }}{% if entry.inverse_of %} · Inverse of <a href="/audit?source={{ source }}&amp;ref={{ entry.inverse_of }}">{{ entry.inverse_of }}</a>{% endif %}</p><details open><summary>Before/after, native locators, children, image/context evidence and rule versions</summary><pre class="evidence-json">{{ entry|tojson(indent=2) }}</pre></details><details><summary>Current row and children (fresh read)</summary><pre class="evidence-json">{{ current|tojson(indent=2) }}</pre></details>
+    <form method="post" action="/audit/{{ source }}/{{ entry.audit_ref }}/undo" data-cleanse-busy><input type="hidden" name="csrf" value="{{ csrf }}"><div class="field"><label for="undo-reason">Undo reason</label><input id="undo-reason" name="reason" required maxlength="500"></div><label class="part-b-confirm"><input type="checkbox" name="confirmed" value="yes" required> Restore the before-image only if current row, children and image equal this entry's after-image.</label><button type="submit" class="btn">Undo change</button><div class="state-loading" data-busy-status hidden aria-live="polite">Checking current state and committing the inverse once…</div></form></article>{% endif %}
+    <p class="match-meta">Most recent 200 native audit entries for {{ source|upper }}. Older entries remain available by their reference and through each record's history.</p>
+    {% for e in entries %}<article class="card"><h3><a href="/audit?source={{ source }}&amp;ref={{ e.audit_ref }}">{{ e.audit_ref }} · {{ e.action }} · {{ e.at }}</a></h3><p>{{ e.actor }} · {{ e.reason }}{% if e.inverse_of %} · inverse of {{ e.inverse_of }}{% endif %}</p><p class="match-meta">{{ e.old_locator|tojson }} → {{ e.new_locator|tojson }}</p></article>{% else %}<p class="state-empty">No audit entries available. An unavailable source is reported above.</p>{% endfor %}
   {% elif page == 'rule' %}
   <h2>Add rule exception</h2>
   {% if case %}
