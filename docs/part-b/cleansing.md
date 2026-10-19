@@ -216,7 +216,9 @@ values takes about 1 s locally.
 
 1. Run `bin/setu status` and attach source write keys through **Sources** as documented
    in [editing.md](editing.md). On a fresh synthetic installation, the Part B demo includes
-   read `900060` and its independent image/RTO witnesses.
+   read `900060` and its independent image/RTO witnesses. Existing volumes can use the
+   [insert-only demo upgrade](data.md) on each owning laptop; it preserves differing
+   existing rows and refuses key conflicts.
 2. At `/data`, set ANPR `plate_reads` read `900060` to `ZZOABA006O`, and in
    `observed_vehicle` set `model_seen` to `TST MODEL` and `colour_seen` to `BLU`.
 3. At `/cleanse`, choose **One ANPR read**, `900060`, and **Preview corrections** with
@@ -255,7 +257,8 @@ outcomes, false corrections, abstentions, residual locators and inverse referenc
 
 The original 0069 validation report above measures descriptive **proposals**, not applied
 repairs. The full-cleanse report measures actual source writes and readback. Synthetic
-results do not establish real-world accuracy. Wrong but dictionary-canonical values,
+results do not establish real-world accuracy. The raw scoring JSON and its expected
+values are excluded from the role image; the public repository retains them for review. Wrong but dictionary-canonical values,
 severe OCR damage, ambiguous links and missing independent context can remain unresolved
 or undetected; none is silently declared repaired.
 
