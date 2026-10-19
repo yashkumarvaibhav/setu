@@ -143,9 +143,7 @@ def _insurance_model(app_root: Path, settings: Settings) -> SourceModel:
             Column(name, _mermaid_type(str(row["DATA_TYPE"])), key)
         )
     relations = tuple(Relation(t, tuple(cols)) for t, cols in sorted(grouped.items()))
-    edges = tuple(
-        Edge(parent, table, column) for (table, column), parent in sorted(fks.items())
-    )
+    edges = tuple(Edge(parent, table, column) for (table, column), parent in sorted(fks.items()))
     return SourceModel("insurance", ENGINE["insurance"], relations, edges)
 
 
@@ -176,17 +174,17 @@ def _rto_model(app_root: Path, settings: Settings) -> SourceModel:
             constraint_rows = cur.fetchall()
     finally:
         conn.close()
-    keys: dict[tuple[str, str], str] = {}
+    keys: dict[tuple[str, str], set[str]] = {}
     edges: list[Edge] = []
     for row in constraint_rows:
         table, column = str(row["table_name"]), str(row["column_name"])
         kind = str(row["constraint_type"])
         if kind == "PRIMARY KEY":
-            keys[(table, column)] = "PK"
+            keys.setdefault((table, column), set()).add("PK")
         elif kind == "UNIQUE":
-            keys.setdefault((table, column), "UK")
+            keys.setdefault((table, column), set()).add("UK")
         elif kind == "FOREIGN KEY":
-            keys[(table, column)] = "FK"
+            keys.setdefault((table, column), set()).add("FK")
             parent = row["parent"]
             if parent:
                 edges.append(Edge(str(parent), table, column))
@@ -195,7 +193,11 @@ def _rto_model(app_root: Path, settings: Settings) -> SourceModel:
         table = str(row["table_name"])
         name = str(row["column_name"])
         grouped.setdefault(table, []).append(
-            Column(name, _mermaid_type(str(row["data_type"])), keys.get((table, name), ""))
+            Column(
+                name,
+                _mermaid_type(str(row["data_type"])),
+                ", ".join(k for k in ("PK", "FK", "UK") if k in keys.get((table, name), set())),
+            )
         )
     relations = tuple(Relation(t, tuple(cols)) for t, cols in sorted(grouped.items()))
     unique_edges = tuple(sorted(set(edges), key=lambda e: (e.child, e.label)))
@@ -279,10 +281,12 @@ def render(model: SourceModel) -> str:
     return "\n".join(lines)
 
 
-def build(app_root: Path, settings: Settings | None = None) -> list[Path]:
+def build(
+    app_root: Path, settings: Settings | None = None, *, output_dir: Path | None = None
+) -> list[Path]:
     """Write `docs/diagrams/<source>.md`, one per source. Returns the paths written."""
     cfg = settings if settings is not None else load_settings(app_root)
-    out = app_root / DIAGRAM_RELATIVE
+    out = output_dir if output_dir is not None else app_root / DIAGRAM_RELATIVE
     out.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     for source in SOURCE_ORDER:

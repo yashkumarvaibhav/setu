@@ -12,12 +12,12 @@ erDiagram
     registration ||--o{ hypothecation : "registration_mark"
     owner ||--o{ registration : "owner_id"
     fitness {
-        text registration_mark FK
+        text registration_mark PK, FK
         date fitness_valid_upto
         date puc_valid_upto
     }
     hypothecation {
-        text registration_mark FK
+        text registration_mark PK, FK
         text financier_name
         boolean hp_active
     }

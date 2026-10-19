@@ -49,8 +49,8 @@ def seeded() -> Any:
 
 
 @pytest.fixture(scope="module")
-def written(seeded: Any) -> list[Path]:
-    return build(APP_ROOT, seeded)
+def written(seeded: Any, tmp_path_factory: Any) -> list[Path]:
+    return build(APP_ROOT, seeded, output_dir=tmp_path_factory.mktemp("diagrams"))
 
 
 def _mermaid_body(text: str) -> str:
@@ -64,7 +64,7 @@ def test_there_are_five_diagrams_one_per_source(written: list[Path]) -> None:
     assert names == set(SOURCE_ORDER)
     for path in written:
         assert path.is_file()
-        assert path.parent == APP_ROOT / DIAGRAM_RELATIVE
+        assert path.parent != APP_ROOT / DIAGRAM_RELATIVE
 
 
 def test_no_diagram_names_another_source_s_relation(written: list[Path]) -> None:
@@ -149,3 +149,49 @@ def test_every_diagram_says_why_there_is_no_combined_one(written: list[Path]) ->
         text = path.read_text(encoding="utf-8")
         assert "five separate diagrams" in text
         assert "§6.3" in text
+
+
+def test_postgres_dual_pk_fk_is_stable_in_any_constraint_order(monkeypatch):
+    import sources.rto.store
+    from manage.diagrams import _rto_model
+
+    constraints = [
+        {
+            "constraint_type": kind,
+            "table_name": "fitness",
+            "column_name": "registration_mark",
+            "parent": "registration" if kind == "FOREIGN KEY" else None,
+        }
+        for kind in ("PRIMARY KEY", "FOREIGN KEY")
+    ]
+
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def execute(self, sql):
+            self.columns = "information_schema.columns" in sql
+
+        def fetchall(self):
+            return (
+                [{"table_name": "fitness", "column_name": "registration_mark", "data_type": "text"}]
+                if self.columns
+                else list(constraints)
+            )
+
+    class Connection:
+        def cursor(self):
+            return Cursor()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(sources.rto.store, "connect", lambda _: Connection())
+    first = _rto_model(APP_ROOT, None)
+    constraints.reverse()
+    second = _rto_model(APP_ROOT, None)
+    assert render(first) == render(second)
+    assert first.relations[0].columns[0].key == "PK, FK"
