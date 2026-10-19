@@ -132,6 +132,8 @@ def create_app(
 
     from mediator.registry import install
     install(app, app_root, guard)
+    from mediator.cleanse_routes import install as install_cleanse
+    install_cleanse(app, app_root, guard)
 
     @app.exception_handler(IncompleteMapping)
     async def incomplete_mapping(_request: Request, exc: IncompleteMapping) -> Response:
