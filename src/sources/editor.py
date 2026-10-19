@@ -16,7 +16,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from common.descriptor import SourceDescriptor
-from common.editing import RecordChange, RecordInsert
+from common.editing import RecordChange, RecordInsert, UndoChange
 from common.query import Cell
 from common.records import NativeRecord, content_hash
 
@@ -390,4 +390,141 @@ class Editor:
             return {
                 "record": None if after is None else after.model_dump(mode="json"),
                 "audit_ref": ref,
+            }
+
+    def audit_entry(self, conn: Any, ref: int) -> dict[str, Any]:
+        cur = self.execute(
+            conn, f"SELECT entry_json FROM source_edit_audit WHERE audit_ref={self.ph}", (ref,)
+        )
+        row = cur.fetchone()
+        cur.close()
+        if row is None:
+            raise KeyError("Audit entry not found")
+        return dict(json.loads(row["entry_json"]), audit_ref=ref, audit_store="source_edit_audit")
+
+    def audit(self, ref: int) -> dict[str, Any]:
+        with self.transaction() as conn:
+            return self.audit_entry(conn, ref)
+
+    def all_history(self, limit: int = 200) -> list[dict[str, Any]]:
+        with self.transaction() as conn:
+            cur = self.execute(
+                conn,
+                "SELECT audit_ref, entry_json FROM source_edit_audit "
+                f"ORDER BY audit_ref DESC LIMIT {int(limit)}",
+            )
+            entries = [
+                dict(
+                    json.loads(r["entry_json"]),
+                    audit_ref=r["audit_ref"],
+                    audit_store="source_edit_audit",
+                )
+                for r in cur.fetchall()
+            ]
+            cur.close()
+            return entries
+
+    def image_state(self, conn: Any, relation: str, key: Any) -> Any:
+        if self.source != "anpr" or relation != "plate_reads":
+            return None
+        cur = self.execute(conn, "SELECT * FROM anpr_images WHERE read_id=?", (key,))
+        row = cur.fetchone()
+        cur.close()
+        return dict(row) if row else None
+
+    def undo(self, ref: int, body: UndoChange) -> dict[str, Any]:
+        with self.transaction(write=True) as conn:
+            entry = self.audit_entry(conn, ref)
+            loc = entry["new_locator"] or entry["old_locator"]
+            relation = loc["relation"]
+            pk = self.spec(relation).primary_key[0]
+            key = loc["key"][pk]
+            row = self.row(conn, relation, key)
+            children = self.children(conn, relation, key)
+            image = self.image_state(conn, relation, key)
+            cur = self.execute(conn, "SELECT entry_json FROM source_edit_audit")
+            already = any(
+                json.loads(r["entry_json"]).get("inverse_of") == ref for r in cur.fetchall()
+            )
+            cur.close()
+            if (
+                already
+                or (row.values if row else None) != entry["after"]
+                or children != entry["children_after"]
+                or image != entry.get("image_after")
+            ):
+                raise Conflict("Undo conflict: record changed")
+            before = entry["before"]
+            oldkey = entry["old_locator"]["key"][pk] if before is not None else None
+            if (
+                before is not None
+                and (row is None or oldkey != key)
+                and self.row(conn, relation, oldkey) is not None
+            ):
+                raise Conflict("Undo conflict: old key is occupied")
+
+            # All dependent rows were compared above under the same owning write lock.
+            # Delete/reinsert restores native values including a renamed parent's children.
+            def remove(name: str, rowkey: Any) -> None:
+                native_pk = self.spec(name).primary_key[0]
+                self.execute(
+                    conn, f"DELETE FROM {name} WHERE {native_pk}={self.ph}", (rowkey,)
+                ).close()
+
+            def restore(name: str, values: dict[str, Any]) -> None:
+                cols = ", ".join(values)
+                placeholders = ", ".join([self.ph] * len(values))
+                self.execute(
+                    conn,
+                    f"INSERT INTO {name} ({cols}) VALUES ({placeholders})",
+                    tuple(values.values()),
+                ).close()
+
+            for child in children:
+                remove(child["relation"], next(iter(child["key"].values())))
+            if row is not None:
+                remove(relation, key)
+            if before is not None:
+                restore(relation, before)
+                for child in entry["children_before"]:
+                    name = child["relation"]
+                    ck = next(iter(child["key"].values()))
+                    if self.row(conn, name, ck) is not None:
+                        raise Conflict("Undo conflict: child key is occupied")
+                    restore(name, child["values"])
+                if entry.get("image_before") is not None:
+                    restore("anpr_images", entry["image_before"])
+            after = self.row(conn, relation, oldkey) if before is not None else None
+            inverse = {
+                "old_locator": entry["new_locator"],
+                "new_locator": entry["old_locator"],
+                "before": entry["after"],
+                "after": entry["before"],
+                "children_before": entry["children_after"],
+                "children_after": entry["children_before"],
+                "image_before": entry.get("image_after"),
+                "image_after": entry.get("image_before"),
+                "action": "undo",
+                "inverse_of": ref,
+                "at": datetime.now(UTC).isoformat(),
+                "actor": body.actor,
+                "reason": body.reason,
+                "evidence": entry["evidence"],
+                "config_version": entry["config_version"],
+                "rule_version": entry.get("rule_version"),
+                "dictionary_version": entry.get("dictionary_version"),
+            }
+            sql = f"INSERT INTO source_edit_audit(entry_json) VALUES ({self.ph})"
+            if self.dialect == "pg":
+                sql += " RETURNING audit_ref"
+            try:
+                cur = self.execute(conn, sql, (json.dumps(inverse, sort_keys=True),))
+            except Exception as exc:
+                raise AuditFailure("Source audit failed; data rolled back") from exc
+            inverse_ref = cur.fetchone()["audit_ref"] if self.dialect == "pg" else cur.lastrowid
+            cur.close()
+            return {
+                "record": after.model_dump(mode="json") if after else None,
+                "audit_ref": inverse_ref,
+                "inverse_of": ref,
             }

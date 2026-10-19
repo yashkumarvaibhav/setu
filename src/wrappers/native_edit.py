@@ -11,7 +11,7 @@ import pymysql  # type: ignore[import-untyped]
 from fastapi import FastAPI, HTTPException, Request
 
 from common.apitoken import matches
-from common.editing import RecordChange, RecordInsert
+from common.editing import RecordChange, RecordInsert, UndoChange
 from common.records import PlateEdit
 from common.source_access import KEY_HEADER, source_key
 from sources.editor import AuditFailure, Conflict, Editor
@@ -86,6 +86,19 @@ def add_routes(app: FastAPI, source: Any, editor: Editor, *, initialize: bool = 
                 ]
             result.sort(key=lambda e: e["at"], reverse=True)
         return {"entries": result}
+
+    @app.get("/audit-entries")
+    def entries(limit: int = 200) -> Any:
+        return {"entries": call(editor.all_history, max(1, min(limit, 1000)))}
+
+    @app.get("/audit/{entry_ref}")
+    def entry(entry_ref: int) -> Any:
+        return call(editor.audit, entry_ref)
+
+    @app.post("/audit/{entry_ref}/undo")
+    def undo(entry_ref: int, body: UndoChange, request: Request) -> Any:
+        guard(request)
+        return call(editor.undo, entry_ref, body)
 
     @app.post("/records")
     def insert(body: RecordInsert, request: Request) -> Any:
