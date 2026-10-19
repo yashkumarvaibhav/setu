@@ -55,7 +55,7 @@ def exception_form(page: str, **override: str) -> dict[str, str]:
 def test_page_renders_states_and_navigation(gui: Any) -> None:
     page = gui.gui.get("/cleanse")
     assert page.status_code == 200
-    assert 'aria-label="Find vehicles" class="is-active" aria-current="page"' in page.text
+    assert 'href="/cleanse" class="rail__link is-active" aria-current="page"' in page.text
     assert "Knowledge version 1" in page.text and "No preview yet" in page.text
     assert "Preview and rule publication leave source rows unchanged" in page.text
     assert "Preview corrections" in page.text and "state-loading" in page.text

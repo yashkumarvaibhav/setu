@@ -139,20 +139,97 @@ def test_skip_link_is_the_first_focusable_element(client: TestClient) -> None:
     assert "Skip to content" in body[first.start() : first.start() + 200]
 
 
-def test_mobile_navigation_keeps_every_destination_visible_in_a_fixed_tab_bar() -> None:
-    css = (STATIC / "shell.css").read_text(encoding="utf-8")
-    mobile = css[css.index("@media (max-width: 768px)") :]
-    assert "bottom: 0" in mobile
-    assert "position: fixed" in mobile
-    assert "grid-template-columns: repeat(7, minmax(0, 1fr))" in mobile
-    assert "overflow-x: auto" not in mobile
+# The operator console is organised around the evaluator's workflow: one plate goes
+# in, candidate vehicles come out, their noisy evidence is inspected, repaired, and
+# every repair can be audited and undone. Part A's federation screens and the
+# system pages follow. Order matters, so the workflow is an ordered list.
+PRIMARY_NAV = (
+    ("Investigate", "/match", "Find vehicles"),
+    ("Investigate", "/match/records", "Noisy records"),
+    ("Investigate", "/cleanse", "Cleanse"),
+    ("Investigate", "/data", "Registry data"),
+    ("Investigate", "/audit", "Audit &amp; Undo"),
+    ("Federation", "/search", "Vehicle search"),
+    ("Federation", "/trace", "Federation trace"),
+    ("Federation", "/review", "Schema review"),
+    ("Federation", "/dashboard", "Dashboard"),
+    ("System", "/sources", "Sources"),
+    ("System", "/match/evidence", "Matching evidence"),
+    ("System", "/shell", "Status guide"),
+    ("System", "/demo", "Demo controls"),
+)
 
-    html = TestClient(create_app(require_login=False)).get("/search").text
-    assert html.count('class="nav-label-wide"') == 7
-    assert html.count('class="nav-label-narrow"') == 7
-    assert ">Schema review<" in html
-    assert 'aria-label="Schema review"' in html
-    assert 'aria-label="Demo controls"' in html
+
+def _primary_nav(html: str) -> str:
+    start = html.index('<nav id="app-nav"')
+    return html[start : html.index("</nav>", start)]
+
+
+def test_primary_nav_follows_the_evaluator_workflow(client: TestClient) -> None:
+    nav = _primary_nav(client.get("/search").text)
+    assert 'aria-label="Primary"' in nav
+    hrefs = re.findall(r'<a\b[^>]*\bhref="([^"]+)"', nav)
+    assert hrefs == [href for _, href, _ in PRIMARY_NAV]
+    for _, _, label in PRIMARY_NAV:
+        assert f'<span class="rail__label">{label}</span>' in nav, label
+    groups = [nav.index(f">{group}<") for group in ("Investigate", "Federation", "System")]
+    assert groups == sorted(groups)
+    workflow = nav[groups[0] : groups[1]]
+    assert '<ol class="rail__list"' in workflow
+    # Step numbers are decoration; the ordered list already carries the order.
+    assert workflow.count('class="rail__step tnum" aria-hidden="true"') == 5
+
+
+@pytest.mark.parametrize(
+    ("path", "href"),
+    [
+        ("/search", "/search"),
+        ("/trace", "/trace"),
+        ("/shell", "/shell"),
+        ("/demo", "/demo"),
+        ("/match", "/match"),
+        ("/match/records", "/match/records"),
+        ("/match/evidence", "/match/evidence"),
+        ("/cleanse", "/cleanse"),
+        ("/audit", "/audit"),
+        ("/data", "/data"),
+        ("/sources", "/sources"),
+    ],
+)
+def test_exactly_one_destination_is_current_on_every_screen(path: str, href: str) -> None:
+    from gui.part_b import RegistryError
+
+    def offline(_method: str, _path: str, _body: dict | None) -> dict:
+        raise RegistryError("Registry service unavailable; reload to try again")
+
+    html = TestClient(create_app(require_login=False, part_b_exchange=offline)).get(path).text
+    nav = _primary_nav(html)
+    assert nav.count('aria-current="page"') == 1, path
+    assert f'href="{href}" class="rail__link is-active" aria-current="page"' in nav, path
+
+
+def test_mobile_navigation_reaches_every_destination_from_one_menu(client: TestClient) -> None:
+    """At phone width the rail folds into one menu instead of a scrolling tab row."""
+    html = client.get("/search").text
+    toggle = re.search(r'<button\b[^>]*class="rail__menu"[^>]*>', html)
+    assert toggle is not None
+    assert 'aria-controls="app-nav-panel"' in toggle.group(0)
+    assert 'aria-expanded="false"' in toggle.group(0)
+    panel_at = html.index('id="app-nav-panel"')
+    assert panel_at < html.index('<nav id="app-nav"')
+
+    css = (STATIC / "shell.css").read_text(encoding="utf-8")
+    mobile = css[css.index("@media (max-width: 960px)") :]
+    panel = mobile[mobile.index(".rail__panel {") :]
+    panel = panel[: panel.index("}")]
+    assert "position: fixed" in panel
+    assert "overflow-y: auto" in panel
+    assert "overflow-x: auto" not in mobile[: mobile.index("@media", 10)]
+
+    js = (STATIC / "navigation.js").read_text(encoding="utf-8")
+    assert '.rail__menu' in js
+    assert 'setAttribute("aria-expanded"' in js
+    assert 'event.key === "Escape"' in js
 
 
 def test_status_guide_is_a_production_page_not_a_component_specimen(
