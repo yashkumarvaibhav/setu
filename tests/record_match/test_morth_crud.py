@@ -17,11 +17,12 @@ from urllib.parse import quote
 import pytest
 from fastapi.testclient import TestClient
 
+from common.editing import AUDIT_GAP
 from common.source_access import KEY_HEADER, ensure_source_key, source_key
 from sources.morth.store import ensure, registry_lock
 from sources.settings import load_settings
 from wrappers.morth import MorthSource, build_app
-from wrappers.morth_edit import AUDIT_FILE, AUDIT_GAP
+from wrappers.morth_edit import AUDIT_FILE
 
 ROOT = Path(__file__).resolve().parents[2]
 WINDOW = "2026-10-12/2026-10-18"
