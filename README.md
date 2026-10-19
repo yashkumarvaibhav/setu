@@ -77,6 +77,11 @@ For the new two-source typed search and audited ANPR edit, follow the
 [Part B first-slice demo](docs/part-b-first-slice.md) after starting main/RTO/ANPR.
 It includes the Sources form, source-host key display, direct SQLite edit and outage checks.
 
+[Live native editors](docs/part-b/editing.md) at `/data` now cover ANPR, RTO and
+insurance, including reviewed RTO plate-key/child changes, source-local audits and
+stale-save rejection. [Direct host SQL/SQLite examples](docs/part-b/direct-edits.md)
+include insert, modify, restore, delete and rollback without typing credentials.
+
 Current [five-source matching in both directions](docs/part-b/matching.md) extends
 that first slice with OCR agreement groups, independent fuzzy context, all native
 alternatives and compact local display pages. The [performance report](docs/part-b/matching-performance.json)
