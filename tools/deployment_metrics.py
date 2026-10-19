@@ -27,7 +27,8 @@ class Paced(httpx.SyncByteStream):
     with clock_lock:
      now=time.monotonic()
      start=max(now,next_byte[0]); next_byte[0]=start+len(chunk)/rate
-    time.sleep(max(0,next_byte[0]-now))
+     deadline=next_byte[0]
+    time.sleep(max(0,deadline-now))
    yield chunk
  def close(self): self.stream.close()
 class Link(httpx.BaseTransport):
@@ -58,7 +59,8 @@ with httpx.Client(transport=Link(),event_hooks={'request':[request],'response':[
   result_gzip_level1_bytes=len(gzip.compress(raw,compresslevel=1,mtime=0)),
   candidates=len(result.candidates),record_pool=len(result.record_pool),
   evidence_links=sum(s.total for s in result.record_sets),
-  retrieval=[r.model_dump(mode='json') for r in result.retrieval])))
+  retrieval=[{k:v for k,v in r.model_dump(mode='json').items() if k!='queries'}
+             for r in result.retrieval])))
 """
 
 

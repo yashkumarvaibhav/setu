@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 from deployment_gate import (
+    FAR,
     PLATES,
     PORTS,
     RELATIONS,
@@ -14,6 +15,7 @@ from deployment_gate import (
     TARGET,
     client,
     compose,
+    csrf,
     execute,
     locator,
     search,
@@ -134,11 +136,122 @@ print(json.dumps(direct(ROOT,{source!r},'delete')))""",
         compose("up", "-d", "--wait", "insurance")
         assert search(held, TARGET)["complete"]
     store_results("outage", {"no_response_distinct": True, "recovery_without_attach": True})
+    normal_undo()
+    ocr_and_apply()
     boundaries()
     persistence()
     cap_and_empty()
     audit_gap()
     uncertain()
+
+
+def normal_undo() -> None:
+    checks = {}
+    for source in SOURCES:
+        baseline = snap(source)["digest"]
+        values = execute(
+            source,
+            f"""import json
+from manage.part_b_verify import recipe,ROOT
+print(json.dumps(recipe(ROOT,{source!r})))""",
+        )
+        inserted = rpc(
+            "POST",
+            f"/registry/{source}/records",
+            {
+                "relation": RELATIONS[source],
+                "values": values,
+                "expected_hash": None,
+                "reason": "Synthetic Undo gate",
+            },
+        )
+        assert inserted["status"] == 200, inserted
+        refs = [inserted["body"]["audit_ref"]]
+        for action in ("modify", "delete"):
+            held = state(source, action == "delete")
+            body = {
+                "expected_hash": held["record"]["content_hash"],
+                "expected_children_hash": held["children_hash"],
+                "values": {PLATES[source]: FAR} if action == "modify" else {},
+                "reason": "Synthetic Undo gate",
+            }
+            verb = "PATCH" if action == "modify" else "DELETE"
+            key = locator(source, action == "delete")
+            path = f"/registry/{source}/native/{RELATIONS[source]}/{key}"
+            result = rpc(verb, path, body)
+            assert result["status"] == 200, result
+            refs.append(result["body"]["audit_ref"])
+        for ref in reversed(refs):
+            result = rpc(
+                "POST",
+                f"/registry/{source}/audit/{ref}/undo",
+                {"reason": "Restore synthetic Undo gate"},
+            )
+            assert result["status"] == 200, result
+        assert snap(source)["digest"] == baseline
+        checks[source] = {"insert_modify_delete_inverses": True, "baseline_restored": True}
+        store_results("normal_undo", checks)
+        print(source, "normal Undo: PASS", flush=True)
+
+
+def ocr_and_apply() -> None:
+    baseline = snap("anpr")["digest"]
+    with client() as held:
+        r = held.post("/ocr?read_id=900060", headers={"X-CSRF-Token": csrf(held)})
+        r.raise_for_status()
+        payload = r.json()
+        assert payload["hypotheses"], payload
+        found = held.post(
+            "/match/hypotheses",
+            json={
+                "csrf": csrf(held),
+                "queries": [],
+                "correction": "ZZ0ABA0060",
+                "reason": "Synthetic corrected OCR",
+            },
+        )
+        found.raise_for_status()
+        assert found.json()["complete"]
+    scan = rpc("POST", "/cleanse/scan", {"scope": "read", "read_id": 900060})
+    assert scan["status"] == 200, scan
+    review = rpc(
+        "POST",
+        "/cleanse/review",
+        {
+            "scan": scan["body"],
+            "source": "anpr",
+            "relation": "observed_vehicle",
+            "key": {"read_id": 900060},
+        },
+    )
+    assert review["status"] == 200 and review["body"]["items"], review
+    applied = rpc(
+        "POST",
+        "/cleanse/apply",
+        {"items": review["body"]["items"], "reason": "Synthetic deployment gate"},
+    )
+    assert applied["status"] == 200 and all(
+        x["status"] == "applied" for x in applied["body"]["outcomes"]
+    ), applied
+    for outcome in reversed(applied["body"]["outcomes"]):
+        undo = rpc(
+            "POST",
+            f"/registry/anpr/audit/{outcome['audit_ref']}/undo",
+            {"reason": "Restore synthetic deployment gate"},
+        )
+        assert undo["status"] == 200, undo
+    assert snap("anpr")["digest"] == baseline
+    store_results(
+        "ocr_apply",
+        {
+            "stored_image_over_http": True,
+            "ocr_hypotheses": len(payload["hypotheses"]),
+            "manual_correction_search": True,
+            "reviewed_apply": True,
+            "audited_undo": True,
+            "baseline_restored": True,
+        },
+    )
 
 
 def boundaries() -> None:
@@ -156,7 +269,23 @@ print(json.dumps(dict(database_credentials_absent=True)))""",
     from deployment_gate import PORTS
 
     assert httpx.post(f"http://127.0.0.1:{PORTS['morth']}/case", json={}).status_code == 401
+    keys = [
+        compose(
+            "exec", "-T", source, "python", "-m", "manage.container", "write-token", source
+        ).strip()
+        for source in SOURCES
+    ]
+    assert len(set(keys)) == len(SOURCES)
+    assert (
+        httpx.post(
+            f"http://127.0.0.1:{PORTS['morth']}/case",
+            json={},
+            headers={"X-Setu-Write-Key": keys[0]},
+        ).status_code
+        == 401
+    )
     result["legacy_case_rejects_no_key"] = True
+    result["source_keys_independent_and_wrong_source_rejected"] = True
     store_results("boundaries", result)
 
 
@@ -181,7 +310,7 @@ print(json.dumps(digests))"""
         }
     main_before = execute("main", code)
     compose("restart", *SOURCES, "main")
-    compose("up", "-d", "--wait", *SOURCES, "main")
+    compose("up", "-d", "--wait", "--force-recreate", *SOURCES, "main")
     for source in SOURCES:
         assert snap(source)["digest"] == before[source]["digest"]
         assert execute(source, code) == before[source]["state"]
@@ -197,7 +326,9 @@ print(json.dumps(digests))"""
         {
             "rows_cases_audit_images_source_keys_main_keys_rules": True,
             "migrations_idempotent": True,
-            "images_checked": sum(len(v["state"]) for v in before.values()),
+            "retained_asset_and_private_files_checked": sum(
+                len(v["state"]) for v in before.values()
+            ),
         },
     )
 

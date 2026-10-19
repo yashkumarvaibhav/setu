@@ -283,6 +283,7 @@ def attach_setup(legacy: str | None) -> None:
         },
     )
     combinations = [list(c) for n in range(1, 6) for c in itertools.combinations(SOURCES, n)]
+    fix_host_addresses()
     store_results(
         "role_combinations",
         {
@@ -290,6 +291,32 @@ def attach_setup(legacy: str | None) -> None:
             "executed": [["insurance", "morth"], ["anpr", "theft", "rto"], ["main"]],
         },
     )
+
+
+def fix_host_addresses(addresses: dict[str, str] | None = None) -> None:
+    """Give logical laptops stable private identities across container recreation."""
+    config = json.loads(CONFIG.read_text())
+    network = json.loads(run(["docker", "network", "inspect", PROJECT + "_campus"]))[0]
+    ipam = network["IPAM"]
+    # Preserve all three allocated subnets: parallel auto-allocation of a DB network
+    # must not consume the campus range while the old network is being recreated.
+    for name in config["networks"]:
+        held = json.loads(run(["docker", "network", "inspect", PROJECT + "_" + name]))[0]["IPAM"]
+        config["networks"][name]["ipam"] = {
+            "driver": held["Driver"],
+            "config": [{"subnet": c["Subnet"], "gateway": c["Gateway"]} for c in held["Config"]],
+        }
+    for name in (*SOURCES, "main"):
+        if addresses and name == "main":
+            from ipaddress import ip_network
+
+            address = str(ip_network(ipam["Config"][0]["Subnet"]).network_address + 240)
+        else:
+            address = addresses[name] if addresses and name in addresses else source_ip(name)
+        config["services"][name]["networks"]["campus"] = {"ipv4_address": address}
+    CONFIG.write_text(json.dumps(config))
+    compose("down")
+    compose("up", "-d", "--wait", *SOURCES, "main")
 
 
 def gui_mutate(held: httpx.Client, source: str, action: str) -> None:

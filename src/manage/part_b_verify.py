@@ -265,11 +265,17 @@ def mutations(root: Path, source: str, path: str, *, pause: bool = False) -> dic
             and str(r.key[KEYS[source]]) == locator(source, action != "insert")
         ]
         assert bool(rows) == (action != "delete"), "committed probe readback failed"
-        result.update(passed=True, digest=current.digest, rows_returned=current.rows_returned)
+        search_plate = (TARGET if source == "rto" else NOISY) if action == "insert" else FAR
+        result.update(
+            passed=True,
+            digest=current.digest,
+            rows_returned=current.rows_returned,
+            search_plate=search_plate,
+        )
         operations.append(result)
         print(json.dumps(result), flush=True)
         if pause:
-            input(f"{source} {action} committed; refresh both matching directions, then Enter: ")
+            input(f"{source} {action}: search {search_plate} in both directions, then Enter: ")
     after = snapshot(root, source)
     assert after.digest == before.digest, "baseline changed; inspect the owning source"
     return {"source": source, "path": path, "operations": operations, "baseline_restored": True}

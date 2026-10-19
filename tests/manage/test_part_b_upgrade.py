@@ -69,3 +69,32 @@ def test_cold_anpr_asset_generation_gets_four_minutes_before_health_failures_cou
     config = json.loads(result.stdout)
     assert config["services"]["anpr"]["healthcheck"]["start_period"] == "4m0s"
     assert config["services"]["anpr"]["healthcheck"]["test"][0] == "CMD"
+
+
+def test_native_cli_upgrades_a_populated_owned_store_without_a_host_sql_client(tmp_path, capsys):
+    import shutil
+
+    from manage.cli import main
+    from manage.setup import write_configuration
+    from sources.generator import emit_corpus
+    from sources.theft.load import load_app
+    from sources.theft.store import connect
+
+    app = Path(__file__).resolve().parents[2]
+    (tmp_path / "config").mkdir()
+    shutil.copy(app / "config/services.toml", tmp_path / "config/services.toml")
+    write_configuration(tmp_path, "native-operator", "synthetic-native-password")
+    emit_corpus(tmp_path / "var/corpus")
+    load_app(tmp_path)
+    db = tmp_path / "var/db/theft.sqlite"
+    with connect(db) as conn:
+        original = [tuple(row) for row in conn.execute("SELECT * FROM theft_report")]
+    assert main(["--root", str(tmp_path), "demo-data", "theft"]) == 0
+    capsys.readouterr()
+    assert main(["--root", str(tmp_path), "demo-data", "theft"]) == 0
+    assert "inserted 0 demo rows" in capsys.readouterr().out
+    with connect(db) as conn:
+        current = [tuple(row) for row in conn.execute("SELECT * FROM theft_report")]
+    assert all(row in current for row in original)
+    assert not (tmp_path / "var/db/anpr.sqlite").exists()
+    assert not (tmp_path / "var/db/morth").exists()
