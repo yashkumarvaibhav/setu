@@ -74,8 +74,15 @@ def chain(tmp_path: Path, theft, morth, monkeypatch: pytest.MonkeyPatch) -> Any:
         )
         if req.method in {"POST", "PATCH", "DELETE"} and state.get("drop_write_reply"):
             raise httpx.ReadTimeout("response lost after commit")
+        # TestClient already decoded gzip; do not label the decoded body as wire bytes.
         return httpx.Response(
-            response.status_code, content=response.content, headers=dict(response.headers)
+            response.status_code,
+            content=response.content,
+            headers={
+                k: v
+                for k, v in response.headers.items()
+                if k not in {"content-encoding", "content-length"}
+            },
         )
 
     transport = httpx.Client(transport=httpx.MockTransport(dispatch))
@@ -337,7 +344,6 @@ def test_write_token_command_covers_all_five(monkeypatch, capsys, tmp_path):
         assert container.main(["write-token", source]) == 0
         assert capsys.readouterr().out.strip() == key
     assert container.main(["write-token", "mediator"]) == 1
-
 
 
 def test_morth_console_insert_builds_a_nested_case_document(chain):

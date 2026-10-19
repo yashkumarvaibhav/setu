@@ -128,8 +128,12 @@ def five(anpr, theft, morth, tmp_path, monkeypatch):  # noqa: F811
     r = clients["morth"].post(
         "/records",
         headers=keys["morth"],
-        json={"relation": "enforcement_case", "values": case, "expected_hash": None,
-              "reason": "seed"},
+        json={
+            "relation": "enforcement_case",
+            "values": case,
+            "expected_hash": None,
+            "reason": "seed",
+        },
     )
     assert r.status_code == 200, r.text
 
@@ -150,8 +154,15 @@ def five(anpr, theft, morth, tmp_path, monkeypatch):  # noqa: F811
             content=req.content,
             headers=dict(req.headers),
         )
+        # TestClient already decoded gzip; do not label the decoded body as wire bytes.
         return httpx.Response(
-            response.status_code, content=response.content, headers=dict(response.headers)
+            response.status_code,
+            content=response.content,
+            headers={
+                k: v
+                for k, v in response.headers.items()
+                if k not in {"content-encoding", "content-length"}
+            },
         )
 
     transport = httpx.Client(transport=httpx.MockTransport(dispatch))
@@ -238,9 +249,7 @@ def test_theft_and_morth_apply_undo_and_later_direct_edit_conflicts(five):
     edited = dict(json.loads(case_path.read_text()), vehicle_id="ZZ9UND0071")
     case_path.write_text(json.dumps(edited))
     with connect(theft_source.database) as conn:
-        conn.execute(
-            "UPDATE theft_report SET veh_reg_num='zz9und0071' WHERE fir_no='FIR/0064/70'"
-        )
+        conn.execute("UPDATE theft_report SET veh_reg_num='zz9und0071' WHERE fir_no='FIR/0064/70'")
     for source, outcome in (("morth", morth_out), ("theft", theft_out)):
         r = api.post(
             f"/registry/{source}/audit/{outcome['audit_ref']}/undo", json={"reason": "refuse"}
@@ -282,6 +291,9 @@ def test_stopped_wrapper_apply_is_unknown_never_success(five):
     api.app.state.registry_proxy = stopped
     result = api.post("/cleanse/apply", json={"items": review["items"], "reason": "outage"})
     assert result.json()["outcomes"][0]["status"] == "unknown"
-    assert clients["theft"].get("/record-state/theft_report/FIR%2F0064%2F70").json()["record"][
-        "values"
-    ]["veh_reg_num"] == NOISY.lower()
+    assert (
+        clients["theft"]
+        .get("/record-state/theft_report/FIR%2F0064%2F70")
+        .json()["record"]["values"]["veh_reg_num"]
+        == NOISY.lower()
+    )
