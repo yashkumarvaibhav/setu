@@ -87,6 +87,9 @@ examples, exact conventions and discrepancies. They are available for benchmarki
 the typed-search workflow still uses its published provisional distance baseline.
 [Lossless course blocking](docs/part-b/blocking.md) now indexes both vehicle retrieval
 and ANPR evidence, with exhaustive equality tests, typed traces and latency evidence.
+[Cleansing preview and Ripple Down Rules](docs/part-b/cleansing.md) (`/cleanse`) previews
+make/model/colour/body corrections with plate-linked witnesses and acquires versioned
+rule exceptions on main; it never writes to a registry.
 
 
 Everyone runs the same Linux image, so every command below is identical in Windows
