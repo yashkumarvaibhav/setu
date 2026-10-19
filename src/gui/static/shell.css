@@ -2162,3 +2162,6 @@ main:focus-visible {
 .cleanse-ocr-choice input { accent-color: var(--accent); }
 .cleanse .toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); }
 .cleanse .toolbar form { margin-block: 0; }
+
+/* Native NULL/confirmation controls use the shared action colour in both themes. */
+.part-b input[type="checkbox"] { accent-color: var(--accent); }

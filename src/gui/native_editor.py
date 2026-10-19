@@ -176,6 +176,26 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
             values[name] = value
         return values
 
+    def retained_draft(data: dict[str, str]) -> dict[str, Any]:
+        try:
+            body = json.loads(data.get("draft", "{}"))
+        except ValueError:
+            body = {}
+        if not isinstance(body, dict):
+            body = {}
+        values = body.get("values")
+        if values is None:
+            values = {
+                name[3:]: (None if data.get("null__" + name[3:]) == "yes" else value)
+                for name, value in data.items()
+                if name.startswith("v__")
+            }
+        return {
+            "values": values,
+            "reason": body.get("reason", data.get("reason", "")),
+            "action": data.get("action", ""),
+        }
+
     @app.post("/data/review")
     async def review(request: Request) -> Response:
         data = await form(request)
@@ -234,7 +254,7 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
                 source=source,
                 relation=relation,
                 error=str(exc),
-                retained=data,
+                retained=retained_draft(data),
                 reload_url=url(source, relation, key) if key else url(source, relation),
                 status=exc.status if isinstance(exc, RegistryError) else 422,
             )
@@ -278,7 +298,7 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
                 relation=relation,
                 error=str(exc),
                 blocked=True,
-                retained=data,
+                retained=retained_draft(data),
                 reload_url=url(source, relation, key),
                 status=exc.status if isinstance(exc, RegistryError) else 422,
             )
