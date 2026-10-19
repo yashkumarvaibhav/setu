@@ -307,7 +307,7 @@ def install(
             return render(request, "cleanse", error=str(exc), status=409)
         except error_type as exc:
             text, status = message(exc)
-            return render(request, "cleanse", error=text, status=status, write_error=True)
+            return render(request, "cleanse", error=text, status=status, write_error=status >= 500)
 
     @app.get("/audit")
     def audit(request: Request, source: str = "anpr", ref: int | None = None) -> Response:
@@ -378,5 +378,10 @@ def install(
         except error_type as exc:
             text, status = message(exc)
             return render(
-                request, "audit", error=text, source=source, status=status, write_error=True
+                request,
+                "audit",
+                error=text,
+                source=source,
+                status=status,
+                write_error=status >= 500,
             )

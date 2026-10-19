@@ -166,3 +166,23 @@ def test_cleanse_styles_use_tokens_only() -> None:
     # Focus rings come from the shared token rule, which covers every control used here.
     tokens = (ROOT / "src/gui/static/tokens.css").read_text()
     assert ':where(a, button, [role="button"], input, select, textarea, summary' in tokens
+
+
+def test_unavailable_audit_is_not_presented_as_answered_empty(gui: Any) -> None:
+    page = gui.gui.get("/cleanse")
+    gui.state["down"].add("anpr")
+    from common.source_access import set_access
+
+    set_access(gui.root, "anpr", "http://127.0.0.1:7101", "A" * 43)
+    result = gui.gui.post(
+        "/audit/anpr/1/undo",
+        data={
+            "csrf": token(page.text),
+            "confirmed": "yes",
+            "reason": "Synthetic source outage",
+        },
+    )
+    assert result.status_code == 502
+    assert "Write outcome unknown" in result.text
+    assert "History not loaded" in result.text
+    assert "No audit entries yet" not in result.text
