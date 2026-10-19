@@ -2169,3 +2169,11 @@ main:focus-visible {
 .evidence .evidence-chosen td { font-weight: 700; }
 .evidence .match-group h3, .match-group > h3 { margin-block: var(--space-4) var(--space-2); }
 
+
+/* Audit references stay actions in both themes, including visited links. */
+.cleanse a:not(.btn) {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+}
