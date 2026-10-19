@@ -68,17 +68,13 @@ def test_pruned_eligibility_equals_full_scoring(threshold, measures, weights) ->
     }
     plates = tuple(p for pair in _pairs() for p in pair)
     fast = Scorer(cfg, plates, ())
+    # score() never prunes or symmetrises; it is the full-scoring reference.
+    reference = Scorer(cfg, plates, ())
     for a, b in _pairs():
-        full = Scorer(cfg, plates, ()).score(a, b)
-        expected = full if full.similarity >= threshold else None
         for left, right in ((a, b), (b, a)):
-            got = fast.eligible(left, right)
-            if left == b and right == a and "ratcliff_obershelp" in measures:
-                reference = Scorer(cfg, plates, ()).score(left, right)
-                expected_here = reference if reference.similarity >= threshold else None
-            else:
-                expected_here = expected
-            assert got == expected_here, (left, right)
+            full = reference.score(left, right)
+            expected = full if full.similarity >= threshold else None
+            assert fast.eligible(left, right) == expected, (left, right)
 
 
 def test_shortcut_skips_work_for_far_pairs_and_reports_it() -> None:
