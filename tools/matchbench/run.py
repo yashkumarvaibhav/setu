@@ -23,6 +23,7 @@ from matchbench.corpus import Query
 from matchbench.methods import METHODS, Method, Policy, Scores
 from matchbench.metrics import Context, Outcome
 from mediator.normalize import canon_vrn
+from mediator.resolve import confusion_distance
 from record_match.blocking import EditIndex, SetRule, TokenIndex
 from record_match.five import rank_all
 from record_match.measures import q_grams
@@ -160,7 +161,31 @@ def block(direction_values: Sequence[str], method: Method, policy: Policy, thres
                 direction_values[i] for i in index.candidates(q_grams(query, q=q), rule).ids
             },
         )
+    derived = derived_set_bound(method, policy, threshold)
+    if derived:
+        measure, bound = derived
+        index = TokenIndex([q_grams(v) for v in direction_values])
+        rule = SetRule(measure, bound)
+        return (
+            f"derived {measure} >= {bound:.4f} (offline proof; live verifies exhaustively)",
+            True,
+            lambda query: {direction_values[i] for i in index.candidates(q_grams(query), rule).ids},
+        )
     return "none (exhaustive verification)", True, lambda q: set(direction_values)
+
+
+def derived_set_bound(method: Method, policy: Policy, threshold: float) -> tuple[str, float] | None:
+    """For sum(w_i s_i) >= t with every s_i <= 1, a set component j needs
+    s_j >= (t - sum_{i != j} w_i) / w_j. A tiny margin keeps float rounding safe."""
+    if method.single or policy.kind != "similarity":
+        return None
+    for name, weight in method.components:
+        if name in ("dice", "jaccard"):
+            rest = sum(w for n, w in method.components if n != name)
+            bound = (threshold - rest) / weight - 1e-9
+            if bound > 0:
+                return name, bound
+    return None
 
 
 def blocking(split: Split, method: Method, policy: Policy, threshold: float) -> dict[str, Any]:
@@ -173,7 +198,9 @@ def blocking(split: Split, method: Method, policy: Policy, threshold: float) -> 
         started = time.perf_counter()
         name, lossless, find = block(values, method, policy, threshold)
         build_ms = (time.perf_counter() - started) * 1000
-        possible = candidates = true = kept = 0
+        possible = candidates = true = kept = lost = 0
+        scores = split.scores[method.id]
+        position = {v: i for i, v in enumerate(scores.values)}
         for query in queries:
             allowed = [
                 i
@@ -189,6 +216,18 @@ def blocking(split: Split, method: Method, policy: Policy, threshold: float) -> 
             candidates += len(survivors)
             true += len(query.expected)
             kept += len(query.expected & survivors)
+            for i in query.expected - survivors:
+                value = u.records[i].comparison
+                if method.id == "weighted_part_a":
+                    # Its own scorer never compares a blocked pair: measure the block's loss
+                    # against the same Part A distance computed without the block.
+                    lost += any(
+                        confusion_distance(comparison(t), value) <= threshold for t in query.texts
+                    )
+                    continue
+                rows = [scores.rows[comparison(t)] for t in query.texts]
+                at = position[value]
+                lost += any(metrics.eligible(policy, threshold, r[0][at], r[1][at]) for r in rows)
         out[direction] = {
             "index": name,
             "proved_lossless": lossless,
@@ -197,6 +236,7 @@ def blocking(split: Split, method: Method, policy: Policy, threshold: float) -> 
             "reduction": 1 - candidates / possible if possible else 0.0,
             "true_pairs": true,
             "completeness": kept / true if true else 1.0,
+            "blocking_loss": lost,
             "index_build_ms": build_ms,
         }
     return out
@@ -929,8 +969,18 @@ def context_ablation(
             "plate_only_ambiguity_rate": b["ambiguity_rate"],
         }
     held = outs[chosen_key]
+    changed = [
+        (a.query, a.ranked[:1], b.ranked[:1])
+        for a, b in zip(held["forward"], held["plate_only"], strict=True)
+        if a.ranked[:1] != b.ranked[:1]
+    ]
     return {
         "note": "Context reranks only; eligibility (and so pair P/R/F1) is identical by design.",
+        "chosen_top1_changed_queries": len(changed),
+        "chosen_top1_changed_by_context": sum(
+            bool(a[1]) and a[1][0] in next(o.expected for o in held["forward"] if o.query == a[0])
+            for a in changed
+        ),
         "chosen_top1_difference": metrics.paired_difference(
             held["forward"], held["plate_only"], "top1", resamples=RESAMPLES
         ),
