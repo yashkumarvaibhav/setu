@@ -7,9 +7,8 @@ import json
 from deployment_gate import SOURCES, WORK, run, store_results, topology
 
 
-def fresh(resume: bool = False) -> None:
-    project = "setu-gate-fresh-0071"
-    path = WORK / "fresh.json"
+def fresh(resume: bool = False, project: str = "setu-gate-fresh-0071") -> None:
+    path = WORK / ("fresh.json" if project == "setu-gate-fresh-0071" else project + ".json")
     if path.exists() and not resume:
         raise RuntimeError(
             "fresh gate already exists; inspect it rather than resetting its volumes"
@@ -52,4 +51,6 @@ print(json.dumps(dict(empty_main=True)))"""
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--resume", action="store_true")
-    fresh(parser.parse_args().resume)
+    parser.add_argument("--project", default="setu-gate-fresh-0071")
+    args = parser.parse_args()
+    fresh(args.resume, args.project)
