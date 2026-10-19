@@ -29,7 +29,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from common.editing import RecordChange, RecordInsert, UndoChange
+from common.editing import AUDIT_GAP, RecordChange, RecordInsert, UndoChange
 from common.query import Cell
 from common.records import NativeRecord, content_hash
 from sources.editor import Conflict
@@ -49,7 +49,6 @@ from .morth import PROJECTION, MorthSource, _at
 from .source import SourceUnavailable
 
 AUDIT_FILE = "source_edit_audit.jsonl"
-AUDIT_GAP = "Record changed; audit failed — reload and inspect"
 EVIDENCE = "evidence_bundle"
 
 

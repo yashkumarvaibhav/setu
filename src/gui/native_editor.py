@@ -13,6 +13,37 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from gui.part_b import UNKNOWN_WRITE, RegistryError
 
+EDITABLE = ("anpr", "rto", "insurance", "theft", "morth")
+DATE_PATTERNS = {
+    "anpr": "%Y-%m-%dT%H:%M:%SZ",
+    "rto": "%Y-%m-%d",
+    "insurance": "%d-%m-%Y",
+    "theft": "%Y/%m/%d",
+    "morth": "%d/%m/%Y",
+}
+NEW_DEFAULTS: dict[str, dict[str, Any]] = {
+    "plate_reads": {"ocr_confidence": 0.9},
+    "policy": {"pol_status": "A", "cover_type": "THIRD_PARTY"},
+    "theft_report": {"recovery_status": "NOT_RECOVERED"},
+    "enforcement_case": {
+        "category": "UNINSURED",
+        "severity": "MEDIUM",
+        "status": "OPEN",
+        "evidence_bundle": "{}",
+    },
+    "challan": {"paid": False},
+}
+
+
+def nested_values(state: dict[str, Any]) -> dict[str, Any]:
+    """Editable values. MoRTH also edits its unprojected nested evidence_bundle as JSON."""
+    values = dict(state["record"]["values"])
+    document = state.get("document")
+    if isinstance(document, dict) and "evidence_bundle" in document:
+        bundle = document["evidence_bundle"]
+        values["evidence_bundle"] = json.dumps(bundle, indent=2, sort_keys=True)
+    return values
+
 
 def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> None:
     pending: set[tuple[str, str, str, str]] = set()
@@ -28,9 +59,11 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
         return "/data?" + urlencode(params)
 
     def schema(source: str, relation: str) -> tuple[dict[str, Any], dict[str, Any]]:
-        if source not in {"anpr", "rto", "insurance"}:
-            raise ValueError("Select ANPR, RTO or insurance")
+        if source not in EDITABLE:
+            raise ValueError("Select ANPR, RTO, insurance, theft or MoRTH")
         description = rpc("GET", f"/registry/{source}/schema", None)
+        if not relation:
+            relation = "plate_reads" if source == "anpr" else description["relations"][0]["name"]
         selected = next((r for r in description["relations"] if r["name"] == relation), None)
         if selected is None:
             raise ValueError("Select a native relation")
@@ -44,13 +77,14 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
     def data(
         request: Request,
         source: str = "anpr",
-        relation: str = "plate_reads",
+        relation: str = "",
         key: str | None = None,
         new: bool = False,
         page: int = 1,
     ) -> Response:
         try:
             description, spec = schema(source, relation)
+            relation = spec["name"]
             configured = any(
                 s["source_id"] == source and s["write_configured"]
                 for s in rpc("GET", "/registry/sources", None)["sources"]
@@ -81,7 +115,7 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
                     )
                 with lock:
                     pending.discard((session(request), source, relation, key))
-                values = state["record"]["values"]
+                values = nested_values(state)
                 return show(
                     request,
                     **common,
@@ -100,17 +134,8 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
                 for a in spec["attributes"]:
                     name = a["name"]
                     if a.get("date_format"):
-                        values[name] = now.strftime(
-                            "%Y-%m-%dT%H:%M:%SZ"
-                            if source == "anpr"
-                            else "%Y-%m-%d"
-                            if source == "rto"
-                            else "%d-%m-%Y"
-                        )
-                if relation == "plate_reads":
-                    values["ocr_confidence"] = 0.9
-                if relation == "policy":
-                    values.update(pol_status="A", cover_type="THIRD_PARTY")
+                        values[name] = now.strftime(DATE_PATTERNS[source])
+                values.update(NEW_DEFAULTS.get(relation, {}))
                 return show(
                     request,
                     **common,

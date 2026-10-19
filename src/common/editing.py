@@ -7,6 +7,9 @@ from pydantic import Field
 from common.model import ContractModel
 from common.query import Cell
 
+AUDIT_GAP = "Record changed; audit failed — reload and inspect"
+"""MoRTH only: the document was renamed into place but its audit append failed."""
+
 
 class EditMetadata(ContractModel):
     actor: str = Field(default="operator", min_length=1, max_length=128)

@@ -11,11 +11,11 @@ import pymysql  # type: ignore[import-untyped]
 from fastapi import FastAPI, HTTPException, Request
 
 from common.apitoken import matches
-from common.editing import RecordChange, RecordInsert, UndoChange
+from common.editing import AUDIT_GAP, RecordChange, RecordInsert, UndoChange
 from common.records import PlateEdit
 from common.source_access import KEY_HEADER, source_key
 from sources.editor import AuditFailure, Conflict
-from wrappers.morth_edit import AUDIT_GAP, AuditGap
+from wrappers.morth_edit import AuditGap
 
 
 def add_routes(app: FastAPI, source: Any, editor: Any, *, initialize: bool = True) -> None:
