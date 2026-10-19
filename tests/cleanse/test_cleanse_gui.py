@@ -94,7 +94,7 @@ def test_blu_eval_flow_preview_add_check_publish_then_blue(gui: Any) -> None:
     checked = gui.gui.post(draft_url + "/check", data={"csrf": token(draft.text)})
     assert (
         checked.status_code == 200
-        and "All 11 cornerstone cases keep their outcomes" in checked.text
+        and "All 14 cornerstone cases keep their outcomes" in checked.text
     )
     published = gui.gui.post(draft_url + "/publish", data={"csrf": token(checked.text)})
     assert published.status_code == 200 and "Published knowledge version 2" in published.text
@@ -102,7 +102,7 @@ def test_blu_eval_flow_preview_add_check_publish_then_blue(gui: Any) -> None:
     assert (
         "Proposed correction" in after.text and "proposed <strong><code>BLUE</code>" in after.text
     )
-    assert "Recorded <code>BLU_EVAL</code>" in after.text and "colour-R11" in after.text
+    assert "Recorded <code>BLU_EVAL</code>" in after.text and "colour-R14" in after.text
     assert {m for m, _, _ in gui.state["methods"]} == {"GET"}
 
 

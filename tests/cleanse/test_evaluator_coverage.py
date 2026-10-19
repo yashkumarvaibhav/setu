@@ -211,3 +211,87 @@ def test_real_preview_parses_compound_models_and_preserves_unknown_missing(api):
     fields = {p["field"]: p for p in result["proposals"]}
     assert fields["model"]["status"] == "unverified" and fields["colour"]["status"] == "missing"
     assert fields["model"]["suggested"] is None and fields["colour"]["suggested"] is None
+
+
+@pytest.mark.parametrize(
+    "field,raw",
+    [
+        ("colour", "BLUE"),
+        ("colour", "BLU"),
+        ("colour", "BULE"),
+        ("make", "HYUNDAI"),
+        ("make", "MSIL"),
+        ("make", "Hundai"),
+        ("model", "CRETA"),
+        ("model", "Hyundai Creta"),
+        ("model", "Swfit"),
+    ],
+)
+def test_disagreeing_independent_witnesses_block_dictionary_repairs(knowledge, field, raw):
+    d, trees = knowledge
+    lookup = d.lookup(field, raw)
+    case = build_case(
+        field_name=field,
+        source="rto",
+        relation="registration",
+        lookup=lookup,
+        context_make=None,
+        witness=Witness(state="conflict", raw="two different independent values"),
+    )
+    assert evaluate(trees[field], case).outcome.status == "conflict"
+
+
+def test_dictionary_upgrade_refuses_operator_cornerstone_regression_without_writing(tmp_path):
+    from dataclasses import replace
+
+    from cleanse.knowledge import (
+        KnowledgeStore,
+        KnowledgeUnreadable,
+        State,
+        Version,
+        version_digest,
+    )
+    from cleanse.rdr import Conclusion, Predicate, Target
+    from cleanse.seed import case, seed_tree
+
+    d = load_dictionaries(ROOT / "config/cleanse/dictionaries.json")
+    old = replace(d, version="cleanse-dict-2", digest="legacy-digest")
+    trees = {f: seed_tree(old, f) for f in old.fields}
+    store = KnowledgeStore(tmp_path, old)
+    store._write(
+        State(
+            versions=(
+                Version(
+                    version=1,
+                    parent=None,
+                    created_at="2026-10-19",
+                    actor="seed",
+                    rationale="Legacy knowledge",
+                    dictionary_version=old.version,
+                    dictionary_digest=old.digest,
+                    trees=trees,
+                    digest=version_digest(trees, old.digest),
+                ),
+            )
+        )
+    )
+    draft = store.add_draft(
+        case=case(old, "colour", "BULE", None),
+        target=Target(
+            source="anpr",
+            relation="observed_vehicle",
+            key={"read_id": 900060},
+            attribute="colour_seen",
+        ),
+        label="Operator override",
+        predicates=(Predicate(feature="value.normalized", op="equals", value="BULE"),),
+        conclusion=Conclusion(action="propose_value", value="RED"),
+        rationale="Explicit operator cornerstone",
+        actor="operator",
+    )
+    store.check(draft.id)
+    store.publish(draft.id, "operator")
+    before = store.path.read_bytes()
+    with pytest.raises(KnowledgeUnreadable, match="regresses cornerstone"):
+        KnowledgeStore(tmp_path, d).current()
+    assert store.path.read_bytes() == before

@@ -69,17 +69,17 @@ def test_blu_eval_is_unresolved_until_an_exception_is_checked_and_published(api:
     refused = api.call("POST", f"/cleanse/drafts/{draft['id']}/publish", {}, status=409)
     assert "Check cornerstone" in refused["detail"]
     checked = api.call("POST", f"/cleanse/drafts/{draft['id']}/check")
-    assert checked["check"]["passed"] and len(checked["check"]["results"]) == 11
+    assert checked["check"]["passed"] and len(checked["check"]["results"]) == 14
     version = api.call("POST", f"/cleanse/drafts/{draft['id']}/publish", {"actor": "evaluator"})
     assert (version["version"], version["added_rule"], version["field"]) == (
         2,
-        "colour-R11",
+        "colour-R14",
         "colour",
     )
     after = read_preview(api)
     assert (after["status"], after["suggested"], after["raw"]) == ("proposed", "BLUE", "BLU_EVAL")
-    assert after["rule_id"] == "colour-R11" and after["knowledge_version"] == 2
-    assert after["path"][-1]["rule_id"] == "colour-R11" and after["path"][-1]["satisfied"]
+    assert after["rule_id"] == "colour-R14" and after["knowledge_version"] == 2
+    assert after["path"][-1]["rule_id"] == "colour-R14" and after["path"][-1]["satisfied"]
     # Publishing reached no registry write; the stored raw value is still BLU_EVAL.
     assert {m for m, _, _ in api.state["methods"]} == {"GET"}
     row = next(r for r in api.state["rows"]["anpr"]["observed_vehicle"] if r["read_id"] == 900060)
@@ -97,7 +97,7 @@ def test_knowledge_survives_restart_and_versions_are_append_only(api: Any) -> No
     api.client = api.restart()
     knowledge = api.call("GET", "/cleanse/knowledge")
     assert [v["version"] for v in knowledge["versions"]] == [2, 1]
-    assert knowledge["current"]["trees"]["colour"]["rules"]["colour-R11"]["actor"] == "evaluator"
+    assert knowledge["current"]["trees"]["colour"]["rules"]["colour-R14"]["actor"] == "evaluator"
     assert knowledge["drafts"] == []
     assert read_preview(api)["suggested"] == "BLUE"
     assert (api.root / "var/cleanse/knowledge.json").is_file()

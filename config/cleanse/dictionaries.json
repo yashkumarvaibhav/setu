@@ -1,5 +1,5 @@
 {
-  "version": "cleanse-dict-3",
+  "version": "cleanse-dict-4",
   "note": "Hand-curated vehicle product vocabulary, synthetic entries retained. Exact paint aliases denote a single base colour; dual tones remain unresolved. No persons or registry data.",
   "normalization": "uppercase; _ - . / , become spaces; whitespace collapsed",
   "fuzzy": {
@@ -617,9 +617,10 @@
     }
   ],
   "policy": {
-    "version": "coverage-1",
+    "version": "coverage-2",
     "safe_typo": "one insertion/deletion/substitution or one adjacent transposition; >=4 characters; unique nearest canonical across phrases; >=0.05 score margin; independent dissent blocks repair",
     "unknown": "plausible alphabetic text without explained fragments is unverified, never clean",
-    "family": "known real make/model disagreement is conflict; synthetic makes remain unconstrained"
+    "family": "known real make/model disagreement is conflict; synthetic makes remain unconstrained",
+    "dissent": "Any conflicting linked witnesses withhold repairs; preserve every alternative."
   }
 }

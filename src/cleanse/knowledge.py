@@ -145,7 +145,7 @@ class KnowledgeStore:
         base = state.versions[-1]
         if base.dictionary_digest == self.dictionaries.digest:
             return state
-        if base.dictionary_version not in ("cleanse-dict-1", "cleanse-dict-2"):
+        if base.dictionary_version not in ("cleanse-dict-1", "cleanse-dict-2", "cleanse-dict-3"):
             raise KnowledgeUnreadable(
                 "Dictionary differs from published knowledge; explicit supported upgrade required. "
                 "Existing state preserved."
@@ -165,7 +165,7 @@ class KnowledgeStore:
             created_at=now(),
             actor="coverage-1",
             rationale=(
-                "Append conservative coverage rules and dictionary v3; "
+                "Append conservative coverage rules and dictionary v4; "
                 "preserve operator history/drafts."
             ),
             dictionary_version=self.dictionaries.version,

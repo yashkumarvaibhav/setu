@@ -291,6 +291,27 @@ def coverage_seeds(d: Dictionaries, field: str) -> list[Seed]:
             case(d, field, "Uncatalogued Prototype", None),
         )
     )
+    if field != "body":
+        samples = {
+            "colour": ("BLUE", "BLU", "BULE"),
+            "make": ("HYUNDAI", "MSIL", "Hundai"),
+            "model": ("CRETA", "Hyundai Creta", "Swfit"),
+        }[field]
+        for raw in samples:
+            dissent = case(d, field, raw, None)
+            dissent["witness.state"] = "conflict"
+            out.append(
+                Seed(
+                    "Independent witnesses disagree: retain all alternatives",
+                    (P("witness.state", "equals", "conflict"),),
+                    Conclusion(action="conflict"),
+                    (
+                        "Several linked witnesses name different values. "
+                        "A dictionary cannot resolve their disagreement."
+                    ),
+                    dissent,
+                )
+            )
     return out
 
 
