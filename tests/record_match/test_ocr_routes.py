@@ -83,3 +83,45 @@ def test_upload_decode_size_crop_and_missing_source_states(chain):  # noqa: F811
     page = chain.gui.get("/match").text
     for label in ("Upload photo", "Correct read", "Crop and re-run OCR", "Start new search"):
         assert label in page
+
+
+def test_hypothesis_upload_no_identifiers_in_logs_and_outage_visible(chain, caplog):  # noqa: F811
+    caplog.set_level("DEBUG")
+    token = csrf(chain.gui, "/match")
+    result = chain.gui.post(
+        "/ocr", content=synthetic_scene("ZZ0AAA0001"), headers={"X-CSRF-Token": token}
+    ).json()
+    assert result["hypotheses"]
+    assert "ZZ0AAA0001" not in caplog.text
+    chain.state["rto_down"] = True
+    doc = chain.gui.post(
+        "/match/hypotheses",
+        json={"csrf": token, "queries": [{"text": "ZZ0AAA0001", "origin": "ocr"}]},
+    ).json()
+    assert not doc["complete"] and doc["kind"] == "incomplete"
+    assert doc["sources"][0]["state"] == "no-response"
+    assert chain.state["writes"] == 0
+    assert "ZZ0AAA0001" not in caplog.text
+
+
+def test_stored_image_ocr_and_next_search_reads_direct_commit(chain):  # noqa: F811
+    from sources.anpr.images import attach_image
+    from sources.anpr.store import connect
+
+    with connect(chain.source.database) as conn:
+        attach_image(conn, chain.source.database, 1, "ZZ0AAA0001", level="clean")
+    token = csrf(chain.gui, "/match")
+    result = chain.gui.post("/ocr?read_id=1", headers={"X-CSRF-Token": token}).json()
+    assert result["hypotheses"] and result["origin"]["read_id"] == 1
+    assert result["origin"]["sha256"]
+    body = {"csrf": token, "queries": [{"text": "ZZ0AAA0001", "origin": "ocr"}]}
+    first = chain.gui.post("/match/hypotheses", json=body).json()
+    assert first["candidates"][0]["anpr"]
+    with connect(chain.source.database) as conn:
+        conn.execute("UPDATE plate_reads SET plate_text='DISTANTVALUE' WHERE read_id=1")
+    second = chain.gui.post("/match/hypotheses", json=body).json()
+    assert not second["candidates"][0]["anpr"]
+    assert (
+        chain.gui.post("/ocr?read_id=1", headers={"X-CSRF-Token": token}).json()["origin"]
+        == result["origin"]
+    )

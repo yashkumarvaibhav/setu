@@ -2121,8 +2121,8 @@ main:focus-visible {
 .ocr-edges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3);
   margin-block: var(--space-3); }
 .ocr-choice { display: flex; align-items: center; gap: var(--space-3); min-height: var(--target-min);
-  overflow-wrap: anywhere; }
-.ocr-choice input { flex: 0 0 auto; }
+  overflow-wrap: break-word; }
+.ocr-choice input { flex: 0 0 auto; accent-color: var(--accent); }
 [data-ocr] fieldset { border: 1px solid var(--line); border-radius: var(--radius-md);
   padding: var(--space-4); margin-block: var(--space-3); min-width: 0; }
 [data-ocr] input[type="file"] { max-width: 100%; min-height: var(--target-min); }

@@ -1,0 +1,85 @@
+{
+  "white": {
+    "state": "ok",
+    "ms": 2092.37,
+    "regions": 1,
+    "hypotheses": [
+      "ZZ0ABA0060",
+      "ZZOABA0060"
+    ],
+    "budget_hit": false
+  },
+  "yellow": {
+    "state": "ok",
+    "ms": 1485.34,
+    "regions": 1,
+    "hypotheses": [
+      "ZZ0ABA0060",
+      "ZZO0ABA0060",
+      "ZZOABA0060"
+    ],
+    "budget_hit": false
+  },
+  "green": {
+    "state": "ok",
+    "ms": 1471.58,
+    "regions": 1,
+    "hypotheses": [
+      "ZZ0ABA0060",
+      "ZZQOABA0060"
+    ],
+    "budget_hit": false
+  },
+  "rental": {
+    "state": "ok",
+    "ms": 1413.8,
+    "regions": 1,
+    "hypotheses": [
+      "ZZ0ABA0060",
+      "ZZO0ABA0060",
+      "ZZQ0ABA0060"
+    ],
+    "budget_hit": false
+  },
+  "two-line": {
+    "state": "ok",
+    "ms": 1533.73,
+    "regions": 1,
+    "hypotheses": [
+      "ZZQOABAOO060",
+      "ZZOABA0060",
+      "ZZOABAO0O060",
+      "ZZOABAO0060",
+      "ZZVABAO0O0DGO"
+    ],
+    "budget_hit": false
+  },
+  "two-plates": {
+    "state": "ok",
+    "ms": 2527.16,
+    "regions": 2,
+    "hypotheses": [
+      "ZZ0ABA0061",
+      "ZZ0ABA0060",
+      "ZZOABA0060"
+    ],
+    "budget_hit": false
+  },
+  "rotated-blurred": {
+    "state": "ok",
+    "ms": 1466.03,
+    "regions": 1,
+    "hypotheses": [
+      "ZZ0ABA0060",
+      "ZZO0ABA0060"
+    ],
+    "budget_hit": false
+  },
+  "no-plate": {
+    "state": "no_region",
+    "ms": 446.97,
+    "regions": 0,
+    "hypotheses": [],
+    "budget_hit": false
+  }
+}

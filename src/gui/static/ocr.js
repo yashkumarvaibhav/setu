@@ -16,7 +16,10 @@
   function details(parent, title, value) {
     var d = node('details', null, parent);
     node('summary', title, d);
-    node('pre', JSON.stringify(value, null, 2), d, 'evidence-json');
+    d.addEventListener('toggle', function () {
+      if (d.open && !d.querySelector('pre')) node('pre', JSON.stringify(value, null, 2), d, 'evidence-json');
+      if (!d.open && d.querySelector('pre')) d.querySelector('pre').remove();
+    });
   }
   function busy(value) {
     active = value;
@@ -77,7 +80,7 @@
       budget:'⚠ OCR time budget hit. Results may be partial; crop tightly and re-run OCR.',
       engine_error:'⚠ OCR engine unavailable or failed. Enter Correct read or retry.'};
     status.textContent = states[result.state] + ' · ' + Math.round(result.elapsed_ms) + ' ms · ' +
-      result.calls + ' OCR calls' + (result.truncations.length ? ' · ' + result.truncations.join('; ') : '');
+      result.calls + ' OCR calls · ' + result.version + (result.truncations.length ? ' · ' + result.truncations.join('; ') : '');
     byId('ocr-boxes').replaceChildren();
     result.regions.forEach(function (r) {
       var mark = node('div', null, byId('ocr-boxes'), 'ocr-region');
@@ -114,6 +117,7 @@
   async function read(crop) {
     if (active) return;
     if (!file && !stored) { status.textContent = '⚠ Choose a photo or stored ANPR image first.'; return; }
+    byId('ocr-results').replaceChildren();
     var current = generation; busy(true); status.textContent = 'ⓘ Locating plates and reading text…';
     var params = new URLSearchParams();
     if (stored) params.set('read_id', stored);
@@ -145,7 +149,8 @@
     runs = []; byId('ocr-hypotheses').replaceChildren(); byId('ocr-results').replaceChildren();
     byId('ocr-correction').value = ''; byId('ocr-reason').value = '';
     file = null; stored = root.dataset.read;
-    image.src = document.querySelector('[data-anpr-image]').src; editor.hidden = false; byId('ocr-crop').hidden = true; read(null);
+    if (objectURL) URL.revokeObjectURL(objectURL); objectURL = null;
+    image.src = root.dataset.preview; editor.hidden = false; byId('ocr-crop').hidden = true; read(null);
   });
   byId('ocr-recrop').addEventListener('click', function () {
     read(edges.map(function (e) { return Number(byId('crop-'+e).value)/100; }));
@@ -158,6 +163,7 @@
               hypothesis:h, image_origin:r.origin};
     });
     if (queries.length > 32) { status.textContent = '⚠ Select at most 32 raw hypotheses.'; return; }
+    byId('ocr-results').replaceChildren();
     var current = generation; busy(true); status.textContent = 'ⓘ Reading current RTO / ANPR snapshots and ranking vehicles…';
     try {
       var response = await fetch('/match/hypotheses', {method:'POST',headers:{'Content-Type':'application/json'},

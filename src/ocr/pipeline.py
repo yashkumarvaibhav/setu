@@ -10,6 +10,7 @@ import base64
 import csv
 import io
 import os
+import re
 import subprocess
 import tempfile
 import time
@@ -305,6 +306,13 @@ def analyse(
     with tempfile.TemporaryDirectory(prefix="setu-ocr-") as tmp:
         path = Path(tmp) / "pixels.png"
         jobs = [(r, variants(a)) for r, a in regions]
+        # A nearly full-frame plate also gets the untouched sampling grid. Deskew /
+        # resampling can turn a clean 0 into O; this arm preserves that evidence.
+        if crop is None and len(jobs) == 1:
+            region, choices = jobs[0]
+            if region.box[2] * region.box[3] > original_w * original_h * 0.7:
+                native = cv2.cvtColor(np.array(working), cv2.COLOR_RGB2GRAY)
+                choices[-1] = ("native-frame-7", native, 7)
         # Round robin: each region receives its first variant before extra variants.
         for index in range(6):
             for region, choices in jobs:
@@ -376,16 +384,7 @@ def analyse(
             if budget and time.monotonic() >= deadline:
                 break
     # Stable, published heuristic ordering; confidence is not a probability.
-    votes = Counter(h.text for h in hypotheses)
-    hypotheses.sort(
-        key=lambda h: (
-            -votes[h.text],
-            -h.confidence,
-            h.region_id,
-            h.variant_id,
-            h.text,
-        )
-    )
+    hypotheses = order_hypotheses(hypotheses)
     encoded = ""
     if preview:
         clean = decode(data)
@@ -413,4 +412,24 @@ def analyse(
         elapsed_ms=(time.monotonic() - started) * 1000,
         calls=calls,
         preview_base64=encoded,
+    )
+
+
+def order_hypotheses(hypotheses: list[Hypothesis]) -> list[Hypothesis]:
+    """Soft common plate shape, then region-local votes and engine confidence.
+
+    This never corrects, drops or validates a read. Other layouts (including BH,
+    damaged prefixes, short plates) remain selectable and searchable unchanged.
+    """
+    votes = Counter((h.region_id, h.text) for h in hypotheses)
+    return sorted(
+        hypotheses,
+        key=lambda h: (
+            -bool(re.fullmatch(r"[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}", h.text)),
+            -votes[h.region_id, h.text],
+            -h.confidence,
+            h.region_id,
+            h.variant_id,
+            h.text,
+        ),
     )

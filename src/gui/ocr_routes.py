@@ -103,6 +103,20 @@ def install(
             else:
                 data = await bounded_body(request, MAX_BYTES)
             result = await run_in_threadpool(run_image, data, crop)
+            origin.update(
+                {
+                    "ocr_version": result.version,
+                    "ocr_state": result.state,
+                    "manual_crop": str(result.manual_crop).lower(),
+                }
+            )
+            if not read_id:
+                origin.update(
+                    {
+                        "sha256": hashlib.sha256(data).hexdigest(),
+                        "mapping_rule_id": "PB-UPLOAD-OCR-1",
+                    }
+                )
             return reply(result.model_copy(update={"origin": origin}).model_dump(mode="json"))
         except (ValueError, binascii.Error, json.JSONDecodeError) as exc:
             return reply({"detail": str(exc)}, 413 if str(exc) == "Image exceeds 10 MiB" else 400)

@@ -12,7 +12,7 @@ from pathlib import Path
 from calibrate_plate_images import ocr
 
 from ocr.models import VERSION
-from ocr.pipeline import analyse
+from ocr.service import run_image
 from ocr.variants import synthetic_scene
 from sources.generator.part_b import _distance
 from sources.generator.plate_images import LEVELS, render_plate
@@ -24,9 +24,10 @@ def main():
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     old = json.loads(Path("benchmarks/part-b/image-v1/host/raw.json").read_text())
-    rows = []
+    raw_path = args.output / "raw.json"
+    rows = json.loads(raw_path.read_text()) if raw_path.exists() else []
     with tempfile.TemporaryDirectory(prefix="setu-validation-") as tmp:
-        for sample in old:
+        for sample in old[len(rows):]:
             data = render_plate(sample["truth"], sample["read_id"], level=sample["level"])
             assert hashlib.sha256(data).hexdigest() == sample["sha256"]
             path = Path(tmp) / "input.png"
@@ -44,7 +45,8 @@ def main():
                 )
             )
             assert (sample["truth"] in before) == sample["full_exact"]
-            result = analyse(data)
+            result = run_image(data)
+            result = result.model_copy(update={"preview_base64": ""})
             after = list(dict.fromkeys(h.text for h in result.hypotheses))
             truth = sample["truth"]
             rows.append(
@@ -105,7 +107,8 @@ def main():
         }
     extra = []
     for style in ("white", "yellow", "green", "rental", "two-line"):
-        result = analyse(synthetic_scene("ZZ0ABA0060", style=style))
+        result = run_image(synthetic_scene("ZZ0ABA0060", style=style))
+        result = result.model_copy(update={"preview_base64": ""})
         extra.append({"style": style, "result": result.model_dump(mode="json")})
     (args.output / "variants.json").write_text(json.dumps(extra, indent=2) + "\n")
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")

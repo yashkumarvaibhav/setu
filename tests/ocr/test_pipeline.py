@@ -87,3 +87,75 @@ def test_worker_reorients_strips_metadata_and_returns_no_paths():
     assert "/tmp/" not in result.model_dump_json()
     with pytest.raises(ValueError, match="JPEG or PNG"):
         run_image(b"not an image")
+
+
+def test_exif_orientation_metadata_and_pixel_limit():
+    im = Image.new("RGB", (100, 50), "white")
+    exif = im.getexif()
+    exif[274] = 6
+    exif[315] = "synthetic metadata must disappear"
+    out = io.BytesIO()
+    im.save(out, format="JPEG", exif=exif)
+    decoded = decode(out.getvalue())
+    assert decoded.size == (50, 100) and not decoded.info and not decoded.getexif()
+    out = io.BytesIO()
+    Image.new("1", (5000, 4001)).save(out, format="PNG")
+    with pytest.raises(ValueError, match="20 million"):
+        decode(out.getvalue())
+
+
+def test_worker_timeout_kills_group_and_parent_cleans(monkeypatch):
+    import ocr.service as service
+
+    seen = []
+
+    class Stalled:
+        pid = 123456789
+        returncode = None
+
+        def communicate(self, data=None, timeout=None):
+            if timeout:
+                raise subprocess.TimeoutExpired("synthetic worker", timeout)
+            return b"", b""
+
+    def start(args, **kwargs):
+        path = Path(args[3])
+        seen.append(path)
+        assert path.stat().st_mode & 0o777 == 0o700
+        (path / "synthetic-leftover.png").write_bytes(b"synthetic")
+        return Stalled()
+
+    killed = []
+    monkeypatch.setattr(service.subprocess, "Popen", start)
+    monkeypatch.setattr(service.os, "killpg", lambda pid, sig: killed.append(pid))
+    result = service.run_image(b"synthetic pixels")
+    assert result.budget_hit and killed == [123456789]
+    assert all(not p.exists() for p in seen)
+
+
+def test_soft_plate_shape_order_keeps_unusual_reads_unchanged():
+    from ocr.models import Hypothesis, Word
+    from ocr.pipeline import order_hypotheses
+
+    def item(text, ident):
+        return Hypothesis(
+            id=ident,
+            region_id="r1",
+            variant_id="lines-grey-7",
+            text=text,
+            raw_text=text,
+            confidence=0,
+            words=(Word(text=text, confidence=0, box=(0, 0, 10, 5), line=(1, 1, 1)),),
+            variant_size=(20, 10),
+            transform_chain=("test",),
+        )
+
+    reads = [
+        item("ZZOABA0060", "h1"),
+        item("ZZOABA0060", "h2"),
+        item("ZZ0ABA0060", "h3"),
+        item("22BH1234AA", "h4"),
+    ]
+    result = order_hypotheses(reads)
+    assert result[0].text == "ZZ0ABA0060"
+    assert {h.id: h.text for h in result} == {h.id: h.text for h in reads}

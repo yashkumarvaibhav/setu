@@ -1,0 +1,1482 @@
+[
+  {
+    "style": "white",
+    "result": {
+      "version": "plate-ocr-v1",
+      "state": "ok",
+      "width": 1000,
+      "height": 620,
+      "regions": [
+        {
+          "id": "r1",
+          "box": [
+            320,
+            390,
+            360,
+            80
+          ],
+          "quad": [
+            [
+              320.0,
+              392.0
+            ],
+            [
+              677.0,
+              390.0
+            ],
+            [
+              679.0,
+              467.0
+            ],
+            [
+              322.0,
+              469.0
+            ]
+          ],
+          "method": "contour-0",
+          "score": 25.79456965968974
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "h3",
+          "region_id": "r1",
+          "variant_id": "lines-adaptive-7",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                19,
+                862,
+                112
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            897,
+            151
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-adaptive-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h5",
+          "region_id": "r1",
+          "variant_id": "lines-grey-13",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                20,
+                862,
+                111
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            897,
+            151
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-13",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h2",
+          "region_id": "r1",
+          "variant_id": "lines-otsu-7",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                20,
+                862,
+                111
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            897,
+            151
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-otsu-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h6",
+          "region_id": "r1",
+          "variant_id": "plate-otsu-11",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                46,
+                862,
+                111
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            207
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-otsu-11",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h1",
+          "region_id": "r1",
+          "variant_id": "lines-grey-7",
+          "text": "ZZOABA0060",
+          "raw_text": "ZZOABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZOABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                20,
+                862,
+                111
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            897,
+            151
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h4",
+          "region_id": "r1",
+          "variant_id": "plate-grey-6",
+          "text": "ZZOABA0060",
+          "raw_text": "ZZOABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZOABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                46,
+                862,
+                111
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            207
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-grey-6",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        }
+      ],
+      "manual_crop": false,
+      "budget_hit": false,
+      "truncations": [],
+      "elapsed_ms": 1306.0248420006246,
+      "calls": 6,
+      "engine": "Tesseract eng TSV (confidence uncalibrated)",
+      "preview_base64": "",
+      "origin": {}
+    }
+  },
+  {
+    "style": "yellow",
+    "result": {
+      "version": "plate-ocr-v1",
+      "state": "ok",
+      "width": 1000,
+      "height": 620,
+      "regions": [
+        {
+          "id": "r1",
+          "box": [
+            323,
+            393,
+            354,
+            74
+          ],
+          "quad": [
+            [
+              323.0,
+              393.0
+            ],
+            [
+              676.0,
+              393.0
+            ],
+            [
+              676.0,
+              466.0
+            ],
+            [
+              323.0,
+              466.0
+            ]
+          ],
+          "method": "contour-0",
+          "score": 25.60457207810333
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "h3",
+          "region_id": "r1",
+          "variant_id": "lines-adaptive-7",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                19,
+                867,
+                109
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            902,
+            148
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-adaptive-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h5",
+          "region_id": "r1",
+          "variant_id": "lines-grey-13",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                20,
+                867,
+                109
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            902,
+            148
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-13",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h1",
+          "region_id": "r1",
+          "variant_id": "lines-grey-7",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                20,
+                867,
+                109
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            902,
+            148
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h2",
+          "region_id": "r1",
+          "variant_id": "lines-otsu-7",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                20,
+                867,
+                108
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            902,
+            148
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-otsu-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h4",
+          "region_id": "r1",
+          "variant_id": "plate-grey-6",
+          "text": "ZZO0ABA0060",
+          "raw_text": "ZZO0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZO0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                43,
+                867,
+                109
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            198
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-grey-6",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h6",
+          "region_id": "r1",
+          "variant_id": "plate-otsu-11",
+          "text": "ZZOABA0060",
+          "raw_text": "ZZOABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZOABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                43,
+                867,
+                108
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            198
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-otsu-11",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        }
+      ],
+      "manual_crop": false,
+      "budget_hit": false,
+      "truncations": [],
+      "elapsed_ms": 1298.9727609965485,
+      "calls": 6,
+      "engine": "Tesseract eng TSV (confidence uncalibrated)",
+      "preview_base64": "",
+      "origin": {}
+    }
+  },
+  {
+    "style": "green",
+    "result": {
+      "version": "plate-ocr-v1",
+      "state": "ok",
+      "width": 1000,
+      "height": 620,
+      "regions": [
+        {
+          "id": "r1",
+          "box": [
+            320,
+            390,
+            360,
+            80
+          ],
+          "quad": [
+            [
+              320.0,
+              390.0
+            ],
+            [
+              679.0,
+              390.0
+            ],
+            [
+              679.0,
+              469.0
+            ],
+            [
+              320.0,
+              469.0
+            ]
+          ],
+          "method": "contour-1",
+          "score": 23.627087876325632
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "h5",
+          "region_id": "r1",
+          "variant_id": "lines-grey-13",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 89.43029,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 89.43029,
+              "box": [
+                18,
+                19,
+                784,
+                106
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            821,
+            145
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-13",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h1",
+          "region_id": "r1",
+          "variant_id": "lines-grey-7",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 36.425976,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 36.425976,
+              "box": [
+                18,
+                19,
+                784,
+                106
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            821,
+            145
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h3",
+          "region_id": "r1",
+          "variant_id": "lines-adaptive-7",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 29.143417,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 29.143417,
+              "box": [
+                18,
+                20,
+                783,
+                105
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            821,
+            145
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-adaptive-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h4",
+          "region_id": "r1",
+          "variant_id": "plate-grey-6",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                51,
+                860,
+                106
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            211
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-grey-6",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h6",
+          "region_id": "r1",
+          "variant_id": "plate-otsu-11",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                52,
+                860,
+                105
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            211
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-otsu-11",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h2",
+          "region_id": "r1",
+          "variant_id": "lines-otsu-7",
+          "text": "ZZQOABA0060",
+          "raw_text": "ZZQOABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZQOABA0060",
+              "confidence": 0.0,
+              "box": [
+                19,
+                20,
+                783,
+                105
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            821,
+            145
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-otsu-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        }
+      ],
+      "manual_crop": false,
+      "budget_hit": false,
+      "truncations": [],
+      "elapsed_ms": 1821.9365569966612,
+      "calls": 6,
+      "engine": "Tesseract eng TSV (confidence uncalibrated)",
+      "preview_base64": "",
+      "origin": {}
+    }
+  },
+  {
+    "style": "rental",
+    "result": {
+      "version": "plate-ocr-v1",
+      "state": "ok",
+      "width": 1000,
+      "height": 620,
+      "regions": [
+        {
+          "id": "r1",
+          "box": [
+            321,
+            391,
+            358,
+            78
+          ],
+          "quad": [
+            [
+              321.0,
+              391.0
+            ],
+            [
+              678.0,
+              391.0
+            ],
+            [
+              678.0,
+              468.0
+            ],
+            [
+              321.0,
+              468.0
+            ]
+          ],
+          "method": "contour-1",
+          "score": 23.646174215210554
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "h5",
+          "region_id": "r1",
+          "variant_id": "lines-grey-13",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 90.85009,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 90.85009,
+              "box": [
+                18,
+                20,
+                788,
+                106
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            825,
+            146
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-13",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h1",
+          "region_id": "r1",
+          "variant_id": "lines-grey-7",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 51.553719,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 51.553719,
+              "box": [
+                18,
+                20,
+                788,
+                106
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            825,
+            146
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h4",
+          "region_id": "r1",
+          "variant_id": "plate-grey-6",
+          "text": "ZZ0ABA0060",
+          "raw_text": "ZZ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                16,
+                49,
+                862,
+                106
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            207
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-grey-6",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h3",
+          "region_id": "r1",
+          "variant_id": "lines-adaptive-7",
+          "text": "ZZO0ABA0060",
+          "raw_text": "ZZO0ABA0060",
+          "confidence": 17.256966,
+          "words": [
+            {
+              "text": "ZZO0ABA0060",
+              "confidence": 17.256966,
+              "box": [
+                18,
+                20,
+                788,
+                106
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            825,
+            146
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-adaptive-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h2",
+          "region_id": "r1",
+          "variant_id": "lines-otsu-7",
+          "text": "ZZO0ABA0060",
+          "raw_text": "ZZO0ABA0060",
+          "confidence": 9.482773,
+          "words": [
+            {
+              "text": "ZZO0ABA0060",
+              "confidence": 9.482773,
+              "box": [
+                19,
+                20,
+                787,
+                106
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            825,
+            146
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-otsu-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h6",
+          "region_id": "r1",
+          "variant_id": "plate-otsu-11",
+          "text": "ZZQ0ABA0060",
+          "raw_text": "ZZQ0ABA0060",
+          "confidence": 0.0,
+          "words": [
+            {
+              "text": "ZZQ0ABA0060",
+              "confidence": 0.0,
+              "box": [
+                19,
+                49,
+                859,
+                106
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            207
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-1",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-otsu-11",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        }
+      ],
+      "manual_crop": false,
+      "budget_hit": false,
+      "truncations": [],
+      "elapsed_ms": 1922.0195609959774,
+      "calls": 6,
+      "engine": "Tesseract eng TSV (confidence uncalibrated)",
+      "preview_base64": "",
+      "origin": {}
+    }
+  },
+  {
+    "style": "two-line",
+    "result": {
+      "version": "plate-ocr-v1",
+      "state": "ok",
+      "width": 1000,
+      "height": 620,
+      "regions": [
+        {
+          "id": "r1",
+          "box": [
+            320,
+            390,
+            360,
+            159
+          ],
+          "quad": [
+            [
+              320.0,
+              390.0
+            ],
+            [
+              679.0,
+              390.0
+            ],
+            [
+              679.0,
+              548.0
+            ],
+            [
+              320.0,
+              548.0
+            ]
+          ],
+          "method": "contour-0",
+          "score": 23.571432167351222
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "h2",
+          "region_id": "r1",
+          "variant_id": "lines-otsu-7",
+          "text": "ZZQOABAOO060",
+          "raw_text": "ZZQOABAOO060",
+          "confidence": 27.246040000000004,
+          "words": [
+            {
+              "text": "ZZQOABAOO060",
+              "confidence": 27.24604,
+              "box": [
+                19,
+                20,
+                1154,
+                114
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            1192,
+            154
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-otsu-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h1",
+          "region_id": "r1",
+          "variant_id": "lines-grey-7",
+          "text": "ZZQOABAOO060",
+          "raw_text": "ZZQOABAOO060",
+          "confidence": 22.992752,
+          "words": [
+            {
+              "text": "ZZQOABAOO060",
+              "confidence": 22.992752,
+              "box": [
+                19,
+                20,
+                1155,
+                114
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            1192,
+            154
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h5",
+          "region_id": "r1",
+          "variant_id": "lines-grey-13",
+          "text": "ZZOABA0060",
+          "raw_text": "ZZOABA0060",
+          "confidence": 64.265549,
+          "words": [
+            {
+              "text": "ZZOABA0060",
+              "confidence": 64.265549,
+              "box": [
+                19,
+                20,
+                1155,
+                114
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            1192,
+            154
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-grey-13",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h6",
+          "region_id": "r1",
+          "variant_id": "plate-otsu-11",
+          "text": "ZZOABAO0O060",
+          "raw_text": "ZZOA BAO0O060",
+          "confidence": 35.050222,
+          "words": [
+            {
+              "text": "ZZOA",
+              "confidence": 0.0,
+              "box": [
+                16,
+                35,
+                529,
+                115
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "text": "BAO0O060",
+              "confidence": 52.575333,
+              "box": [
+                101,
+                222,
+                677,
+                114
+              ],
+              "line": [
+                2,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            387
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-otsu-11",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h4",
+          "region_id": "r1",
+          "variant_id": "plate-grey-6",
+          "text": "ZZOABAO0060",
+          "raw_text": "ZZOA BAO0060",
+          "confidence": 23.707375999999996,
+          "words": [
+            {
+              "text": "ZZOA",
+              "confidence": 0.0,
+              "box": [
+                16,
+                35,
+                529,
+                115
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "text": "BAO0060",
+              "confidence": 37.254448,
+              "box": [
+                101,
+                222,
+                678,
+                114
+              ],
+              "line": [
+                1,
+                1,
+                2
+              ]
+            }
+          ],
+          "variant_size": [
+            932,
+            387
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "plate-grey-6",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        },
+        {
+          "id": "h3",
+          "region_id": "r1",
+          "variant_id": "lines-adaptive-7",
+          "text": "ZZVABAO0O0DGO",
+          "raw_text": "ZZVABAO0O0DGO",
+          "confidence": 1.3387600000000002,
+          "words": [
+            {
+              "text": "ZZVABAO0O0DGO",
+              "confidence": 1.33876,
+              "box": [
+                19,
+                16,
+                1154,
+                122
+              ],
+              "line": [
+                1,
+                1,
+                1
+              ]
+            }
+          ],
+          "variant_size": [
+            1192,
+            154
+          ],
+          "transform_chain": [
+            "EXIF reorientation",
+            "contour-0",
+            "perspective deskew",
+            "polarity normalization",
+            "upscale",
+            "lines-adaptive-7",
+            "Tesseract eng TSV",
+            "uppercase ASCII alphanumeric",
+            "remove leading IND marker"
+          ]
+        }
+      ],
+      "manual_crop": false,
+      "budget_hit": false,
+      "truncations": [],
+      "elapsed_ms": 1352.7736690011807,
+      "calls": 6,
+      "engine": "Tesseract eng TSV (confidence uncalibrated)",
+      "preview_base64": "",
+      "origin": {}
+    }
+  }
+]

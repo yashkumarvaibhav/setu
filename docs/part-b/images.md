@@ -154,8 +154,8 @@ references fail explicitly; the browser cannot ask for arbitrary source files.
 7. Stop only ANPR and reload the preview. **ANPR no response** appears; it does
    not claim the registry answered without an image. Restart the source.
 
-Viewing the source image is complete here. Automatic localisation/OCR and image
-search are SETU-0062; Insert/Delete/context editing and Undo retain their later
+Viewing the source image is complete here. [Localisation/OCR, crop and correction
+search](ocr.md) are implemented by SETU-0062; Insert/Delete/context editing and Undo retain their later
 task boundaries. The creation helper is ready for that Insert adapter.
 
 Character scores in the JSON use the best Levenshtein agreement among the same
