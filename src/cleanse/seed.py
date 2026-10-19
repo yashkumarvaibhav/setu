@@ -72,7 +72,7 @@ def case(
         field_name=field,
         source="anpr",
         relation="observed_vehicle",
-        lookup=dictionaries.lookup(field, raw),
+        lookup=dictionaries.lookup(field, raw, context_make=make),
         context_make=make,
         witness=witness(field, seen, make=make),
     )
@@ -214,4 +214,107 @@ def seed_tree(dictionaries: Dictionaries, field: str) -> Tree:
 
 
 def seed_trees(dictionaries: Dictionaries) -> dict[str, Tree]:
-    return {field: seed_tree(dictionaries, field) for field in FIELDS}
+    return {
+        field: acquire_coverage(seed_tree(dictionaries, field), dictionaries) for field in FIELDS
+    }
+
+
+def coverage_seeds(d: Dictionaries, field: str) -> list[Seed]:
+    """Coverage-1 exceptions: acquire them against existing knowledge, never rewire it."""
+    out = []
+    if field == "make":
+        out += [
+            Seed(
+                "Published make alias",
+                (P("lookup.state", "equals", "alias"),),
+                Conclusion(action="propose_candidate"),
+                "An explicit make alias names one canonical make.",
+                case(d, field, "MSIL", None),
+            ),
+            Seed(
+                "Make alias contradicts independent witness",
+                WITNESS_DIFFERS,
+                Conclusion(action="conflict"),
+                "Independent dissent blocks an alias repair.",
+                case(d, field, "MSIL", "HYUNDAI"),
+            ),
+        ]
+    if field != "body":
+        spelling = {"colour": "BULE", "model": "TSET MODEL", "make": "Hundai"}[field]
+        out += [
+            Seed(
+                "Unique bounded spelling in published vocabulary",
+                (P("lookup.state", "equals", "fuzzy"), P("lookup.safe_typo", "equals", "yes")),
+                Conclusion(action="propose_candidate"),
+                (
+                    "Unique one-edit or adjacent-transposition spelling, at least four characters, "
+                    "with a clear score margin. No free fuzzy guessing."
+                ),
+                case(d, field, spelling, None),
+            ),
+            Seed(
+                "Bounded spelling contradicts independent witness",
+                WITNESS_DIFFERS,
+                Conclusion(action="conflict"),
+                "A dictionary spelling proposal never overrides independent dissent.",
+                case(d, field, spelling, OTHER_EXAMPLE[field]),
+            ),
+        ]
+    if field == "model":
+        for raw, seen in (
+            ("CRETA", None),
+            ("Hyundai Creta", None),
+            ("Swfit", None),
+            ("Swfit", "SWIFT"),
+        ):
+            out.append(
+                Seed(
+                    "Known make and model families disagree",
+                    (P("lookup.family", "equals", "mismatch"),),
+                    Conclusion(action="conflict"),
+                    (
+                        "Known real make/model disagreement needs review; "
+                        "never replace the make or infer an identity."
+                    ),
+                    case(d, field, raw, seen, make="TOYOTA"),
+                )
+            )
+    out.append(
+        Seed(
+            "Unknown alphabetic value is unverified, not proven noise",
+            (P("lookup.plausible", "equals", "yes"),),
+            Conclusion(action="unverified"),
+            (
+                "Dictionary absence cannot prove an anomaly. "
+                "Preserve and list unknown plausible values separately."
+            ),
+            case(d, field, "Uncatalogued Prototype", None),
+        )
+    )
+    return out
+
+
+def acquire_coverage(tree: Tree, dictionaries: Dictionaries, *, version: int = 1) -> Tree:
+    for item in coverage_seeds(dictionaries, tree.field):
+        before = evaluate(tree, item.case).outcome
+        # An operator exception may already cover it. Preserve that exact outcome.
+        from cleanse.rdr import resolve
+
+        wanted = resolve(item.conclusion, item.case, item.label)
+        if before.key() == wanted.key():
+            continue
+        tree, rule, _ = add_rule(
+            tree,
+            item.case,
+            label=item.label,
+            predicates=item.predicates,
+            conclusion=item.conclusion,
+            rationale=item.rationale,
+            actor="coverage-1",
+            created_at=SEEDED_AT,
+            knowledge_version=version,
+        )
+        failed = [r for r in check_cornerstones(tree, new_rule=rule.id) if not r.passed]
+        if failed:
+            raise RuleRefused(f"Coverage upgrade regresses cornerstone {failed[0].rule_id}")
+    return tree

@@ -1,6 +1,6 @@
 {
-  "dictionary_digest": "f6c8087ea97ae93fc000a981b3bde1576bd6ed6902e6ba9eb6ce2dc6a36eec2b",
-  "dictionary_version": "cleanse-dict-2",
+  "dictionary_digest": "cb55efec8448b8a0579c37670877e00be0de344a4ec4bf5cac900701b69add8b",
+  "dictionary_version": "cleanse-dict-3",
   "errors": [],
   "fields": {
     "body": {
@@ -13,11 +13,10 @@
     "colour": {
       "abstained_conflict": 4,
       "abstained_missing": 4,
-      "abstained_unresolved": 4,
       "clean_flagged_conflict": 2,
       "clean_kept": 108,
       "clean_values": 110,
-      "corrected": 28,
+      "corrected": 32,
       "noisy_values": 40
     },
     "make": {
@@ -31,16 +30,15 @@
     "model": {
       "abstained_conflict": 4,
       "abstained_missing": 4,
-      "abstained_unresolved": 4,
       "clean_flagged_conflict": 2,
       "clean_kept": 104,
       "clean_values": 106,
-      "corrected": 32,
+      "corrected": 36,
       "noisy_values": 44
     }
   },
   "knowledge": "seed v1",
-  "knowledge_digest": "402669c437857c598d214889ecec5840ed3cef14545661835b4562a53b91a6ec",
+  "knowledge_digest": "4ba3018046dd3343c4a53fdc7c57fed8a1901d9c3a54055ecd432bf7aecf0348",
   "note": "Hand-set rules and thresholds; validation labels were inspected while setting the fuzzy minimum 0.70 and the witness link bound/margin 1.0. Not an accuracy claim for real data; the test split is untouched.",
   "part_a_baseline_unlabelled": {
     "body:clean": 4000,

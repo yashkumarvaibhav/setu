@@ -33,7 +33,7 @@ from cleanse.rdr import (
     check_cornerstones,
     evaluate,
 )
-from cleanse.seed import SEEDED_AT, seed_trees
+from cleanse.seed import SEEDED_AT, acquire_coverage, seed_trees
 from common.model import ContractModel
 from common.records import content_hash
 
@@ -136,11 +136,46 @@ class KnowledgeStore:
             self._write(state)
             return state
         try:
-            return State.model_validate_json(self.path.read_bytes())
+            state = State.model_validate_json(self.path.read_bytes())
         except (ValidationError, ValueError, OSError) as exc:
             raise KnowledgeUnreadable(
                 f"{STORE_RELATIVE} is unreadable; restore it from backup. It is not reseeded."
             ) from exc
+
+        base = state.versions[-1]
+        if base.dictionary_digest == self.dictionaries.digest:
+            return state
+        if base.dictionary_version not in ("cleanse-dict-1", "cleanse-dict-2"):
+            raise KnowledgeUnreadable(
+                "Dictionary differs from published knowledge; explicit supported upgrade required. "
+                "Existing state preserved."
+            )
+        try:
+            trees = {
+                f: acquire_coverage(t, self.dictionaries, version=base.version + 1)
+                for f, t in base.trees.items()
+            }
+        except RuleRefused as exc:
+            raise KnowledgeUnreadable(
+                f"Coverage upgrade refused: {exc}; existing rules/drafts preserved."
+            ) from exc
+        version = Version(
+            version=base.version + 1,
+            parent=base.version,
+            created_at=now(),
+            actor="coverage-1",
+            rationale=(
+                "Append conservative coverage rules and dictionary v3; "
+                "preserve operator history/drafts."
+            ),
+            dictionary_version=self.dictionaries.version,
+            dictionary_digest=self.dictionaries.digest,
+            trees=trees,
+            digest=version_digest(trees, self.dictionaries.digest),
+        )
+        state = state.model_copy(update={"versions": (*state.versions, version)})
+        self._write(state)
+        return state
 
     def _write(self, state: State) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

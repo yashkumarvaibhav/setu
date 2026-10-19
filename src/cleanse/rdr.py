@@ -249,6 +249,7 @@ class Tree(ContractModel):
 def resolve(conclusion: Conclusion, case: Case, label: str) -> Outcome:
     action = conclusion.action
     fixed: dict[str, Status] = {
+        "unverified": "unverified",
         "keep": "clean",
         "missing": "missing",
         "unresolved": "unresolved",

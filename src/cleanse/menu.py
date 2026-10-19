@@ -26,6 +26,10 @@ FEATURES: dict[str, str] = {
         "Dictionary result: missing, canonical, alias, ambiguous, multiple, partial, "
         "fuzzy or unknown"
     ),
+    "lookup.safe_typo": "Unique one-edit or adjacent-transposition dictionary spelling (yes/no)",
+    "lookup.plausible": "Unknown alphabetic value without recognized fragments (yes/no)",
+    "lookup.family": "Known make/model family: compatible, mismatch or unknown",
+    "lookup.parsed_make": "Leading make parsed separately from the model text",
     "lookup.candidate": "Dictionary value named by the phrase cover or fuzzy match",
     "lookup.matched": "Dictionary phrase(s) found in the value",
     "lookup.residue": "Tokens no dictionary phrase explains",
@@ -79,6 +83,7 @@ FEATURE_OPERATORS = frozenset({"same_as", "differs_from"})
 
 type Action = Literal[
     "keep",
+    "unverified",
     "missing",
     "unresolved",
     "conflict",
@@ -88,6 +93,7 @@ type Action = Literal[
 ]
 ACTIONS: dict[Action, str] = {
     "keep": "Clean: no change",
+    "unverified": "Unknown but plausible: unverified, no change",
     "missing": "Missing context: stays unknown, nothing invented",
     "unresolved": "Unresolved anomaly: no change",
     "conflict": "Context conflict: no change, needs review",
@@ -96,9 +102,10 @@ ACTIONS: dict[Action, str] = {
     "propose_value": "Propose a named dictionary value",
 }
 
-type Status = Literal["clean", "missing", "unresolved", "conflict", "proposed"]
+type Status = Literal["clean", "missing", "unresolved", "conflict", "proposed", "unverified"]
 STATUS_LABELS: dict[Status, str] = {
     "clean": "Clean",
+    "unverified": "Unknown but plausible (unverified)",
     "missing": "Missing context (unknown)",
     "unresolved": "Unresolved anomaly",
     "conflict": "Context conflict",

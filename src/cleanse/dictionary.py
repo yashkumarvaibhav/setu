@@ -10,7 +10,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from dataclasses import field as data_field
 from pathlib import Path
 from typing import Literal
 
@@ -79,6 +80,10 @@ class Lookup:
     score: float | None
     competitors: tuple[tuple[str, float], ...]
     explanation: str
+    safe_typo: bool = False
+    plausible: bool = False
+    family_state: str = "unknown"
+    parsed_make: str | None = None
 
 
 @dataclass(frozen=True)
@@ -87,6 +92,7 @@ class Dictionaries:
     digest: str
     fuzzy: FuzzyConfig
     fields: dict[str, FieldDictionary]
+    model_families: dict[str, tuple[str, ...]] = data_field(default_factory=dict)
 
     def canonical(self, field: str) -> tuple[str, ...]:
         return self.fields[field].canonical
@@ -98,7 +104,113 @@ class Dictionaries:
             total += weight * float(value or 0)
         return total
 
-    def lookup(self, field: str, raw: str | None) -> Lookup:
+    @staticmethod
+    def one_edit(left: str, right: str) -> bool:
+        """One ordinary edit or one adjacent transposition, with no learned costs."""
+        if left == right:
+            return True
+        if abs(len(left) - len(right)) > 1:
+            return False
+        if len(left) == len(right):
+            diff = [i for i, (a, b) in enumerate(zip(left, right, strict=True)) if a != b]
+            return len(diff) == 1 or (
+                len(diff) == 2
+                and diff[1] == diff[0] + 1
+                and left[diff[0]] == right[diff[1]]
+                and left[diff[1]] == right[diff[0]]
+            )
+        short, long = sorted((left, right), key=len)
+        return any(long[:i] + long[i + 1 :] == short for i in range(len(long)))
+
+    def safe_near(self, field: str, text: str, candidate: str | None) -> bool:
+        if not candidate or len(text.replace(" ", "")) < 4:
+            return False
+        near = {
+            p.values[0]
+            for p in self.fields[field].phrases.values()
+            if p.kind != "ambiguous" and self.one_edit(text, p.text)
+        }
+        scored = self._fuzzy(self.fields[field], text)
+        return (
+            near == {candidate}
+            and bool(scored)
+            and scored[0][0] == candidate
+            and (len(scored) == 1 or scored[0][1] - scored[1][1] >= self.fuzzy.min_margin)
+        )
+
+    def lookup(self, field: str, raw: str | None, *, context_make: str | None = None) -> Lookup:
+        result = self._lookup(field, raw)
+        if result.state == "partial" and self.safe_near(
+            field, result.normalized or "", result.candidate
+        ):
+            result = replace(
+                result,
+                state="fuzzy",
+                explanation=result.explanation + " Whole spelling is a unique bounded edit.",
+            )
+        safe = result.state == "fuzzy" and self.safe_near(
+            field, result.normalized or "", result.candidate
+        )
+        parsed_make = None
+        if field == "model" and result.state not in ("canonical", "alias", "missing", "ambiguous"):
+            words = result.tokens
+            # Elementise a leading make phrase separately from the model. Never drop residue.
+            for size in range(len(words) - 1, 0, -1):
+                prefix = self.lookup("make", " ".join(words[:size]))
+                make_ok = prefix.state in ("canonical", "alias") or (
+                    prefix.state == "fuzzy"
+                    and self.safe_near("make", prefix.normalized or "", prefix.candidate)
+                )
+                if not make_ok or prefix.candidate not in self.model_families:
+                    continue
+                suffix = self._lookup("model", " ".join(words[size:]))
+                suffix_safe = suffix.state == "fuzzy" and self.safe_near(
+                    "model", suffix.normalized or "", suffix.candidate
+                )
+                if suffix.state not in ("canonical", "alias") and not suffix_safe:
+                    continue
+                parsed_make = prefix.candidate
+                result = replace(
+                    result,
+                    state="alias" if suffix.state != "fuzzy" else "fuzzy",
+                    candidate=suffix.candidate,
+                    matched=(
+                        f"{prefix.matched or prefix.normalized} + "
+                        f"{suffix.matched or suffix.normalized}"
+                    ),
+                    residue=(),
+                    score=suffix.score,
+                    competitors=suffix.competitors,
+                    explanation=(
+                        f"Parsed leading make {prefix.raw!r} as {parsed_make}; "
+                        f"model {suffix.raw!r} as {suffix.candidate}. No tokens discarded."
+                    ),
+                )
+                safe = suffix_safe or prefix.state == "fuzzy"
+                break
+        family = "unknown"
+        if field == "model" and result.candidate:
+            owners = {
+                make for make, models in self.model_families.items() if result.candidate in models
+            }
+            contexts = {m for m in (context_make, parsed_make) if m in self.model_families}
+            if owners and contexts:
+                family = "compatible" if contexts <= owners else "mismatch"
+        plausible = (
+            result.state == "unknown"
+            and bool(result.normalized)
+            and all(token.isalpha() for token in result.tokens)
+            and not {"UNKNOWN", "UNREADABLE", "INVALID", "NULL", "NONE"}.intersection(result.tokens)
+        )
+        return replace(
+            result,
+            safe_typo=safe,
+            plausible=plausible,
+            family_state=family,
+            parsed_make=parsed_make,
+        )
+
+    def _lookup(self, field: str, raw: str | None) -> Lookup:
         table = self.fields[field]
         text = normalize(raw)
         words = tuple(text.split()) if text else ()
@@ -295,11 +407,20 @@ def parse_dictionaries(raw: object) -> Dictionaries:
     digest = hashlib.sha256(
         json.dumps(raw, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
+    families = raw.get("model_families", {})
+    if not isinstance(families, dict) or any(
+        make not in fields["make"]["canonical"]
+        or not isinstance(models, list)
+        or any(model not in fields["model"]["canonical"] for model in models)
+        for make, models in families.items()
+    ):
+        raise ValueError("model_families must reference canonical make/model values")
     return Dictionaries(
         version,
         digest,
         FuzzyConfig(tuple(names), tuple(float(w) for w in weights), *map(float, bounds)),
         {name: _field(name, fields[name]) for name in FIELDS},
+        {make: tuple(models) for make, models in families.items()},
     )
 
 

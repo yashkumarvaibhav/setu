@@ -208,12 +208,12 @@ class Linker:
 @dataclass
 class LookupCache:
     dictionaries: Dictionaries
-    held: dict[tuple[str, str | None], Lookup] = field(default_factory=dict)
+    held: dict[tuple[str, str | None, str | None], Lookup] = field(default_factory=dict)
 
-    def __call__(self, field_name: str, raw: str | None) -> Lookup:
-        key = (field_name, raw)
+    def __call__(self, field_name: str, raw: str | None, context_make: str | None = None) -> Lookup:
+        key = (field_name, raw, context_make)
         if key not in self.held:
-            self.held[key] = self.dictionaries.lookup(field_name, raw)
+            self.held[key] = self.dictionaries.lookup(field_name, raw, context_make=context_make)
         return self.held[key]
 
 
@@ -314,6 +314,10 @@ def build_case(
         "lookup.matched": lookup.matched,
         "lookup.residue": " ".join(lookup.residue) or None,
         "lookup.alternatives": "|".join(lookup.alternatives) or None,
+        "lookup.safe_typo": "yes" if lookup.safe_typo else "no",
+        "lookup.plausible": "yes" if lookup.plausible else "no",
+        "lookup.family": lookup.family_state,
+        "lookup.parsed_make": lookup.parsed_make,
         "lookup.score": round(lookup.score, 6) if lookup.score is not None else None,
         "context.make": context_make,
         "witness.state": witness.state,

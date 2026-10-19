@@ -75,7 +75,7 @@ def test_blu_eval_flow_preview_add_check_publish_then_blue(gui: Any) -> None:
         data={"csrf": token(first.text), "source": "anpr", "field": "colour", "read_id": "900060"},
     )
     assert rule.status_code == 200, rule.text
-    assert "Inference stopped at <strong>colour-R7</strong>" in rule.text
+    assert "Inference stopped at <strong>colour-R10</strong>" in rule.text
     assert "<strong>else</strong> child" in rule.text
     assert 'value="partial"' in rule.text  # the current lookup state is offered first
     added = gui.gui.post(
@@ -93,7 +93,8 @@ def test_blu_eval_flow_preview_add_check_publish_then_blue(gui: Any) -> None:
     )
     checked = gui.gui.post(draft_url + "/check", data={"csrf": token(draft.text)})
     assert (
-        checked.status_code == 200 and "All 8 cornerstone cases keep their outcomes" in checked.text
+        checked.status_code == 200
+        and "All 11 cornerstone cases keep their outcomes" in checked.text
     )
     published = gui.gui.post(draft_url + "/publish", data={"csrf": token(checked.text)})
     assert published.status_code == 200 and "Published knowledge version 2" in published.text
@@ -101,7 +102,7 @@ def test_blu_eval_flow_preview_add_check_publish_then_blue(gui: Any) -> None:
     assert (
         "Proposed correction" in after.text and "proposed <strong><code>BLUE</code>" in after.text
     )
-    assert "Recorded <code>BLU_EVAL</code>" in after.text and "colour-R8" in after.text
+    assert "Recorded <code>BLU_EVAL</code>" in after.text and "colour-R11" in after.text
     assert {m for m, _, _ in gui.state["methods"]} == {"GET"}
 
 

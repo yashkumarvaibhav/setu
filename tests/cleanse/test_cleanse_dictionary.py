@@ -30,7 +30,7 @@ def test_shipped_dictionaries_are_versioned_with_a_content_digest(
     dictionaries: Dictionaries,
 ) -> None:
     raw = json.loads((ROOT / "config/cleanse/dictionaries.json").read_text())
-    assert dictionaries.version == raw["version"] == "cleanse-dict-2"
+    assert dictionaries.version == raw["version"] == "cleanse-dict-3"
     assert len(dictionaries.digest) == 64
     assert set(dictionaries.fields) == {"make", "model", "colour", "body"}
     # Values the shipped dictionaries have never seen stay outside them.
@@ -116,7 +116,7 @@ def test_fuzzy_uses_the_existing_measures_and_needs_a_margin(dictionaries: Dicti
     ("field", "raw"),
     [
         ("colour", "UNKNOWN_COLOUR"),
-        ("colour", "PURPLE"),
+        ("colour", "XRQTZ"),
         ("make", "NOTAMAKE"),
         ("model", "XYZ"),
     ],

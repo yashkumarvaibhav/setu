@@ -121,7 +121,7 @@ def test_unseen_noisy_colour_becomes_blue_only_after_a_published_contextual_exce
         created_at=NOW,
         knowledge_version=2,
     )
-    assert (where.parent_id, where.branch) == ("colour-R7", "else")
+    assert (where.parent_id, where.branch) == ("colour-R10", "else")
     assert all(r.passed for r in check_cornerstones(tree, new_rule=rule.id))
     published = Knowledge(version=2, digest="v2", trees={**knowledge.trees, "colour": tree})
     after = by_field(run(rows, published, scope="read", read_id=900060))["colour"]
@@ -236,7 +236,7 @@ def test_rto_outage_keeps_anpr_preview_with_unavailable_witnesses() -> None:
     assert (colour.status, colour.suggested) == ("proposed", "BLUE")
     rows = edited(observed={900060: {"colour_seen": "BLUEE"}})
     fuzzy = by_field(run(rows, scope="read", read_id=900060, down=("rto",)))["colour"]
-    assert fuzzy.status == "unresolved"
+    assert (fuzzy.status, fuzzy.suggested) == ("proposed", "BLUE")
     whole = run(down=("rto",))
     assert whole.counts["colour"]["proposed"] > 0 and not whole.complete
     with pytest.raises(TargetNotFound, match="RTO no response"):

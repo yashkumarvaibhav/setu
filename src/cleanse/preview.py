@@ -40,8 +40,15 @@ from common.records import NativeRecord, SnapshotReport
 from record_match.rank import comparison
 from record_match.scoring import Config
 
-ORDER: dict[str, int] = {"proposed": 0, "conflict": 1, "unresolved": 2, "missing": 3, "clean": 4}
-DEFAULT_INCLUDE: tuple[Status, ...] = ("proposed", "conflict", "unresolved")
+ORDER: dict[str, int] = {
+    "proposed": 0,
+    "conflict": 1,
+    "unresolved": 2,
+    "missing": 3,
+    "unverified": 4,
+    "clean": 5,
+}
+DEFAULT_INCLUDE: tuple[Status, ...] = ("proposed", "conflict", "unresolved", "unverified")
 LINK_TO_WITNESS = {
     "ambiguous_link": "ambiguous_link",
     "no_link": "no_link",
@@ -171,7 +178,7 @@ def preview(
         evidence: tuple[PlateInput, ...],
     ) -> None:
         raw = text(row.values.get(attribute))
-        lookup = lookups(field, raw)
+        lookup = lookups(field, raw, context_make)
         case = build_case(
             field_name=field,
             source=row.source_id,
@@ -299,7 +306,9 @@ def preview(
     )
     states = tuple(source_state(s, reports.get(s)) for s in ("anpr", "rto"))
     complete = all(s.state in ("answered", "empty") for s in states)
-    anomalies = sum(counts[f][s] for f in counts for s in ("proposed", "conflict", "unresolved"))
+    anomalies = sum(
+        counts[f][s] for f in counts for s in ("proposed", "conflict", "unresolved", "unverified")
+    )
     down = [s.source_id.upper() for s in states if s.state == "no-response"]
     capped = [s.source_id.upper() for s in states if s.state == "incomplete"]
     message = (

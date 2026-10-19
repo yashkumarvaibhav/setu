@@ -25,9 +25,9 @@ def test_validation_has_no_clean_false_positives_or_wrong_corrections() -> None:
         assert counts.get("clean_false_positive", 0) == 0, field
         assert counts.get("wrong_correction", 0) == 0, field
     fields = result["fields"]
-    assert fields["colour"]["corrected"] == 28 and fields["model"]["corrected"] == 32
+    assert fields["colour"]["corrected"] == 32 and fields["model"]["corrected"] == 36
     # Abstentions stay visible rather than being guessed away.
-    assert fields["colour"]["abstained_unresolved"] == 4
+    assert fields["colour"].get("abstained_unresolved", 0) == 0
     assert fields["body"]["abstained_clean"] == 4  # wrong canonical body, no RTO body witness
     assert all(k.endswith(":clean") for k in result["part_a_baseline_unlabelled"])
     # The committed summary is exactly what the tool produces.
