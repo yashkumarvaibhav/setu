@@ -20,6 +20,7 @@ from test_verdict import _silence, input_for
 
 from common.enforcement import FileCaseRequest, FileCaseResponse
 from common.envelope import Q1Response
+from common.source_access import KEY_HEADER, source_key
 from common.verdict import VehicleVerdict, VerdictDocument
 from mapping.owner import OWNER_MAP, REVERSE_RULE_ID
 from mediator.app import create_app
@@ -66,7 +67,10 @@ def isolated(tmp_path: Path) -> Iterator[tuple[TestClient, Path, Path]]:
     settings = load_settings(APP)
     ensure(tmp_path, settings)
     load_morth(app_root=tmp_path, settings=settings, corpus_dir=APP / CORPUS_RELATIVE)
-    client = TestClient(build_app(tmp_path, settings))
+    client = TestClient(
+        build_app(tmp_path, settings),
+        headers={KEY_HEADER: source_key(tmp_path, "morth")},
+    )
     yield client, tmp_path, settings.morth_dir(tmp_path)
 
 

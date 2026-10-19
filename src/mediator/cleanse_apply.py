@@ -120,8 +120,11 @@ def install(
         except KnowledgeUnreadable as exc:
             raise HTTPException(503, str(exc)) from exc
         catalog = SourceCatalog.from_app(root)
-        sources = ("anpr", "rto", "insurance")
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        sources: tuple[str, ...] = ("anpr", "rto", "insurance")
+        if body.scope == "all":
+            # Theft and MoRTH records name a plate; only a full scan targets them.
+            sources = (*sources, "theft", "morth")
+        with ThreadPoolExecutor(max_workers=len(sources)) as pool:
             fetched = tuple(pool.map(lambda s: fetch_snapshot(catalog, s), sources))
         reports: dict[str, SnapshotReport | None] = dict(zip(sources, fetched, strict=True))
         try:

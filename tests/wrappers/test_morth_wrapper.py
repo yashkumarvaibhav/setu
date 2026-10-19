@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from common.source_access import KEY_HEADER, source_key
 from common.vocabulary import DateFormat, PlateFormat, StorageEngine, WireFormat
 from sources.generator import FIXTURE_CLEAN_INSURED, FIXTURE_SCRAPPED_STILL_SIGHTED, Plate
 from sources.morth.load import CORPUS_RELATIVE
@@ -63,7 +64,10 @@ def write_root(tmp_path: Path, settings: Any) -> Path:
 
 @pytest.fixture
 def writer(write_root: Path, settings: Any) -> TestClient:
-    return TestClient(build_app(write_root, settings))
+    return TestClient(
+        build_app(write_root, settings),
+        headers={KEY_HEADER: source_key(write_root, "morth")},
+    )
 
 
 def _seed(root: Path, settings: Any) -> None:

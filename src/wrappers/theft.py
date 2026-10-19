@@ -36,6 +36,7 @@ from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.profile import AttributeProfile, ProfileScalar, SourceProfile
 from common.query import CandidateRequest, CandidateResponse, Cell, QueryRequest, QueryResponse
 from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
+from common.source_access import ensure_source_key
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -161,6 +162,7 @@ class TheftSource:
     def __init__(self, app_root: Path, settings: Settings | None = None) -> None:
         self._app_root = app_root
         self._settings = settings if settings is not None else load_settings(app_root)
+        ensure_source_key(app_root, SOURCE_ID)
 
     @property
     def source_id(self) -> str:
@@ -169,6 +171,12 @@ class TheftSource:
     @property
     def database(self) -> Path:
         return self._settings.theft_file(self._app_root)
+
+    def edit_connection(self) -> sqlite3.Connection:
+        """One existing-store connection for the native editor; never creates a file."""
+        if not self.database.is_file():
+            raise SourceUnavailable(f"{SOURCE_ID}: store unavailable")
+        return connect(self.database, must_exist=True)
 
     def descriptor(self) -> SourceDescriptor:
         return DESCRIPTOR

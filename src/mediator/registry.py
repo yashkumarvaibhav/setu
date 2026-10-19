@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import re
 import threading
@@ -17,7 +18,7 @@ from fastapi import FastAPI, HTTPException, Request
 from pydantic import Field
 
 from common.attachment import attach, attached_addresses
-from common.editing import RecordChange, RecordInsert, UndoChange
+from common.editing import AUDIT_GAP, RecordChange, RecordInsert, UndoChange
 from common.images import ImageEvidence
 from common.model import ContractModel
 from common.network import SOURCE_PORTS, ManagerError
@@ -61,6 +62,10 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
                 timeout=registration.budget_s,
             )
             if response.status_code >= 500:
+                with contextlib.suppress(ValueError, AttributeError):
+                    if response.json().get("detail") == AUDIT_GAP:
+                        # MoRTH changed the document but could not append its audit.
+                        raise HTTPException(502, AUDIT_GAP)
                 raise HTTPException(
                     502,
                     UNKNOWN_WRITE
@@ -271,7 +276,7 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
         return proxy("PATCH", f"/records/plate_reads/{read_id}", body)
 
     def editable(source: str) -> None:
-        if source not in {"anpr", "rto", "insurance"}:
+        if source not in {"anpr", "rto", "insurance", "theft", "morth"}:
             raise HTTPException(404, "Registry editor unavailable")
 
     @app.get("/registry/{source}/schema")

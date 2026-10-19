@@ -325,8 +325,10 @@ def install(
 
     @app.get("/audit")
     def audit(request: Request, source: str = "anpr", ref: int | None = None) -> Response:
-        if source not in ("anpr", "rto", "insurance"):
-            return render(request, "audit", error="Choose ANPR, RTO or insurance", status=422)
+        if source not in ("anpr", "rto", "insurance", "theft", "morth"):
+            return render(
+                request, "audit", error="Choose ANPR, RTO, insurance, theft or MoRTH", status=422
+            )
         try:
             entries = rpc("GET", f"/registry/{source}/audit", None)["entries"]
             entry = (

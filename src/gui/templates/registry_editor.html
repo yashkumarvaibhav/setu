@@ -1,10 +1,20 @@
+{% macro native_field(a) %}<div class="field">
+<label for="v-{{ a.name }}">{{ a.name }} · {{ a.declared_type }}{{ ' · key' if a.is_key else '' }}</label>
+{% set value = values[a.name] %}
+{% if a.declared_type == 'JSON' %}<textarea id="v-{{ a.name }}" name="v__{{ a.name }}" rows="6" spellcheck="false">{{ value if value is not none else '' }}</textarea><small>Nested JSON object stored as-is inside the document.</small>
+{% elif a.declared_type == 'BOOLEAN' %}<select id="v-{{ a.name }}" name="v__{{ a.name }}"><option value="true" {{ 'selected' if value == true else '' }}>true</option><option value="false" {{ 'selected' if value == false else '' }}>false</option></select>
+{% else %}<input id="v-{{ a.name }}" name="v__{{ a.name }}" value="{{ value if value is not none else '' }}" {% if a.declared_type in ['INTEGER','FLOAT'] %}type="number" step="{{ '1' if a.declared_type == 'INTEGER' else 'any' }}"{% elif a.declared_type == 'DATE' %}type="date"{% else %}type="text"{% endif %} {{ 'readonly' if a.is_key and action != 'insert' and not (source == 'rto' and relation == 'registration') else '' }} autocomplete="off" spellcheck="false">{% endif %}
+{% if a.nullable and a.declared_type != 'JSON' %}<label class="part-b-confirm"><input type="checkbox" name="null__{{ a.name }}" value="yes" {{ 'checked' if value is none else '' }}> Store NULL (unknown)</label>{% endif %}
+{% if a.references %}<small>References {{ a.references.relation }}.{{ a.references.attribute }} in {{ source }}.</small>{% endif %}
+{% if a.date_format %}<small>Native date format: {{ a.date_format }}</small>{% endif %}
+</div>{% endmacro %}
 <section data-density="compact">
 <p>Use the native key in the address field below to open a record directly, or browse current records.</p>
-<p>Native values stay as entered, including noisy plates, model and colour. Application writes are audited in the owning registry. Direct host edits carry no fabricated operator audit. Undo is not yet available.</p>
+<p>Native values stay as entered, including noisy plates, model and colour. Application writes are audited in the owning registry; inspect and conditionally undo them in <a href="/audit?source={{ source }}">Audit</a>. Direct host edits carry no fabricated operator audit.</p>
 <form method="get" action="/data" class="toolbar" data-editor-load>
-  <div class="field"><label for="registry-source">Registry</label><select id="registry-source" name="source">{% for s in ['anpr','rto','insurance'] %}<option value="{{ s }}" {{ 'selected' if source == s else '' }}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="registry-source">Registry</label><select id="registry-source" name="source">{% for s in ['anpr','rto','insurance','theft','morth'] %}<option value="{{ s }}" {{ 'selected' if source == s else '' }}>{{ s }}</option>{% endfor %}</select></div>
   <div class="field"><label for="registry-relation">Native relation</label><select id="registry-relation" name="relation">
-    {% for s, relations in [('anpr',['plate_reads','observed_vehicle','cameras']),('rto',['registration','owner','fitness','hypothecation']),('insurance',['policy','insurer','claim'])] %}{% for r in relations %}<option value="{{ r }}" data-source="{{ s }}" {{ 'selected' if relation == r else '' }}>{{ s }} / {{ r }}</option>{% endfor %}{% endfor %}
+    {% for s, relations in [('anpr',['plate_reads','observed_vehicle','cameras']),('rto',['registration','owner','fitness','hypothecation']),('insurance',['policy','insurer','claim']),('theft',['theft_report','scrappage']),('morth',['enforcement_case','challan'])] %}{% for r in relations %}<option value="{{ r }}" data-source="{{ s }}" {{ 'selected' if relation == r else '' }}>{{ s }} / {{ r }}</option>{% endfor %}{% endfor %}
   </select></div><button class="btn btn--ghost" type="submit">Load records</button><p data-editor-loading hidden role="status">ⓘ Loading current registry data…</p>
 </form>
 {% if list_url %}<form method="get" action="/data" class="search-form" data-editor-load>
@@ -27,15 +37,9 @@
 {% if state %}<details><summary>Before values and affected children</summary><pre class="evidence-json">{{ state|tojson(indent=2) }}</pre></details>{% endif %}
 {% if configured %}<form method="post" action="/data/review" data-editor-load>
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="source" value="{{ source }}"><input type="hidden" name="relation" value="{{ relation }}"><input type="hidden" name="key" value="{{ key|default('') }}"><input type="hidden" name="expected_hash" value="{{ expected_hash }}"><input type="hidden" name="expected_children_hash" value="{{ expected_children_hash }}">
-<div class="context-fields">{% for a in fields if a.name != 'image_ref' %}<div class="field">
-<label for="v-{{ a.name }}">{{ a.name }} · {{ a.declared_type }}{{ ' · key' if a.is_key else '' }}</label>
-{% set value = values[a.name] %}
-{% if a.declared_type == 'BOOLEAN' %}<select id="v-{{ a.name }}" name="v__{{ a.name }}"><option value="true" {{ 'selected' if value == true else '' }}>true</option><option value="false" {{ 'selected' if value == false else '' }}>false</option></select>
-{% else %}<input id="v-{{ a.name }}" name="v__{{ a.name }}" value="{{ value if value is not none else '' }}" {% if a.declared_type in ['INTEGER','FLOAT'] %}type="number" step="{{ '1' if a.declared_type == 'INTEGER' else 'any' }}"{% elif a.declared_type == 'DATE' %}type="date"{% else %}type="text"{% endif %} {{ 'readonly' if a.is_key and action != 'insert' and not (source == 'rto' and relation == 'registration') else '' }} autocomplete="off" spellcheck="false">{% endif %}
-{% if a.nullable %}<label class="part-b-confirm"><input type="checkbox" name="null__{{ a.name }}" value="yes" {{ 'checked' if value is none else '' }}> Store NULL (unknown)</label>{% endif %}
-{% if a.references %}<small>References {{ a.references.relation }}.{{ a.references.attribute }} in {{ source }}.</small>{% endif %}
-{% if a.date_format %}<small>Native date format: {{ a.date_format }}</small>{% endif %}
-</div>{% endfor %}</div>
+{% set flat = [] %}{% set groups = {} %}{% for a in fields if a.name != 'image_ref' %}{% if a.document_path and '.' in a.document_path %}{% set g = a.document_path.split('.')[0] %}{% if g not in groups %}{% set _ = groups.update({g: []}) %}{% endif %}{% set _ = groups[g].append(a) %}{% else %}{% set _ = flat.append(a) %}{% endif %}{% endfor %}
+<div class="context-fields">{% for a in flat %}{{ native_field(a) }}{% endfor %}</div>
+{% for g, members in groups.items() %}<fieldset class="native-group"><legend>{{ g }}</legend><p class="match-meta">Nested object in the stored document; each part is saved as its own field.</p><div class="context-fields">{% for a in members %}{{ native_field(a) }}{% endfor %}</div></fieldset>{% endfor %}
 {% if source == 'anpr' and relation == 'plate_reads' and action == 'insert' %}<div class="field"><label for="synthetic-image">Synthetic plate for generated image (optional, reserved ZZ block)</label><input id="synthetic-image" name="synthetic_image_plate" value="ZZ0AAA0001"><small>Separate creation evidence. Recorded plate_text stays raw. Leave blank for no reconstructible image.</small></div>{% endif %}
 <div class="field"><label for="native-reason">Reason</label><input id="native-reason" name="reason" required maxlength="500"></div>
 <div class="toolbar"><button class="btn" type="submit" name="action" value="{{ action }}">Review {{ 'insert' if action == 'insert' else 'changes' }}</button>{% if action != 'insert' %}<button class="btn btn--danger" type="submit" name="action" value="delete">Review deletion</button>{% endif %}</div><p data-editor-loading hidden role="status">ⓘ Reading current values for review…</p>
@@ -44,7 +48,7 @@
 {% if review %}<section class="card"><h2>Review {{ action }} · {{ source }} / {{ relation }}</h2>
 <h3>Before and affected child records</h3><pre class="evidence-json">{{ state|tojson(indent=2) if state else 'Expected absence' }}</pre>
 <h3>{{ 'Delete scope' if action == 'delete' else 'After values' }}</h3><pre class="evidence-json">{{ body['values']|tojson(indent=2) }}</pre>
-{% if action == 'delete' %}<p>Delete this row and the listed children for ANPR reads, RTO registrations or insurance policies. Parents with other dependencies are refused. No other registry is changed.</p>{% endif %}
+{% if action == 'delete' %}<p>{% if source == 'morth' %}Delete this one JSON document; the audit keeps its full before-image for conditional Undo.{% else %}Delete this row and the listed children for ANPR reads, RTO registrations or insurance policies. Parents with other dependencies are refused.{% endif %} No other registry is changed.</p>{% endif %}
 {% if source == 'rto' and relation == 'registration' and action == 'update' %}<p>A plate-key change updates the listed fitness and hypothecation references in this same RTO transaction. Independent registries keep their evidence.</p>{% endif %}
 <p>Reason: {{ body.reason }}</p>
 <form method="post" action="/data/save" data-editor-save><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="source" value="{{ source }}"><input type="hidden" name="relation" value="{{ relation }}"><input type="hidden" name="key" value="{{ key }}"><input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="draft" value="{{ draft }}">

@@ -2177,3 +2177,8 @@ main:focus-visible {
   align-items: center;
   min-height: var(--target-min);
 }
+
+/* SETU-0064 nested MoRTH document fields: existing field styles, tokens only. */
+.native-group { border: 1px solid var(--line); border-radius: var(--radius-md);
+  padding: var(--space-4); margin-block: var(--space-3); min-width: 0; }
+.native-group legend { padding-inline: var(--space-2); color: var(--ink); font-weight: 600; }
