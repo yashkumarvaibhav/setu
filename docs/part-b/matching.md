@@ -117,13 +117,17 @@ When main and wrappers are distributed, run the commands separately on their own
 For Compose, the equivalent literal commands are:
 
 ```bash
-docker compose -f compose.demo.yaml exec -T insurance python tools/direct_match_probe.py insurance insert
-docker compose -f compose.demo.yaml exec -T insurance python tools/direct_match_probe.py insurance update
-docker compose -f compose.demo.yaml exec -T insurance python tools/direct_match_probe.py insurance delete
+docker compose -f compose.demo.yaml exec -T insurance python - insurance insert --root /opt/setu < tools/direct_match_probe.py
+docker compose -f compose.demo.yaml exec -T insurance python - insurance update --root /opt/setu < tools/direct_match_probe.py
+docker compose -f compose.demo.yaml exec -T insurance python - insurance delete --root /opt/setu < tools/direct_match_probe.py
 ```
 
-Use the corresponding service/source name for the other four. Rebuild/transfer the
-current shared image before using new tools on another laptop. The filesystem probe
+Use the corresponding service/source name for the other four. These Bash commands
+stream the helper from the checkout on the owning host; tools/ and benchmark labels
+are deliberately absent from the image. On PowerShell, pipe
+`Get-Content -Raw tools/direct_match_probe.py` into the same `docker compose ... python - ...`
+command instead of using `<`. Rebuild/transfer the current shared image before testing
+new matching code on another laptop. The filesystem probe
 holds the same MoRTH lock and uses atomic document replacement for update. It does not
 promise an audit/Undo path for direct writes.
 
@@ -134,3 +138,13 @@ baseline while preserving it. For an authenticated ANPR edit, insert its probe, 
 `/data/990067`, edit the plate with a reason and confirmation, then refresh both
 matching directions. Restore `ZZOPBAOO67` before deleting the probe. The audit remains
 as the honest history of the explicit edit/restore; direct deletion does not erase it.
+
+## Rechecking the dense response
+
+Run a typed `ZZ0AAA0001` search in the browser. In its developer console,
+`window.setuMatchMetrics` reports response bytes, body-read time, JSON parse time,
+DOM construction time, visible cards and result DOM nodes. Resource timing reports
+compressed versus decompressed bytes for `/match/query`. DOM construction excludes
+layout/paint; those are not asserted as a measured number. The report includes three
+HTTP samples and a fresh post-restoration sample, with source snapshot/config hashes.
+It describes this synthetic local deployment, not a physical multi-laptop latency SLA.

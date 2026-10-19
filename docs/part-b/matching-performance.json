@@ -76,6 +76,111 @@
     "visible_candidates": 12,
     "expanded_record_page_size": 50,
     "source_requests_on_expand_and_paging": 0,
-    "notes": "One Brave Work browser sample. Timings descriptive; 359460 total links, including all 239564 ANPR links. Browser request time includes server/transfer and body read, excludes parse/render."
+    "notes": "One Brave Work browser sample. Timings descriptive; 359460 total links, including all 239564 ANPR links. Browser request time includes server/transfer and body read, excludes parse/render. Render times measure DOM construction, excluding layout/paint; JSON parsing is reported separately."
+  },
+  "post_restore_sample": {
+    "app_head": "0a38c01d860fbc4cfa1892689c5af06cb72efd58",
+    "elapsed_http_ms": 8033.015,
+    "server_ms": 7653.392,
+    "uncompressed_json_bytes": 22137179,
+    "gzip_level1_bytes": 1949555,
+    "evidence_links": 359460,
+    "anpr_links": 239564,
+    "candidates": 187,
+    "vehicles": 175
+  },
+  "source_snapshots": [
+    {
+      "source_id": "rto",
+      "state": "answered",
+      "reason": null,
+      "snapshot": {
+        "source_id": "rto",
+        "projection_version": "part-b-1",
+        "observed_at": "2026-10-19T02:51:11.273702Z",
+        "digest": "5f8ec2b124805554bb749a5cae90694f386553d80319985f557a40110ce2e9b7",
+        "complete": true,
+        "reason": null,
+        "cap": 10000,
+        "rows_returned": 1560,
+        "records": []
+      },
+      "latency_ms": 243.51549199491274
+    },
+    {
+      "source_id": "anpr",
+      "state": "answered",
+      "reason": null,
+      "snapshot": {
+        "source_id": "anpr",
+        "projection_version": "part-b-1",
+        "observed_at": "2026-10-19T02:51:11.384751Z",
+        "digest": "4e75e9af0bdc461da5f2dfca4520241687fd8884f4de65be92307e0bcb4a7e27",
+        "complete": true,
+        "reason": null,
+        "cap": 10000,
+        "rows_returned": 8012,
+        "records": []
+      },
+      "latency_ms": 599.6963369980222
+    },
+    {
+      "source_id": "insurance",
+      "state": "answered",
+      "reason": null,
+      "snapshot": {
+        "source_id": "insurance",
+        "projection_version": "part-b-1",
+        "observed_at": "2026-10-19T02:51:11.263603Z",
+        "digest": "33a9a5ea146f932b9ca8f26035ee0b5ac7354cb565a0e137c9c889d9ac212326",
+        "complete": true,
+        "reason": null,
+        "cap": 10000,
+        "rows_returned": 655,
+        "records": []
+      },
+      "latency_ms": 211.30987699143589
+    },
+    {
+      "source_id": "theft",
+      "state": "answered",
+      "reason": null,
+      "snapshot": {
+        "source_id": "theft",
+        "projection_version": "part-b-1",
+        "observed_at": "2026-10-19T02:51:11.176857Z",
+        "digest": "f45db3b4dc5cf3896c02a702f607234fb69142a24cb3a92afebbd2c6e97fb048",
+        "complete": true,
+        "reason": null,
+        "cap": 10000,
+        "rows_returned": 45,
+        "records": []
+      },
+      "latency_ms": 101.27995899529196
+    },
+    {
+      "source_id": "morth",
+      "state": "answered",
+      "reason": null,
+      "snapshot": {
+        "source_id": "morth",
+        "projection_version": "part-b-1",
+        "observed_at": "2026-10-19T02:51:11.197567Z",
+        "digest": "092db58ab5722929508ef64913c1e0c198b4bc15363f05d655c94e14dd64164d",
+        "complete": true,
+        "reason": null,
+        "cap": 10000,
+        "rows_returned": 60,
+        "records": []
+      },
+      "latency_ms": 121.71818199567497
+    }
+  ],
+  "scoring": {
+    "measure_version": "record-measures-1",
+    "measure_digest": "fc9ee966a33c57f5490690cadbcdf646918fd76b56088cd8186eb99542fcb173",
+    "plate_corpus_digest": "c9b4e61b46109cf007d6c1e5a5992c430d8ae5c4ae403135bb2a5c310363a889",
+    "context_corpus_digest": "5ac02b7dc4f613b2c577cf31f311baaa9df0b09c4e9c5a470e9eb6398d9ac318",
+    "corpus_coverage": "complete"
   }
 }
