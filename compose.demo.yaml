@@ -40,6 +40,9 @@ services:
     <<: *app
     profiles: [main]
     command: [main]
+    healthcheck:
+      <<: *app-health
+      start_period: 180s
     environment:
       # Left unset rather than required, so `exec main ...` needs no --env-file. A main
       # started without one fails in the container, which says what to run, instead of
