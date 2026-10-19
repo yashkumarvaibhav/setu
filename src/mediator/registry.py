@@ -70,7 +70,9 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
             if response.status_code != 200:
                 messages = {
                     401: "Write key rejected: read-only",
-                    404: "ANPR read not found" if source == "anpr" else f"{source} record not found",
+                    404: "ANPR read not found"
+                    if source == "anpr"
+                    else f"{source} record not found",
                     409: "Record changed; reload before saving",
                     422: "Invalid native edit",
                 }
