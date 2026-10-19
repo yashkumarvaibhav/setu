@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import Field, model_validator
+from pydantic import Field, ValidationError, model_validator
 
 from cleanse.dictionary import FIELDS, Dictionaries, load_dictionaries
 from cleanse.knowledge import KnowledgeStore, KnowledgeUnreadable, PublishRefused, Version
@@ -250,8 +250,16 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
         }
 
     @app.post("/cleanse/drafts")
-    def cleanse_draft(body: DraftRequest, request: Request) -> dict[str, Any]:
+    def cleanse_draft(raw: dict[str, Any], request: Request) -> dict[str, Any]:
         held_store = guarded(request)
+        try:
+            body = DraftRequest.model_validate(raw)
+        except ValidationError as exc:
+            # A readable refusal for the operator; the fixed menu is the only vocabulary.
+            reasons = "; ".join(
+                str(e["msg"]).removeprefix("Value error, ") for e in exc.errors()[:3]
+            )
+            raise HTTPException(422, f"Not a menu rule: {reasons}") from None
         proposal, _ = target_case(held_store, body)
         try:
             draft = held_store.add_draft(
