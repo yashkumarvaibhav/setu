@@ -37,6 +37,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--rounds", type=int, default=5)
     parser.add_argument(
+        "--rerun-ocr",
+        action="store_true",
+        help="reproduce only: re-run Tesseract instead of reusing the committed raw OCR",
+    )
+    parser.add_argument(
         "--dry-run",
         type=Path,
         default=None,
@@ -61,7 +66,11 @@ def main(argv: list[str] | None = None) -> int:
         path = publish.publish(out, ROOT / "docs/part-b/match-evidence.json")
         print(path)
     else:
-        print(json.dumps(publish.reproduce(out, ocr=not args.no_ocr), indent=2))
+        if out == run.RESULTS:
+            parser.error("reproduce needs --out pointing at a new, empty directory")
+        report = publish.reproduce(out, ocr=not args.no_ocr, rerun_ocr=args.rerun_ocr)
+        print(json.dumps(report, indent=2))
+        return 0 if report["match"] else 1
     return 0
 
 

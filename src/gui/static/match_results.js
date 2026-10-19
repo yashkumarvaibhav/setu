@@ -84,7 +84,7 @@
     var vehicles = result.candidates.filter(function (c) { return c.identity_kind === 'vehicle'; });
     var unresolved = result.candidates.filter(function (c) { return c.identity_kind !== 'vehicle'; });
     return [
-      {kind:'vehicle', title:'Registered vehicles · '+vehicles.length+' RTO anchors', candidates:vehicles},
+      {kind:'vehicle', title:'Registered vehicles · '+vehicles.length+' RTO anchor'+(vehicles.length === 1 ? '' : 's'), candidates:vehicles},
       {kind:'unresolved', title:'Unresolved native records · '+unresolved.length+' · identity not established', candidates:unresolved}
     ].filter(function (g) { return g.candidates.length; });
   }

@@ -102,5 +102,14 @@ def test_missing_summary_is_an_explicit_state(tmp_path: Path) -> None:
 
 
 def test_evidence_page_requires_the_operator_session() -> None:
-    response = TestClient(create_app(), follow_redirects=False).get("/match/evidence")
+    from gui.auth import OperatorAuth, hash_password
+
+    gate = OperatorAuth(
+        "test-operator",
+        hash_password("synthetic-test-password"),
+        "synthetic-operator-test-secret-only-123456789",
+        True,
+    )
+    client = TestClient(create_app(operator_auth=gate), follow_redirects=False)
+    response = client.get("/match/evidence")
     assert response.status_code in (303, 307) and "/login" in response.headers["location"]

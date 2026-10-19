@@ -1,0 +1,1956 @@
+{
+  "ablations": {
+    "blocking": {
+      "chosen_live_index": false,
+      "chosen_offline_bound": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "derived dice >= 0.3333 (offline proof; live verifies exhaustively)",
+        "reduction": 0.9657
+      },
+      "exhaustive_ms": {
+        "p50": 394.0,
+        "p95": 481.6
+      },
+      "identical_results": 40,
+      "indexed_ms": {
+        "p50": 297.0,
+        "p95": 369.3
+      },
+      "part_a_block": {
+        "blocking_loss": 18,
+        "candidate_pairs": 120768,
+        "completeness": 0.6089743589743589,
+        "index": "length + state-code block (Part A)",
+        "index_build_ms": 0.01627100027690176,
+        "possible_pairs": 187136,
+        "proved_lossless": false,
+        "reduction": 0.35465116279069764,
+        "true_pairs": 312
+      },
+      "queries": 40,
+      "weighted_index": {
+        "blocking_loss": 0,
+        "candidate_pairs": 291,
+        "completeness": 0.842948717948718,
+        "index": "folded q-gram bag (live)",
+        "index_build_ms": 42.88982600064628,
+        "possible_pairs": 187136,
+        "proved_lossless": true,
+        "reduction": 0.9984449811901505,
+        "true_pairs": 312
+      }
+    },
+    "context": {
+      "note": "Context reranks only; eligibility (and so pair P/R/F1) is identical by design.",
+      "top1_changed_queries": 0,
+      "top1_difference": 0.0,
+      "top1_difference_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "ocr": {
+      "arms": {
+        "ocr_all": {
+          "f1": 0.9474,
+          "queries": 100,
+          "recall": 0.9783,
+          "top1": 0.9783,
+          "top1_ci": [
+            0.9462,
+            1.0
+          ]
+        },
+        "ocr_top1": {
+          "f1": 0.9474,
+          "queries": 100,
+          "recall": 0.9783,
+          "top1": 0.9783,
+          "top1_ci": [
+            0.9462,
+            1.0
+          ]
+        },
+        "oracle": {
+          "f1": 0.9583,
+          "queries": 100,
+          "recall": 1.0,
+          "top1": 1.0,
+          "top1_ci": [
+            1.0,
+            1.0
+          ]
+        },
+        "recorded": {
+          "f1": 0.9474,
+          "queries": 100,
+          "recall": 0.9783,
+          "top1": 0.9783,
+          "top1_ci": [
+            0.9318,
+            1.0
+          ]
+        }
+      },
+      "by_level": {
+        "clean": {
+          "exact_any": 40,
+          "exact_top1": 40,
+          "no_read": 0,
+          "reads": 46
+        },
+        "hard": {
+          "exact_any": 0,
+          "exact_top1": 0,
+          "no_read": 0,
+          "reads": 3
+        },
+        "mild": {
+          "exact_any": 34,
+          "exact_top1": 31,
+          "no_read": 0,
+          "reads": 35
+        },
+        "moderate": {
+          "exact_any": 11,
+          "exact_top1": 11,
+          "no_read": 0,
+          "reads": 12
+        },
+        "severe": {
+          "exact_any": 0,
+          "exact_top1": 0,
+          "no_read": 0,
+          "reads": 4
+        }
+      },
+      "engine": [
+        "tesseract 5.3.4"
+      ],
+      "methods": {
+        "combo_mix3:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9783,
+          "oracle": 1.0,
+          "recorded": 0.9783
+        },
+        "combo_wlev_jaccard:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9674,
+          "oracle": 1.0,
+          "recorded": 0.8478
+        },
+        "combo_wlev_jw:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9674,
+          "oracle": 1.0,
+          "recorded": 0.8478
+        },
+        "combo_wlev_ratcliff:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9674,
+          "oracle": 1.0,
+          "recorded": 0.913
+        },
+        "dice_q2:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9783,
+          "oracle": 1.0,
+          "recorded": 0.913
+        },
+        "dice_q3:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9783,
+          "oracle": 1.0,
+          "recorded": 1.0
+        },
+        "exact_part_a:similarity": {
+          "ocr_all": 0.8587,
+          "ocr_top1": 0.837,
+          "oracle": 1.0,
+          "recorded": 0.4783
+        },
+        "jaccard_q2:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9783,
+          "oracle": 1.0,
+          "recorded": 0.913
+        },
+        "jaccard_q3:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9783,
+          "oracle": 1.0,
+          "recorded": 0.913
+        },
+        "jaro:similarity": {
+          "ocr_all": 0.9674,
+          "ocr_top1": 0.9457,
+          "oracle": 1.0,
+          "recorded": 0.9348
+        },
+        "jaro_winkler:similarity": {
+          "ocr_all": 0.913,
+          "ocr_top1": 0.8804,
+          "oracle": 1.0,
+          "recorded": 0.7609
+        },
+        "levenshtein:distance": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9674,
+          "oracle": 1.0,
+          "recorded": 0.8261
+        },
+        "levenshtein:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9674,
+          "oracle": 1.0,
+          "recorded": 0.8261
+        },
+        "overlap_q2:count": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9783,
+          "oracle": 1.0,
+          "recorded": 1.0
+        },
+        "plate_soundex:similarity": {
+          "ocr_all": 0.8587,
+          "ocr_top1": 0.837,
+          "oracle": 1.0,
+          "recorded": 0.5652
+        },
+        "ratcliff_obershelp:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9674,
+          "oracle": 1.0,
+          "recorded": 1.0
+        },
+        "tfidf_cosine:similarity": {
+          "ocr_all": 1.0,
+          "ocr_top1": 1.0,
+          "oracle": 1.0,
+          "recorded": 1.0
+        },
+        "weighted_levenshtein:distance": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9674,
+          "oracle": 1.0,
+          "recorded": 0.8478
+        },
+        "weighted_levenshtein:similarity": {
+          "ocr_all": 0.9783,
+          "ocr_top1": 0.9674,
+          "oracle": 1.0,
+          "recorded": 0.8478
+        },
+        "weighted_part_a:distance": {
+          "ocr_all": 0.913,
+          "ocr_top1": 0.9022,
+          "oracle": 1.0,
+          "recorded": 0.5435
+        }
+      },
+      "reads": 100,
+      "selection": "all distinct hypotheses, as the live UI pre-selects them (cap 32)"
+    }
+  },
+  "caveats": [
+    "Synthetic corpus: a reproducible measurement, not a real-world accuracy estimate.",
+    "The test split is small (48 vehicles, 52 bootstrap clusters); differences under about 0.04 primary are not resolvable.",
+    "Each labelled record carries at most one OCR confusion. Reads with several (ZZOAAAOOO1 has four) fall below 0.8 under the chosen combination although weighted distance alone keeps them (1.2); the real-OCR arm covers part of this.",
+    "Context weights are the hand-set SETU-0067 values; in this corpus plate evidence already ranks the true vehicle first, so context changed no top-1."
+  ],
+  "chosen": {
+    "deciding": "top1",
+    "label": "0.4 weighted edit + 0.3 Jaro-Winkler + 0.3 Dice",
+    "live_config": {
+      "eligibility": "similarity",
+      "min_similarity": 0.8,
+      "plate_measures": "weighted_levenshtein,jaro_winkler,dice",
+      "plate_weights": "0.4,0.3,0.3"
+    },
+    "method": "combo_mix3",
+    "policy": "similarity",
+    "test": "On the held-out 48 vehicles it scored 0.940 [0.89, 0.99]. It is separably better than Exact (Part A), Weighted, blocked (Part A), Edit distance (distance), Edit distance (similarity), OCR-weighted edit distance (distance), OCR-weighted edit distance (similarity), Jaro-Winkler, Plate Soundex, 0.5 weighted edit + 0.5 Jaro-Winkler, 0.5 weighted edit + 0.5 Jaccard. The test cannot separate it from 9 others; 4 of them (Bigram overlap, Dice q=3, TF-IDF cosine, Ratcliff-Obershelp) scored slightly higher (+0.011 primary). The frozen choice stands: switching after seeing the test would be selecting on it.",
+    "test_misses": {
+      "combined": {
+        "queries": 28,
+        "recall": 0.75
+      }
+    },
+    "threshold": 0.8,
+    "validation_tied": [
+      "0.4 weighted edit + 0.3 Jaro-Winkler + 0.3 Dice",
+      "Bigram overlap",
+      "Ratcliff-Obershelp",
+      "Dice q=3",
+      "TF-IDF cosine",
+      "Jaro"
+    ],
+    "why": [
+      "On the 50-vehicle validation split, 0.4 weighted edit + 0.3 Jaro-Winkler + 0.3 Dice at similarity \u2265 0.8 tied for the best combined pair F1 (0.948) with 5 other measures and won the predeclared tie-break on forward top-1 (1.000).",
+      "Its weighted-edit part prices O/0 and B/8 confusions at 0.3, while the Jaro-Winkler and Dice parts forgive the swaps and insertions that cost two full edits, so it keeps both kinds of noisy read without admitting the dense block's two-edit neighbours."
+    ]
+  },
+  "counts": {
+    "test_clusters": 52,
+    "test_entities": 48,
+    "test_forward_queries": 344,
+    "test_no_match_queries": 4,
+    "test_reverse_queries": 44,
+    "test_universe_records": 6263,
+    "validation_entities": 50
+  },
+  "dense": {
+    "corpus": {
+      "distinct_values": 738,
+      "projected_plate_records": 6709,
+      "snapshots": {
+        "anpr": 8421,
+        "insurance": 754,
+        "morth": 256,
+        "rto": 1830,
+        "theft": 241
+      },
+      "source": "in-memory snapshots built from the Part A + Part B generators"
+    },
+    "frozen": {
+      "evidence_links": 255714,
+      "p50_ms": 6879.0,
+      "p95_ms": 6960.0,
+      "plate": {
+        "eligibility": "similarity",
+        "plate_measures": "weighted_levenshtein,jaro_winkler,dice",
+        "plate_weights": "0.4,0.3,0.3",
+        "threshold": 0.8
+      },
+      "top_vehicles": [
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0001",
+          "rank_score": 0.75
+        },
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0011",
+          "rank_score": 0.699158
+        },
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0101",
+          "rank_score": 0.681
+        },
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0021",
+          "rank_score": 0.675474
+        },
+        {
+          "distance": null,
+          "plate": "ZZ-0A-AA-0031",
+          "rank_score": 0.675474
+        }
+      ],
+      "unresolved": 2,
+      "vehicles": 151
+    },
+    "measured": "rank_all only: projection, index build, verification, context, evidence; no HTTP, source reads, serialisation or rendering",
+    "provisional": {
+      "evidence_links": 359537,
+      "p50_ms": 5161.0,
+      "p95_ms": 5504.0,
+      "plate": {
+        "eligibility": "distance",
+        "plate_measures": "weighted_levenshtein",
+        "plate_weights": "1",
+        "threshold": 2.0
+      },
+      "top_vehicles": [
+        {
+          "distance": 0.0,
+          "plate": "ZZ-0A-AA-0001",
+          "rank_score": 0.75
+        },
+        {
+          "distance": 1.0,
+          "plate": "ZZ-0A-AA-0002",
+          "rank_score": 0.675
+        },
+        {
+          "distance": 1.0,
+          "plate": "ZZ-0A-AA-0003",
+          "rank_score": 0.675
+        },
+        {
+          "distance": 1.0,
+          "plate": "ZZ-0A-AA-0004",
+          "rank_score": 0.675
+        },
+        {
+          "distance": 1.0,
+          "plate": "ZZ-0A-AA-0005",
+          "rank_score": 0.675
+        }
+      ],
+      "unresolved": 12,
+      "vehicles": 175
+    },
+    "query": "ZZ0AAA0001",
+    "rounds": 5
+  },
+  "failures": [
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 0.000, needs \u2265 1.0. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.0,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Exact (Part A)",
+      "method": "exact_part_a",
+      "policy": "similarity",
+      "threshold": 1.0,
+      "why": "Exact canonical equality only finds noise-free spellings: one OCR confusion, inserted character or damaged state code is a miss."
+    },
+    {
+      "evidence": "2Z 7T GA 9172 \u2192 ZZ-7T-GA-9172: never compared (length + state-code block). The chosen method scores 0.913 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.9135,
+        "cohort": "prefix_damage",
+        "kind": "missed",
+        "method_similarity": null,
+        "query": "2Z 7T GA 9172",
+        "truth": "ZZ-7T-GA-9172"
+      },
+      "label": "Weighted, blocked (Part A)",
+      "method": "weighted_part_a",
+      "policy": "distance",
+      "threshold": 0.7,
+      "why": "Part A's resolver compares only plates with the same length and the same two leading characters, so a damaged state code (2Z\u2026, XZ\u2026) or any insertion is never compared at all; its weighted distance never gets the chance."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: distance 2.0, allowed \u2264 1.0. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.8,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Edit distance",
+      "method": "levenshtein",
+      "policy": "distance",
+      "threshold": 1.0,
+      "why": "Plain edit distance charges a full edit for O/0 or B/8, the commonest OCR confusions, so a threshold strict enough for the dense ZZ0AAA block also drops reads with two such confusions."
+    },
+    {
+      "evidence": "ZZ I0 DW 1816 \u2192 ZZ-0I-DW-1816: distance 2.0, allowed \u2264 1.1. The chosen method scores 0.830 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8302,
+        "cohort": "transposition",
+        "kind": "missed",
+        "method_similarity": 0.8,
+        "query": "ZZ I0 DW 1816",
+        "truth": "ZZ-0I-DW-1816"
+      },
+      "label": "OCR-weighted edit distance",
+      "method": "weighted_levenshtein",
+      "policy": "distance",
+      "threshold": 1.1,
+      "why": "Weighted edit distance models O/0 and B/8 directly (0.3 each), which is why it is 40% of the chosen score. Alone, a distance cannot tell an adjacent swap (2 edits) from two substitutions (2 edits): at the provisional \u2264 2, the reverse query ZZ-0A-BA-0060 returns 245 wrong records (3 for the chosen method), so validation pushes it to \u2264 1.1, which misses every transposition and combined-damage read."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 0.783, needs \u2265 0.9. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.7833,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Jaro",
+      "method": "jaro",
+      "policy": "similarity",
+      "threshold": 0.9,
+      "why": "Jaro tolerates swaps but scores O/0 as an ordinary mismatch and has no notion of plate structure; the threshold that rejects dense-block neighbours drops two-confusion reads."
+    },
+    {
+      "evidence": "2Z 7T GA 9172 \u2192 ZZ-7T-GA-9172: 0.933, needs \u2265 0.95. The chosen method scores 0.913 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.9135,
+        "cohort": "prefix_damage",
+        "kind": "missed",
+        "method_similarity": 0.9333,
+        "query": "2Z 7T GA 9172",
+        "truth": "ZZ-7T-GA-9172"
+      },
+      "label": "Jaro-Winkler",
+      "method": "jaro_winkler",
+      "policy": "similarity",
+      "threshold": 0.95,
+      "why": "Jaro-Winkler adds a bonus for a shared prefix of up to four characters. Every plate here starts ZZ and the dense block shares ZZ0AAA, so wrong vehicles are inflated and validation needs \u2265 0.95. The same Jaro 0.9333 becomes 0.9333 when OCR damages the state code (2Z 7T GA 9172, no bonus) but 0.9600 when the error is late (ZZ1ORX4Z47, prefix 4)."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 7 shared bigrams, needs \u2265 8. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.6364,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Bigram overlap",
+      "method": "overlap_q2",
+      "policy": "count",
+      "threshold": 8.0,
+      "why": "Set measures treat a plate as a set of padded 2-grams. One substituted character destroys 2 of them, so an O/0 confusion costs as much as any other substitution, and the grams carry no order."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 0.467, needs \u2265 0.55. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.4667,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Jaccard q=2",
+      "method": "jaccard_q2",
+      "policy": "similarity",
+      "threshold": 0.55,
+      "why": "Set measures treat a plate as a set of padded 2-grams. One substituted character destroys 2 of them, so an O/0 confusion costs as much as any other substitution, and the grams carry no order."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 0.333, needs \u2265 0.5. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.3333,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Jaccard q=3",
+      "method": "jaccard_q3",
+      "policy": "similarity",
+      "threshold": 0.5,
+      "why": "Set measures treat a plate as a set of padded 3-grams. One substituted character destroys 3 of them, so an O/0 confusion costs as much as any other substitution, and the grams carry no order."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 0.636, needs \u2265 0.7. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.6364,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Dice q=2",
+      "method": "dice_q2",
+      "policy": "similarity",
+      "threshold": 0.7,
+      "why": "Set measures treat a plate as a set of padded 2-grams. One substituted character destroys 2 of them, so an O/0 confusion costs as much as any other substitution, and the grams carry no order."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 0.500, needs \u2265 0.55. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.5,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Dice q=3",
+      "method": "dice_q3",
+      "policy": "similarity",
+      "threshold": 0.55,
+      "why": "Set measures treat a plate as a set of padded 3-grams. One substituted character destroys 3 of them, so an O/0 confusion costs as much as any other substitution, and the grams carry no order."
+    },
+    {
+      "evidence": "ZZ0A8A0060 \u2192 ZZ-0A-BA-0060: 0.358, needs \u2265 0.5. The chosen method scores 0.921 (\u2265 0.8, kept). The best wrong vehicle, ZZ0AAA0060, scores 0.558.",
+      "example": {
+        "chosen_similarity": 0.9215,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.3581,
+        "query": "ZZ0A8A0060",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "TF-IDF cosine",
+      "method": "tfidf_cosine",
+      "policy": "similarity",
+      "threshold": 0.5,
+      "why": "TF-IDF up-weights rare bigrams. In a corpus where most plates share ZZ0A, the rare bigrams are often exactly the OCR-damaged ones, so the damage dominates and a common-prefix neighbour can outscore the true vehicle."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 0.800, needs \u2265 0.85. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.8,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Ratcliff-Obershelp",
+      "method": "ratcliff_obershelp",
+      "policy": "similarity",
+      "threshold": 0.85,
+      "why": "Ratcliff-Obershelp rewards long common blocks; an O/0 confusion splits a block like any other mismatch, so two confusions fall under the threshold that keeps dense-block neighbours out."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 0.000, needs \u2265 1.0. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.0,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "Plate Soundex",
+      "method": "plate_soundex",
+      "policy": "similarity",
+      "threshold": 1.0,
+      "why": "Plate Soundex keeps every digit literally and codes each letter run. Here it caused no false match (546 registered plates, 546 distinct codes), so the 'discards what makes a plate unique' failure is not what this corpus shows (it merges only 47 letter series into 43 codes). It fails the other way: one O/0 or B/8 confusion changes the letter/digit runs and so the whole code."
+    },
+    {
+      "evidence": "ZZOABA006O \u2192 ZZ-0A-BA-0060: 0.883, needs \u2265 0.9. The chosen method scores 0.815 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8149,
+        "cohort": "ocr_substitution",
+        "kind": "missed",
+        "method_similarity": 0.8833,
+        "query": "ZZOABA006O",
+        "truth": "ZZ-0A-BA-0060"
+      },
+      "label": "0.5 weighted edit + 0.5 Jaro-Winkler",
+      "method": "combo_wlev_jw",
+      "policy": "similarity",
+      "threshold": 0.9,
+      "why": "Half Jaro-Winkler inherits its prefix inflation: validation needs \u2265 0.9 to keep dense-block neighbours out, which drops OCR reads."
+    },
+    {
+      "evidence": "ZZ I0 DW 1816 \u2192 ZZ-0I-DW-1816: 0.686, needs \u2265 0.7. The chosen method scores 0.830 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8302,
+        "cohort": "transposition",
+        "kind": "missed",
+        "method_similarity": 0.6857,
+        "query": "ZZ I0 DW 1816",
+        "truth": "ZZ-0I-DW-1816"
+      },
+      "label": "0.5 weighted edit + 0.5 Jaccard",
+      "method": "combo_wlev_jaccard",
+      "policy": "similarity",
+      "threshold": 0.7,
+      "why": "Half Jaccard: one substitution removes two bigrams from a ten-character plate, so swaps and insertions fall under the threshold."
+    },
+    {
+      "evidence": "XZ 3H WQ S0622 \u2192 ZZ-3H-WS-0622: 0.838, needs \u2265 0.85. The chosen method scores 0.808 (\u2265 0.8, kept).",
+      "example": {
+        "chosen_similarity": 0.8078,
+        "cohort": "combined",
+        "kind": "missed",
+        "method_similarity": 0.8377,
+        "query": "XZ 3H WQ S0622",
+        "truth": "ZZ-3H-WS-0622"
+      },
+      "label": "0.5 weighted edit + 0.5 Ratcliff",
+      "method": "combo_wlev_ratcliff",
+      "policy": "similarity",
+      "threshold": 0.85,
+      "why": "Half Ratcliff: a damaged prefix plus an insertion splits the plate into short blocks, and the \u2265 0.85 needed to keep dense-block neighbours out drops it."
+    }
+  ],
+  "headline": [
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "overlap q=2 size/prefix/position",
+        "reduction": 0.9982
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.9571,
+      "forward_f1_ci": [
+        0.9159,
+        0.9894
+      ],
+      "forward_precision": 0.9176,
+      "forward_queries": 344,
+      "forward_recall": 1.0,
+      "group": "baseline",
+      "label": "Bigram overlap",
+      "latency_ms": {
+        "n": 40,
+        "p50": 4.83,
+        "p95": 8.38
+      },
+      "method": "overlap_q2",
+      "no_match_fp_rate": 0.0,
+      "policy": "count",
+      "primary": 0.9513,
+      "primary_ci": [
+        0.9052,
+        0.988
+      ],
+      "recall_at": {
+        "1": 1.0,
+        "10": 1.0,
+        "3": 1.0
+      },
+      "reverse_f1": 0.9455,
+      "reverse_f1_ci": [
+        0.8963,
+        0.9859
+      ],
+      "reverse_precision": 0.8966,
+      "reverse_queries": 44,
+      "reverse_recall": 1.0,
+      "threshold": 8.0,
+      "top1": 1.0,
+      "top1_ci": [
+        1.0,
+        1.0
+      ],
+      "vs_chosen": {
+        "ci": [
+          -0.0367,
+          0.0
+        ],
+        "difference": -0.0113,
+        "separable": false
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "dice q=3 size/prefix/position",
+        "reduction": 0.9982
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.9571,
+      "forward_f1_ci": [
+        0.9159,
+        0.9894
+      ],
+      "forward_precision": 0.9176,
+      "forward_queries": 344,
+      "forward_recall": 1.0,
+      "group": "baseline",
+      "label": "Dice q=3",
+      "latency_ms": {
+        "n": 40,
+        "p50": 10.17,
+        "p95": 20.32
+      },
+      "method": "dice_q3",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.9513,
+      "primary_ci": [
+        0.9052,
+        0.988
+      ],
+      "recall_at": {
+        "1": 1.0,
+        "10": 1.0,
+        "3": 1.0
+      },
+      "reverse_f1": 0.9455,
+      "reverse_f1_ci": [
+        0.8963,
+        0.9859
+      ],
+      "reverse_precision": 0.8966,
+      "reverse_queries": 44,
+      "reverse_recall": 1.0,
+      "threshold": 0.55,
+      "top1": 1.0,
+      "top1_ci": [
+        1.0,
+        1.0
+      ],
+      "vs_chosen": {
+        "ci": [
+          -0.0367,
+          0.0
+        ],
+        "difference": -0.0113,
+        "separable": false
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "none (exhaustive verification)",
+        "reduction": 0.0
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.9571,
+      "forward_f1_ci": [
+        0.9159,
+        0.9894
+      ],
+      "forward_precision": 0.9176,
+      "forward_queries": 344,
+      "forward_recall": 1.0,
+      "group": "baseline",
+      "label": "Ratcliff-Obershelp",
+      "latency_ms": {
+        "n": 40,
+        "p50": 11.65,
+        "p95": 16.15
+      },
+      "method": "ratcliff_obershelp",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.9513,
+      "primary_ci": [
+        0.9052,
+        0.988
+      ],
+      "recall_at": {
+        "1": 1.0,
+        "10": 1.0,
+        "3": 1.0
+      },
+      "reverse_f1": 0.9455,
+      "reverse_f1_ci": [
+        0.8963,
+        0.9859
+      ],
+      "reverse_precision": 0.8966,
+      "reverse_queries": 44,
+      "reverse_recall": 1.0,
+      "threshold": 0.85,
+      "top1": 1.0,
+      "top1_ci": [
+        1.0,
+        1.0
+      ],
+      "vs_chosen": {
+        "ci": [
+          -0.0367,
+          0.0
+        ],
+        "difference": -0.0113,
+        "separable": false
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "none (exhaustive verification)",
+        "reduction": 0.0
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.9556,
+      "forward_f1_ci": [
+        0.915,
+        0.9889
+      ],
+      "forward_precision": 0.915,
+      "forward_queries": 344,
+      "forward_recall": 1.0,
+      "group": "baseline",
+      "label": "TF-IDF cosine",
+      "latency_ms": {
+        "n": 40,
+        "p50": 61.06,
+        "p95": 103.15
+      },
+      "method": "tfidf_cosine",
+      "no_match_fp_rate": 0.0312,
+      "policy": "similarity",
+      "primary": 0.9505,
+      "primary_ci": [
+        0.9045,
+        0.9876
+      ],
+      "recall_at": {
+        "1": 1.0,
+        "10": 1.0,
+        "3": 1.0
+      },
+      "reverse_f1": 0.9455,
+      "reverse_f1_ci": [
+        0.8963,
+        0.9859
+      ],
+      "reverse_precision": 0.8966,
+      "reverse_queries": 44,
+      "reverse_recall": 1.0,
+      "threshold": 0.5,
+      "top1": 1.0,
+      "top1_ci": [
+        1.0,
+        1.0
+      ],
+      "vs_chosen": {
+        "ci": [
+          -0.0362,
+          0.0022
+        ],
+        "difference": -0.0106,
+        "separable": false
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "derived dice >= 0.3333 (offline proof; live verifies exhaustively)",
+        "reduction": 0.9657
+      },
+      "chosen": true,
+      "clusters": 52,
+      "forward_f1": 0.9457,
+      "forward_f1_ci": [
+        0.8976,
+        0.9887
+      ],
+      "forward_precision": 0.9159,
+      "forward_queries": 344,
+      "forward_recall": 0.9776,
+      "group": "combination",
+      "label": "0.4 weighted edit + 0.3 Jaro-Winkler + 0.3 Dice",
+      "latency_ms": {
+        "n": 40,
+        "p50": 12.45,
+        "p95": 33.48
+      },
+      "method": "combo_mix3",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.9399,
+      "primary_ci": [
+        0.8879,
+        0.9873
+      ],
+      "recall_at": {
+        "1": 0.9776,
+        "10": 0.9776,
+        "3": 0.9776
+      },
+      "reverse_f1": 0.9342,
+      "reverse_f1_ci": [
+        0.8743,
+        0.9857
+      ],
+      "reverse_precision": 0.8944,
+      "reverse_queries": 44,
+      "reverse_recall": 0.9776,
+      "threshold": 0.8,
+      "top1": 0.9776,
+      "top1_ci": [
+        0.9288,
+        1.0
+      ],
+      "vs_chosen": null
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "none (exhaustive verification)",
+        "reduction": 0.0
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.9189,
+      "forward_f1_ci": [
+        0.865,
+        0.9663
+      ],
+      "forward_precision": 0.9117,
+      "forward_queries": 344,
+      "forward_recall": 0.9263,
+      "group": "baseline",
+      "label": "Jaro",
+      "latency_ms": {
+        "n": 40,
+        "p50": 11.58,
+        "p95": 15.17
+      },
+      "method": "jaro",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.9131,
+      "primary_ci": [
+        0.8567,
+        0.9639
+      ],
+      "recall_at": {
+        "1": 0.9263,
+        "10": 0.9263,
+        "3": 0.9263
+      },
+      "reverse_f1": 0.9074,
+      "reverse_f1_ci": [
+        0.8459,
+        0.9634
+      ],
+      "reverse_precision": 0.8892,
+      "reverse_queries": 44,
+      "reverse_recall": 0.9263,
+      "threshold": 0.9,
+      "top1": 0.9263,
+      "top1_ci": [
+        0.8502,
+        0.9866
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0,
+          0.061
+        ],
+        "difference": 0.0268,
+        "separable": false
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "none (exhaustive verification)",
+        "reduction": 0.0
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.9103,
+      "forward_f1_ci": [
+        0.8472,
+        0.9654
+      ],
+      "forward_precision": 0.9103,
+      "forward_queries": 344,
+      "forward_recall": 0.9103,
+      "group": "combination",
+      "label": "0.5 weighted edit + 0.5 Ratcliff",
+      "latency_ms": {
+        "n": 40,
+        "p50": 38.38,
+        "p95": 49.89
+      },
+      "method": "combo_wlev_ratcliff",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.9045,
+      "primary_ci": [
+        0.838,
+        0.9638
+      ],
+      "recall_at": {
+        "1": 0.9103,
+        "10": 0.9103,
+        "3": 0.9103
+      },
+      "reverse_f1": 0.8987,
+      "reverse_f1_ci": [
+        0.8362,
+        0.9585
+      ],
+      "reverse_precision": 0.8875,
+      "reverse_queries": 44,
+      "reverse_recall": 0.9103,
+      "threshold": 0.85,
+      "top1": 0.9103,
+      "top1_ci": [
+        0.8102,
+        0.979
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0,
+          0.0851
+        ],
+        "difference": 0.0354,
+        "separable": false
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 0.9103,
+        "index": "dice q=2 size/prefix/position",
+        "reduction": 0.9983
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.9103,
+      "forward_f1_ci": [
+        0.8472,
+        0.9654
+      ],
+      "forward_precision": 0.9103,
+      "forward_queries": 344,
+      "forward_recall": 0.9103,
+      "group": "baseline",
+      "label": "Dice q=2",
+      "latency_ms": {
+        "n": 40,
+        "p50": 12.63,
+        "p95": 21.22
+      },
+      "method": "dice_q2",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.9045,
+      "primary_ci": [
+        0.838,
+        0.9638
+      ],
+      "recall_at": {
+        "1": 0.9103,
+        "10": 0.9103,
+        "3": 0.9103
+      },
+      "reverse_f1": 0.8987,
+      "reverse_f1_ci": [
+        0.8362,
+        0.9585
+      ],
+      "reverse_precision": 0.8875,
+      "reverse_queries": 44,
+      "reverse_recall": 0.9103,
+      "threshold": 0.7,
+      "top1": 0.9103,
+      "top1_ci": [
+        0.8102,
+        0.979
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0,
+          0.0851
+        ],
+        "difference": 0.0354,
+        "separable": false
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 0.9103,
+        "index": "jaccard q=2 size/prefix/position",
+        "reduction": 0.9983
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.9103,
+      "forward_f1_ci": [
+        0.8472,
+        0.9654
+      ],
+      "forward_precision": 0.9103,
+      "forward_queries": 344,
+      "forward_recall": 0.9103,
+      "group": "baseline",
+      "label": "Jaccard q=2",
+      "latency_ms": {
+        "n": 40,
+        "p50": 9.1,
+        "p95": 17.86
+      },
+      "method": "jaccard_q2",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.9045,
+      "primary_ci": [
+        0.838,
+        0.9638
+      ],
+      "recall_at": {
+        "1": 0.9103,
+        "10": 0.9103,
+        "3": 0.9103
+      },
+      "reverse_f1": 0.8987,
+      "reverse_f1_ci": [
+        0.8362,
+        0.9585
+      ],
+      "reverse_precision": 0.8875,
+      "reverse_queries": 44,
+      "reverse_recall": 0.9103,
+      "threshold": 0.55,
+      "top1": 0.9103,
+      "top1_ci": [
+        0.8102,
+        0.979
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0,
+          0.0851
+        ],
+        "difference": 0.0354,
+        "separable": false
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 0.9103,
+        "index": "jaccard q=3 size/prefix/position",
+        "reduction": 0.9983
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.9103,
+      "forward_f1_ci": [
+        0.8472,
+        0.9654
+      ],
+      "forward_precision": 0.9103,
+      "forward_queries": 344,
+      "forward_recall": 0.9103,
+      "group": "baseline",
+      "label": "Jaccard q=3",
+      "latency_ms": {
+        "n": 40,
+        "p50": 7.24,
+        "p95": 9.84
+      },
+      "method": "jaccard_q3",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.9045,
+      "primary_ci": [
+        0.838,
+        0.9638
+      ],
+      "recall_at": {
+        "1": 0.9103,
+        "10": 0.9103,
+        "3": 0.9103
+      },
+      "reverse_f1": 0.8987,
+      "reverse_f1_ci": [
+        0.8362,
+        0.9585
+      ],
+      "reverse_precision": 0.8875,
+      "reverse_queries": 44,
+      "reverse_recall": 0.9103,
+      "threshold": 0.5,
+      "top1": 0.9103,
+      "top1_ci": [
+        0.8102,
+        0.979
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0,
+          0.0851
+        ],
+        "difference": 0.0354,
+        "separable": false
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "derived jaccard >= 0.4000 (offline proof; live verifies exhaustively)",
+        "reduction": 0.9978
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.8723,
+      "forward_f1_ci": [
+        0.7964,
+        0.9346
+      ],
+      "forward_precision": 0.9038,
+      "forward_queries": 344,
+      "forward_recall": 0.8429,
+      "group": "combination",
+      "label": "0.5 weighted edit + 0.5 Jaccard",
+      "latency_ms": {
+        "n": 40,
+        "p50": 10.09,
+        "p95": 13.97
+      },
+      "method": "combo_wlev_jaccard",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.8666,
+      "primary_ci": [
+        0.7876,
+        0.9313
+      ],
+      "recall_at": {
+        "1": 0.8429,
+        "10": 0.8429,
+        "3": 0.8429
+      },
+      "reverse_f1": 0.8609,
+      "reverse_f1_ci": [
+        0.7851,
+        0.9267
+      ],
+      "reverse_precision": 0.8796,
+      "reverse_queries": 44,
+      "reverse_recall": 0.8429,
+      "threshold": 0.7,
+      "top1": 0.8429,
+      "top1_ci": [
+        0.7251,
+        0.9398
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0228,
+          0.1432
+        ],
+        "difference": 0.0733,
+        "separable": true
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 0.8429,
+        "index": "folded q-gram bag (live)",
+        "reduction": 0.9984
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.8723,
+      "forward_f1_ci": [
+        0.7964,
+        0.9346
+      ],
+      "forward_precision": 0.9038,
+      "forward_queries": 344,
+      "forward_recall": 0.8429,
+      "group": "baseline",
+      "label": "OCR-weighted edit distance",
+      "latency_ms": {
+        "n": 40,
+        "p50": 3.71,
+        "p95": 5.22
+      },
+      "method": "weighted_levenshtein",
+      "no_match_fp_rate": 0.0,
+      "policy": "distance",
+      "primary": 0.8666,
+      "primary_ci": [
+        0.7876,
+        0.9313
+      ],
+      "recall_at": {
+        "1": 0.8429,
+        "10": 0.8429,
+        "3": 0.8429
+      },
+      "reverse_f1": 0.8609,
+      "reverse_f1_ci": [
+        0.7851,
+        0.9267
+      ],
+      "reverse_precision": 0.8796,
+      "reverse_queries": 44,
+      "reverse_recall": 0.8429,
+      "threshold": 1.1,
+      "top1": 0.8429,
+      "top1_ci": [
+        0.7251,
+        0.9398
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0228,
+          0.1432
+        ],
+        "difference": 0.0733,
+        "separable": true
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 0.8205,
+        "index": "q-gram bag",
+        "reduction": 0.9985
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.8591,
+      "forward_f1_ci": [
+        0.78,
+        0.924
+      ],
+      "forward_precision": 0.9014,
+      "forward_queries": 344,
+      "forward_recall": 0.8205,
+      "group": "baseline",
+      "label": "Edit distance",
+      "latency_ms": {
+        "n": 40,
+        "p50": 3.23,
+        "p95": 5.33
+      },
+      "method": "levenshtein",
+      "no_match_fp_rate": 0.0,
+      "policy": "distance",
+      "primary": 0.8534,
+      "primary_ci": [
+        0.7722,
+        0.9198
+      ],
+      "recall_at": {
+        "1": 0.8205,
+        "10": 0.8205,
+        "3": 0.8205
+      },
+      "reverse_f1": 0.8477,
+      "reverse_f1_ci": [
+        0.7669,
+        0.9143
+      ],
+      "reverse_precision": 0.8767,
+      "reverse_queries": 44,
+      "reverse_recall": 0.8205,
+      "threshold": 1.0,
+      "top1": 0.8205,
+      "top1_ci": [
+        0.6985,
+        0.93
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0314,
+          0.1607
+        ],
+        "difference": 0.0866,
+        "separable": true
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "none (exhaustive verification)",
+        "reduction": 0.0
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.8533,
+      "forward_f1_ci": [
+        0.7732,
+        0.9195
+      ],
+      "forward_precision": 0.9004,
+      "forward_queries": 344,
+      "forward_recall": 0.8109,
+      "group": "combination",
+      "label": "0.5 weighted edit + 0.5 Jaro-Winkler",
+      "latency_ms": {
+        "n": 40,
+        "p50": 35.97,
+        "p95": 44.83
+      },
+      "method": "combo_wlev_jw",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.8476,
+      "primary_ci": [
+        0.7669,
+        0.9157
+      ],
+      "recall_at": {
+        "1": 0.8109,
+        "10": 0.8109,
+        "3": 0.8109
+      },
+      "reverse_f1": 0.8419,
+      "reverse_f1_ci": [
+        0.7623,
+        0.9123
+      ],
+      "reverse_precision": 0.8754,
+      "reverse_queries": 44,
+      "reverse_recall": 0.8109,
+      "threshold": 0.9,
+      "top1": 0.8109,
+      "top1_ci": [
+        0.6944,
+        0.9139
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0368,
+          0.1656
+        ],
+        "difference": 0.0923,
+        "separable": true
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "none (exhaustive verification)",
+        "reduction": 0.0
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.8256,
+      "forward_f1_ci": [
+        0.7452,
+        0.8956
+      ],
+      "forward_precision": 0.8951,
+      "forward_queries": 344,
+      "forward_recall": 0.766,
+      "group": "baseline",
+      "label": "Jaro-Winkler",
+      "latency_ms": {
+        "n": 40,
+        "p50": 14.38,
+        "p95": 18.01
+      },
+      "method": "jaro_winkler",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.8199,
+      "primary_ci": [
+        0.7379,
+        0.8922
+      ],
+      "recall_at": {
+        "1": 0.766,
+        "10": 0.766,
+        "3": 0.766
+      },
+      "reverse_f1": 0.8143,
+      "reverse_f1_ci": [
+        0.7285,
+        0.89
+      ],
+      "reverse_precision": 0.8691,
+      "reverse_queries": 44,
+      "reverse_recall": 0.766,
+      "threshold": 0.95,
+      "top1": 0.766,
+      "top1_ci": [
+        0.6459,
+        0.8765
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.0594,
+          0.1999
+        ],
+        "difference": 0.12,
+        "separable": true
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 1.0,
+        "index": "none (exhaustive verification)",
+        "reduction": 0.0
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.7107,
+      "forward_f1_ci": [
+        0.5708,
+        0.8178
+      ],
+      "forward_precision": 1.0,
+      "forward_queries": 344,
+      "forward_recall": 0.5513,
+      "group": "baseline",
+      "label": "Plate Soundex",
+      "latency_ms": {
+        "n": 40,
+        "p50": 5.73,
+        "p95": 7.42
+      },
+      "method": "plate_soundex",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.7107,
+      "primary_ci": [
+        0.5708,
+        0.8178
+      ],
+      "recall_at": {
+        "1": 0.5513,
+        "10": 0.5513,
+        "3": 0.5513
+      },
+      "reverse_f1": 0.7107,
+      "reverse_f1_ci": [
+        0.5845,
+        0.8286
+      ],
+      "reverse_precision": 1.0,
+      "reverse_queries": 44,
+      "reverse_recall": 0.5513,
+      "threshold": 1.0,
+      "top1": 0.5513,
+      "top1_ci": [
+        0.3994,
+        0.6918
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.1023,
+          0.3852
+        ],
+        "difference": 0.2292,
+        "separable": true
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 36,
+        "completeness": 0.609,
+        "index": "length + state-code block (Part A)",
+        "reduction": 0.3547
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.7027,
+      "forward_f1_ci": [
+        0.568,
+        0.812
+      ],
+      "forward_precision": 1.0,
+      "forward_queries": 344,
+      "forward_recall": 0.5417,
+      "group": "baseline",
+      "label": "Weighted, blocked (Part A)",
+      "latency_ms": {
+        "n": 40,
+        "p50": 18.74,
+        "p95": 24.45
+      },
+      "method": "weighted_part_a",
+      "no_match_fp_rate": 0.0,
+      "policy": "distance",
+      "primary": 0.7027,
+      "primary_ci": [
+        0.568,
+        0.812
+      ],
+      "recall_at": {
+        "1": 0.5417,
+        "10": 0.5417,
+        "3": 0.5417
+      },
+      "reverse_f1": 0.7027,
+      "reverse_f1_ci": [
+        0.5721,
+        0.8106
+      ],
+      "reverse_precision": 1.0,
+      "reverse_queries": 44,
+      "reverse_recall": 0.5417,
+      "threshold": 0.7,
+      "top1": 0.5417,
+      "top1_ci": [
+        0.3966,
+        0.6835
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.1097,
+          0.385
+        ],
+        "difference": 0.2372,
+        "separable": true
+      }
+    },
+    {
+      "ambiguity_rate": 0.0,
+      "blocking": {
+        "blocking_loss": 0,
+        "completeness": 0.4615,
+        "index": "exact key",
+        "reduction": 0.9992
+      },
+      "chosen": false,
+      "clusters": 52,
+      "forward_f1": 0.6316,
+      "forward_f1_ci": [
+        0.4724,
+        0.7558
+      ],
+      "forward_precision": 1.0,
+      "forward_queries": 344,
+      "forward_recall": 0.4615,
+      "group": "baseline",
+      "label": "Exact (Part A)",
+      "latency_ms": {
+        "n": 40,
+        "p50": 0.55,
+        "p95": 1.45
+      },
+      "method": "exact_part_a",
+      "no_match_fp_rate": 0.0,
+      "policy": "similarity",
+      "primary": 0.6316,
+      "primary_ci": [
+        0.4724,
+        0.7558
+      ],
+      "recall_at": {
+        "1": 0.4615,
+        "10": 0.4615,
+        "3": 0.4615
+      },
+      "reverse_f1": 0.6316,
+      "reverse_f1_ci": [
+        0.4853,
+        0.751
+      ],
+      "reverse_precision": 1.0,
+      "reverse_queries": 44,
+      "reverse_recall": 0.4615,
+      "threshold": 1.0,
+      "top1": 0.4615,
+      "top1_ci": [
+        0.3092,
+        0.6075
+      ],
+      "vs_chosen": {
+        "ci": [
+          0.1623,
+          0.4823
+        ],
+        "difference": 0.3084,
+        "separable": true
+      }
+    }
+  ],
+  "plan": {
+    "plan_sha256": "e9170a4ec8c7fc35c010d4304fdca2dcb67816117815d10abed85de2cd5c77c4",
+    "primary": "mean of forward vehicle-pair F1 and reverse record-pair F1 (validation)",
+    "threshold_rule": "maximise primary; equal primary -> median grid point of the tied set (lower median); this is the plateau's middle, not a fitted value",
+    "tie_break": [
+      "forward top-1 vehicle accuracy (plate + context)",
+      "lower no-match false-positive rate",
+      "a proved lossless candidate index exists in the live runtime",
+      "a single measure over a combination",
+      "method id (deterministic)"
+    ],
+    "tie_margin": 0.01
+  },
+  "raw": {
+    "dense": "benchmarks/part-b/match-v1/dense.json",
+    "ocr": [
+      "benchmarks/part-b/match-v1/ocr-validation.json",
+      "benchmarks/part-b/match-v1/ocr-test.json"
+    ],
+    "selection": "benchmarks/part-b/match-v1/selection.json",
+    "test": "benchmarks/part-b/match-v1/test.json",
+    "validation": "benchmarks/part-b/match-v1/validation.json"
+  },
+  "reproduce": "uv run python tools/match_benchmark.py reproduce --out var/match-repro",
+  "separation": {
+    "better_than": [
+      "Exact (Part A)",
+      "Weighted, blocked (Part A)",
+      "Edit distance (distance)",
+      "Edit distance (similarity)",
+      "OCR-weighted edit distance (distance)",
+      "OCR-weighted edit distance (similarity)",
+      "Jaro-Winkler",
+      "Plate Soundex",
+      "0.5 weighted edit + 0.5 Jaro-Winkler",
+      "0.5 weighted edit + 0.5 Jaccard"
+    ],
+    "not_separable_from": [
+      "Jaro",
+      "Bigram overlap",
+      "Jaccard q=2",
+      "Jaccard q=3",
+      "Dice q=2",
+      "Dice q=3",
+      "TF-IDF cosine",
+      "Ratcliff-Obershelp",
+      "0.5 weighted edit + 0.5 Ratcliff"
+    ],
+    "statistic": "primary (chosen minus method), entity-cluster paired bootstrap, 95%",
+    "worse_than": []
+  },
+  "slices": {
+    "context": {
+      "agreeing": {
+        "plate_only_top1": 1.0,
+        "queries": 68,
+        "top1": 1.0
+      },
+      "conflicting": {
+        "plate_only_top1": 1.0,
+        "queries": 4,
+        "top1": 1.0
+      },
+      "missing": {
+        "plate_only_top1": 1.0,
+        "queries": 4,
+        "top1": 1.0
+      },
+      "noisy": {
+        "plate_only_top1": 0.9167,
+        "queries": 24,
+        "top1": 0.9167
+      },
+      "none": {
+        "plate_only_top1": 0.9773,
+        "queries": 244,
+        "top1": 0.9773
+      }
+    },
+    "noise_family": {
+      "clean": {
+        "precision": 1.0,
+        "queries": 32,
+        "recall": 1.0,
+        "top1": 1.0
+      },
+      "close_negative": {
+        "precision": 0.5,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 1.0
+      },
+      "combined": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 0.75,
+        "top1": 0.75
+      },
+      "context_missing_conflict": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 1.0
+      },
+      "deletion": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 1.0
+      },
+      "insertion": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 1.0
+      },
+      "model_colour": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 1.0
+      },
+      "no_match": {
+        "precision": 1.0,
+        "queries": 4,
+        "recall": 1.0,
+        "top1": 0.0
+      },
+      "ocr_substitution": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 1.0
+      },
+      "orphan": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 0.0
+      },
+      "prefix_damage": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 1.0
+      },
+      "separators": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 1.0
+      },
+      "transposition": {
+        "precision": 1.0,
+        "queries": 28,
+        "recall": 1.0,
+        "top1": 1.0
+      }
+    },
+    "source": {
+      "anpr": {
+        "f1": 0.9474,
+        "queries": 100,
+        "top1": 0.9783
+      },
+      "insurance": {
+        "f1": 0.9451,
+        "queries": 48,
+        "top1": 0.9773
+      },
+      "morth": {
+        "f1": 0.9451,
+        "queries": 96,
+        "top1": 0.9773
+      },
+      "theft": {
+        "f1": 0.9451,
+        "queries": 96,
+        "top1": 0.9773
+      },
+      "typed": {
+        "f1": 1.0,
+        "queries": 4,
+        "top1": 0.0
+      }
+    }
+  },
+  "task": "SETU-0068"
+}

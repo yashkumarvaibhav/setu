@@ -111,6 +111,9 @@ def install(
     from gui.cleanse_view import install as install_cleanse
 
     install_cleanse(app, templates, rpc, csrf, RegistryError)
+    from gui.evidence_view import install as install_evidence
+
+    install_evidence(app, templates, root)
 
     @app.get("/sources")
     def sources(request: Request, notice: str = "") -> Response:
