@@ -113,3 +113,9 @@ def apply_schema(conn: Any) -> None:
             cur.execute(statement)
         # B§3: additive only; existing values remain unknown until explicitly edited.
         cur.execute("ALTER TABLE registration ADD COLUMN IF NOT EXISTS colour TEXT")
+
+        # Explicit plate renames update the parent and both child keys before commit.
+        # Keep checks immediate in every other transaction; no cross-source cascade.
+        for table in ('fitness', 'hypothecation'):
+            cur.execute(f'ALTER TABLE {table} ALTER CONSTRAINT '
+                        f'{table}_registration_mark_fkey DEFERRABLE INITIALLY IMMEDIATE')

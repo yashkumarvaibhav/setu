@@ -6,13 +6,15 @@ import contextlib
 import sqlite3
 from typing import Any
 
+import psycopg
+import pymysql  # type: ignore[import-untyped]
 from fastapi import FastAPI, HTTPException, Request
 
 from common.apitoken import matches
 from common.editing import RecordChange, RecordInsert
 from common.records import PlateEdit
 from common.source_access import KEY_HEADER, source_key
-from sources.editor import Conflict, Editor
+from sources.editor import AuditFailure, Conflict, Editor
 
 
 def add_routes(app: FastAPI, source: Any, editor: Editor) -> None:
@@ -33,12 +35,23 @@ def add_routes(app: FastAPI, source: Any, editor: Editor) -> None:
             raise HTTPException(404, "Native record not found") from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
+        except (
+            psycopg.IntegrityError,
+            psycopg.DataError,
+            pymysql.IntegrityError,
+            pymysql.DataError,
+            sqlite3.IntegrityError,
+        ) as exc:
+            raise HTTPException(
+                422,
+                "Native constraint failed: check types, unique keys and source-local foreign keys",
+            ) from exc
+        except AuditFailure as exc:
+            raise HTTPException(
+                503, "Source audit failed; data rolled back; reload record and audit"
+            ) from exc
         except Exception as exc:
-            # Never reflect driver messages: they can contain values or connection credentials.
-            if isinstance(exc, sqlite3.IntegrityError) and "audit" not in str(exc):
-                raise HTTPException(
-                    422, "Native constraint failed: check key and foreign keys"
-                ) from exc
+            # Never reflect driver messages: they can contain credentials or raw values.
             raise HTTPException(503, "Source edit failed; reload record and audit") from exc
 
     @app.get("/write-access")

@@ -48,6 +48,7 @@ from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.profile import AttributeProfile, ProfileScalar, SourceProfile
 from common.query import CandidateRequest, CandidateResponse, Cell, QueryRequest, QueryResponse
 from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
+from common.source_access import ensure_source_key
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -55,7 +56,7 @@ from common.vocabulary import (
     StorageEngine,
     WireFormat,
 )
-from sources.insurance.schema import CLAIM_COLUMNS, INSURER_COLUMNS, POLICY_COLUMNS
+from sources.insurance.schema import CLAIM_COLUMNS, INSURER_COLUMNS, POLICY_COLUMNS, apply_schema
 from sources.insurance.store import connect
 from sources.settings import Settings, load_settings
 
@@ -180,7 +181,15 @@ class InsuranceSource:
 
     def __init__(self, app_root: Any = None, settings: Settings | None = None) -> None:
         self._app_root = app_root
+        ensure_source_key(app_root, SOURCE_ID)
         self._settings = settings if settings is not None else load_settings(app_root)
+
+        conn = self._open()
+        try:
+            apply_schema(conn)
+            conn.commit()
+        finally:
+            conn.close()
 
     @property
     def source_id(self) -> str:

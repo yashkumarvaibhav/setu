@@ -21,6 +21,10 @@ from common.query import Cell
 from common.records import NativeRecord, content_hash
 
 
+class AuditFailure(RuntimeError):
+    pass
+
+
 class Conflict(ValueError):
     pass
 
@@ -64,11 +68,12 @@ class Editor:
             "pg": "BIGSERIAL PRIMARY KEY",
             "maria": "BIGINT AUTO_INCREMENT PRIMARY KEY",
         }[self.dialect]
-        with self.transaction() as conn:
+        text_type = "LONGTEXT" if self.dialect == "maria" else "TEXT"
+        with self.transaction(write=True) as conn:
             self.execute(
                 conn,
                 f"""CREATE TABLE IF NOT EXISTS source_edit_audit (
-                audit_ref {identity}, entry_json TEXT NOT NULL)""",
+                audit_ref {identity}, entry_json {text_type} NOT NULL)""",
             ).close()
 
     @contextmanager
@@ -169,7 +174,8 @@ class Editor:
                 if not a.nullable:
                     raise ValueError(f"{name} is required")
             elif a.declared_type == "INTEGER":
-                if type(v) is not int or not -(2**31) <= v < 2**31:
+                limit = 63 if self.source == "anpr" else 31
+                if type(v) is not int or not -(2**limit) <= v < 2**limit:
                     raise ValueError(f"{name} requires a native integer")
             elif a.declared_type == "BOOLEAN":
                 if type(v) is not bool:
@@ -196,6 +202,25 @@ class Editor:
             elif not isinstance(v, str):
                 raise ValueError(f"{name} requires text")
             result[name] = v
+        if self.source == "insurance":
+            lengths = {
+                "insurer_code": 8,
+                "insurer_name": 80,
+                "irdai_licence": 20,
+                "policy_no": 24,
+                "cover_type": 13,
+                "start_dt": 10,
+                "end_dt": 10,
+                "pol_status": 12,
+                "claim_id": 20,
+                "claim_dt": 10,
+                "claim_status": 12,
+            }
+            for name, maximum in lengths.items():
+                if isinstance(result.get(name), str) and len(result[name]) > maximum:
+                    raise ValueError(f"{name} exceeds native length {maximum}")
+            if result.get("cover_type") not in {None, "COMPREHENSIVE", "THIRD_PARTY", "OWN_DAMAGE"}:
+                raise ValueError("cover_type requires COMPREHENSIVE, THIRD_PARTY or OWN_DAMAGE")
         if self.source == "anpr":
             if "image_ref" in values and values["image_ref"] is not None:
                 raise ValueError("image_ref is immutable source-owned evidence")
@@ -237,6 +262,12 @@ class Editor:
         with self.transaction(write=True) as conn:
             before = self.row(conn, relation, key)
             children = self.children(conn, relation, key)
+            image_before = None
+            if self.source == "anpr" and relation == "plate_reads":
+                cur = self.execute(conn, "SELECT * FROM anpr_images WHERE read_id=?", (key,))
+                meta = cur.fetchone()
+                image_before = dict(meta) if meta else None
+                cur.close()
             if insert:
                 if before is not None:
                     raise Conflict("Record already exists; reload before inserting")
@@ -313,7 +344,15 @@ class Editor:
                     else {"source_id": self.source, "relation": relation, "key": row.key}
                 )
 
+            image_after = None
+            if self.source == "anpr" and relation == "plate_reads" and after is not None:
+                cur = self.execute(conn, "SELECT * FROM anpr_images WHERE read_id=?", (new_key,))
+                meta = cur.fetchone()
+                image_after = dict(meta) if meta else None
+                cur.close()
             entry = dict(
+                image_before=image_before,
+                image_after=image_after,
                 old_locator=locator(before),
                 new_locator=locator(after),
                 before=None if before is None else before.values,
@@ -336,7 +375,10 @@ class Editor:
             sql = f"INSERT INTO source_edit_audit(entry_json) VALUES ({self.ph})"
             if self.dialect == "pg":
                 sql += " RETURNING audit_ref"
-            cur = self.execute(conn, sql, (json.dumps(entry, sort_keys=True),))
+            try:
+                cur = self.execute(conn, sql, (json.dumps(entry, sort_keys=True),))
+            except Exception as exc:
+                raise AuditFailure("Source audit failed; data rolled back") from exc
             ref = cur.fetchone()["audit_ref"] if self.dialect == "pg" else cur.lastrowid
             cur.close()
             return {

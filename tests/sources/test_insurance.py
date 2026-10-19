@@ -99,7 +99,7 @@ def test_schema_matches_section_4_2(settings: Any, loaded: Any) -> None:
     conn = connect(settings)
     try:
         schema = settings.insurance_database
-        assert _tables(conn, schema) == {"insurer", "policy", "claim"}
+        assert _tables(conn, schema) - {"source_edit_audit"} == {"insurer", "policy", "claim"}
         insurer = _columns(conn, schema, "insurer")
         policy = _columns(conn, schema, "policy")
         claim = _columns(conn, schema, "claim")
@@ -118,8 +118,8 @@ def test_schema_matches_section_4_2(settings: Any, loaded: Any) -> None:
             "pol_status",
         ]
         assert policy["policy_no"]["COLUMN_KEY"] == "PRI"
-        assert policy["vehicle_regn"]["DATA_TYPE"] == "varchar"
-        assert policy["vehicle_regn"]["CHARACTER_MAXIMUM_LENGTH"] == 16
+        assert policy["vehicle_regn"]["DATA_TYPE"] == "text"
+        assert policy["vehicle_regn"]["CHARACTER_MAXIMUM_LENGTH"] >= 65535
         assert policy["cover_type"]["DATA_TYPE"] == "enum"
         column_type = str(policy["cover_type"]["COLUMN_TYPE"])
         for label in COVER:

@@ -117,6 +117,15 @@ def create_app(
         image_routes(app, source)
         add_routes(app, source)
 
+    if source.source_id in {'rto', 'insurance'}:
+        from sources.editor import Editor
+        from wrappers.insurance import InsuranceSource
+        from wrappers.native_edit import add_routes as native_routes
+        from wrappers.rto import RtoSource
+        assert isinstance(source, RtoSource | InsuranceSource)
+        native_routes(app, source, Editor(source.descriptor(), source._open,
+                                          'pg' if source.source_id == 'rto' else 'maria'))
+
     if hasattr(source, "records"):
         @app.get("/records")
         def records() -> Response:

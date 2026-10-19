@@ -117,7 +117,9 @@ def test_schema_matches_section_4_3(settings: Any, loaded: Any) -> None:
     assert loaded is not None
     conn = connect(settings)
     try:
-        assert _tables(conn) == {"owner", "registration", "fitness", "hypothecation"}
+        assert _tables(conn) - {"source_edit_audit"} == {
+            "owner", "registration", "fitness", "hypothecation"
+        }
         owner = _columns(conn, "owner")
         registration = _columns(conn, "registration")
         fitness = _columns(conn, "fitness")

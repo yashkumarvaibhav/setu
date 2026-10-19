@@ -64,3 +64,12 @@ def apply_schema(conn: Any) -> None:
     with conn.cursor() as cur:
         for statement in DDL:
             cur.execute(statement)
+
+        # Formatting/noise is source evidence, including plates longer than VARCHAR(16).
+        cur.execute("SELECT DATA_TYPE FROM information_schema.COLUMNS "
+                    "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='policy' "
+                    "AND COLUMN_NAME='vehicle_regn'")
+        row = cur.fetchone()
+        kind = next(iter(row.values())) if isinstance(row, dict) else row[0]
+        if kind != 'text':
+            cur.execute('ALTER TABLE policy MODIFY vehicle_regn TEXT NOT NULL')

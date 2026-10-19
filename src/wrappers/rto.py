@@ -37,6 +37,7 @@ from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.profile import AttributeProfile, ProfileScalar, SourceProfile
 from common.query import CandidateRequest, CandidateResponse, Cell, QueryRequest, QueryResponse
 from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
+from common.source_access import ensure_source_key
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -230,6 +231,7 @@ class RtoSource:
 
     def __init__(self, app_root: Any = None, settings: Settings | None = None) -> None:
         self._app_root = app_root
+        ensure_source_key(app_root, SOURCE_ID)
         self._settings = (
             settings if settings is not None else load_settings(app_root)
         )

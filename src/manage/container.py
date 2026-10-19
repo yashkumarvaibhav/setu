@@ -235,8 +235,8 @@ def main(argv: list[str] | None = None) -> int:
         if role == "write-token":
             from common.source_access import source_key
 
-            if len(args) != 2 or args[1] != "anpr":
-                raise ManagerError("usage: write-token anpr (other sources land later)")
+            if len(args) != 2 or args[1] not in {"anpr", "rto", "insurance"}:
+                raise ManagerError("usage: write-token anpr|rto|insurance")
             print(source_key(ROOT, args[1]))
             return 0
         if role == "connect":
