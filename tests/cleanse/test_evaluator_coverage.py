@@ -291,6 +291,28 @@ def test_dictionary_upgrade_refuses_operator_cornerstone_regression_without_writ
     )
     store.check(draft.id)
     store.publish(draft.id, "operator")
+    # A genuine pre-coverage store has no derived coverage features in frozen cases.
+    legacy = store.state()
+    versions = []
+    derived = {"lookup.safe_typo", "lookup.plausible", "lookup.family", "lookup.parsed_make"}
+    for version in legacy.versions:
+        legacy_trees = {}
+        for field, tree in version.trees.items():
+            rules = {}
+            for rule_id, rule in tree.rules.items():
+                stone = rule.cornerstone
+                if stone is not None:
+                    stone = stone.model_copy(
+                        update={"case": {k: v for k, v in stone.case.items() if k not in derived}}
+                    )
+                rules[rule_id] = rule.model_copy(update={"cornerstone": stone})
+            legacy_trees[field] = tree.model_copy(update={"rules": rules})
+        versions.append(
+            version.model_copy(
+                update={"trees": legacy_trees, "digest": version_digest(legacy_trees, old.digest)}
+            )
+        )
+    store._write(legacy.model_copy(update={"versions": tuple(versions)}))
     before = store.path.read_bytes()
     with pytest.raises(KnowledgeUnreadable, match="regresses cornerstone"):
         KnowledgeStore(tmp_path, d).current()

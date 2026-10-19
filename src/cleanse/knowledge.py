@@ -18,6 +18,7 @@ from typing import Final, Literal
 from pydantic import Field, ValidationError
 
 from cleanse.dictionary import FIELDS, Dictionaries
+from cleanse.features import Witness, build_case
 from cleanse.menu import Case
 from cleanse.preview import Knowledge
 from cleanse.rdr import (
@@ -106,6 +107,41 @@ def version_digest(trees: dict[str, Tree], dictionary_digest: str) -> str:
     )
 
 
+def check_current_cornerstones(trees: dict[str, Tree], dictionaries: Dictionaries) -> None:
+    """Rebuild derived target features without editing immutable historical cases.
+
+    Legacy cases predate coverage features. Traversing only their frozen feature dicts
+    would miss a regression caused by a newly recognized spelling or phrase.
+    """
+    for field, tree in trees.items():
+        for rule in tree.rules.values():
+            stone = rule.cornerstone
+            if stone is None:
+                continue
+            raw, context = stone.case.get("value.raw"), stone.case.get("context.make")
+            lookup = dictionaries.lookup(
+                field,
+                None if raw is None else str(raw),
+                context_make=None if context is None else str(context),
+            )
+            derived = build_case(
+                field_name=field,
+                source=str(stone.case.get("source") or "anpr"),
+                relation=str(stone.case.get("relation") or "observed_vehicle"),
+                lookup=lookup,
+                context_make=None if context is None else str(context),
+                witness=Witness(state="no_link"),
+            )
+            current = {
+                **stone.case,
+                **{k: v for k, v in derived.items() if k.startswith(("value.", "lookup."))},
+            }
+            if evaluate(tree, current).outcome.key() != stone.expected.key():
+                raise RuleRefused(
+                    f"Dictionary upgrade regresses cornerstone {rule.id} on current lookup features"
+                )
+
+
 class KnowledgeStore:
     """Single-process store; a lock serialises read-modify-write within the mediator."""
 
@@ -155,6 +191,7 @@ class KnowledgeStore:
                 f: acquire_coverage(t, self.dictionaries, version=base.version + 1)
                 for f, t in base.trees.items()
             }
+            check_current_cornerstones(trees, self.dictionaries)
         except RuleRefused as exc:
             raise KnowledgeUnreadable(
                 f"Coverage upgrade refused: {exc}; existing rules/drafts preserved."

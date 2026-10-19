@@ -41,8 +41,10 @@ no learned matcher, dependency or Part A schema-weight change was added.
 
 The knowledge store appends the supported dictionary upgrade; it retains earlier
 versions, operator rules and drafts. A prior draft becomes stale and must be acquired
-again on the new version before publication. A cornerstone regression refuses the
-upgrade with the original file intact. Knowledge publication never changes a source.
+again on the new version before publication. The upgrade also rebuilds dictionary-derived
+target features from each preserved raw cornerstone and its recorded context, so legacy cases missing new features cannot hide
+a regression. A regression refuses the upgrade with the original file intact. Knowledge
+publication never changes a source.
 
 ## What the original residuals meant
 
