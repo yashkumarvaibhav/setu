@@ -56,4 +56,8 @@ erDiagram
         real speed_kmph
         text image_ref
     }
+    source_edit_audit {
+        integer audit_ref PK
+        text entry_json
+    }
 ```

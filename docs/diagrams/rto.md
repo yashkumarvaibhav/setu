@@ -45,4 +45,8 @@ erDiagram
         text rto_code
         text colour
     }
+    source_edit_audit {
+        bigint audit_ref PK
+        text entry_json
+    }
 ```

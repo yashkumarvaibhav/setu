@@ -24,12 +24,16 @@ erDiagram
     }
     policy {
         varchar policy_no PK
-        varchar vehicle_regn
+        text vehicle_regn
         varchar insurer_code FK
         enum cover_type
         varchar start_dt
         varchar end_dt
         decimal premium_inr
         varchar pol_status
+    }
+    source_edit_audit {
+        bigint audit_ref PK
+        longtext entry_json
     }
 ```
