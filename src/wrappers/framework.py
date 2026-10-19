@@ -139,6 +139,14 @@ def create_app(
             initialize=source.database.is_file(),
         )
 
+    if source.source_id == "morth":
+        from wrappers.morth import MorthSource
+        from wrappers.morth_edit import MorthEditor
+        from wrappers.native_edit import add_routes as native_routes
+
+        assert isinstance(source, MorthSource)
+        native_routes(app, source, MorthEditor(source), initialize=False)
+
     if hasattr(source, "records"):
         @app.get("/records")
         def records() -> Response:

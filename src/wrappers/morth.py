@@ -34,6 +34,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
+from common.apitoken import matches
 from common.descriptor import (
     AttributeDescriptor,
     RelationDescriptor,
@@ -54,6 +55,7 @@ from common.query import (
     RangePredicate,
 )
 from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
+from common.source_access import KEY_HEADER, ensure_source_key, source_key
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -215,6 +217,7 @@ class MorthSource:
     def __init__(self, app_root: Path, settings: Settings | None = None) -> None:
         self._app_root = app_root
         self._settings = settings if settings is not None else load_settings(app_root)
+        ensure_source_key(app_root, SOURCE_ID)
 
     @property
     def source_id(self) -> str:
@@ -348,6 +351,10 @@ class MorthSource:
         first, last = _split_name(request.reported_by)
         manifest = self._read_manifest(root)
         sequence = int(manifest.get("next_case_seq", 1))
+        # The native editor may insert an explicit case_ref: never reuse or overwrite one.
+        while (root / ENFORCEMENT_CASE / f"MORTH-{datetime.now(UTC).year}-{sequence:06d}.json"
+               ).exists():
+            sequence += 1
         case_ref = f"MORTH/{datetime.now(UTC).year}/{sequence:06d}"
         document = {
             "case_ref": case_ref,
@@ -363,7 +370,8 @@ class MorthSource:
             },
         }
         path = root / ENFORCEMENT_CASE / f"{case_ref.replace('/', '-')}.json"
-        path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        with path.open("x", encoding="utf-8") as handle:
+            handle.write(json.dumps(document, indent=2, sort_keys=True) + "\n")
         manifest["next_case_seq"] = sequence + 1
         collections = manifest.get("collections")
         if isinstance(collections, dict) and ENFORCEMENT_CASE in collections:
@@ -518,6 +526,12 @@ def build_app(app_root: Path, settings: Settings | None = None) -> FastAPI:
 
     @app.post("/case")
     async def file_case(request: Request) -> JSONResponse:
+        # The same source-scoped write key as the native editor (SETU-0064).
+        if not matches(request.headers.get(KEY_HEADER), source_key(app_root, SOURCE_ID)):
+            return JSONResponse(
+                {"error": {"code": "UNAUTHORIZED", "message": "Missing or rejected write key"}},
+                401,
+            )
         try:
             body = await request.json()
         except ValueError:

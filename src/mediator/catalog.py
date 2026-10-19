@@ -45,6 +45,7 @@ from common.result import (
     SourceResult,
 )
 from common.service_config import service_config, service_url
+from common.source_access import KEY_HEADER, stored_key
 from common.vocabulary import WireFormat
 
 from .wire import WireError, parse_descriptor, payload_of
@@ -129,10 +130,12 @@ class SourceCatalog:
     registrations: tuple[SourceRegistration, ...]
     client: httpx.Client | None = None
     cache: dict[str, CachedDescriptor] = field(default_factory=dict)
+    app_root: Path | None = None
+    """Where main keeps attached source write keys (capabilities, never DB credentials)."""
 
     @classmethod
     def from_app(cls, app_root: Path, client: httpx.Client | None = None) -> SourceCatalog:
-        return cls(registrations=load_registrations(app_root), client=client)
+        return cls(registrations=load_registrations(app_root), client=client, app_root=app_root)
 
     @property
     def source_ids(self) -> tuple[str, ...]:
@@ -340,9 +343,18 @@ class SourceCatalog:
     ) -> httpx.Response:
         url = registration.url(path)
         payload = dict(body)
+        headers: dict[str, str] = {}
+        if self.app_root is not None:
+            # `POST /case` takes the same source-scoped key as the MoRTH editor. Without
+            # an attached key the wrapper answers 401 and nothing is filed (`§14.2`).
+            key = stored_key(self.app_root, registration.source_id, registration.base_url)
+            if key is not None:
+                headers[KEY_HEADER] = key
         if self.client is not None:
-            return self.client.post(url, json=payload, timeout=registration.budget_s)
-        return httpx.post(url, json=payload, timeout=registration.budget_s)
+            return self.client.post(
+                url, json=payload, headers=headers, timeout=registration.budget_s
+            )
+        return httpx.post(url, json=payload, headers=headers, timeout=registration.budget_s)
 
     def _no_response(
         self,

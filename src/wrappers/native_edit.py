@@ -14,10 +14,12 @@ from common.apitoken import matches
 from common.editing import RecordChange, RecordInsert, UndoChange
 from common.records import PlateEdit
 from common.source_access import KEY_HEADER, source_key
-from sources.editor import AuditFailure, Conflict, Editor
+from sources.editor import AuditFailure, Conflict
+from wrappers.morth_edit import AUDIT_GAP, AuditGap
 
 
-def add_routes(app: FastAPI, source: Any, editor: Editor, *, initialize: bool = True) -> None:
+def add_routes(app: FastAPI, source: Any, editor: Any, *, initialize: bool = True) -> None:
+    """``editor`` is a SQL `Editor` or the document-store `MorthEditor` (same surface)."""
     if initialize:
         editor.migrate()
 
@@ -47,6 +49,9 @@ def add_routes(app: FastAPI, source: Any, editor: Editor, *, initialize: bool = 
                 422,
                 "Native constraint failed: check types, unique keys and source-local foreign keys",
             ) from exc
+        except AuditGap as exc:
+            # The document changed and its audit line is missing: never a rollback claim.
+            raise HTTPException(503, AUDIT_GAP) from exc
         except AuditFailure as exc:
             raise HTTPException(
                 503, "Source audit failed; data rolled back; reload record and audit"
@@ -62,6 +67,8 @@ def add_routes(app: FastAPI, source: Any, editor: Editor, *, initialize: bool = 
 
     @app.get("/editor-schema")
     def schema() -> dict[str, Any]:
+        if hasattr(editor, "schema"):
+            return dict(editor.schema())
         return dict(source.descriptor().model_dump(mode="json"))
 
     @app.get("/record-state/{relation}/{key:path}")
