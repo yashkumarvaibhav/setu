@@ -212,7 +212,12 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
                 key = str(values[spec["primary_key"][0]])
             state = None
             if action != "insert":
-                state = rpc("GET", path(source, "state", relation, key), None)
+                try:
+                    state = rpc("GET", path(source, "state", relation, key), None)
+                except RegistryError as exc:
+                    if exc.status == 404:
+                        raise RegistryError("Record changed; reload before saving", 409) from exc
+                    raise
                 if state["record"]["content_hash"] != data.get("expected_hash") or state[
                     "children_hash"
                 ] != data.get("expected_children_hash"):

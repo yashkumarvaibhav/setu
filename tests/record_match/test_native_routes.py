@@ -104,3 +104,15 @@ def test_native_insert_absence_review_delete_and_no_response(chain):
     save["confirmed"] = "yes"
     result = chain.gui.post("/data/save", data=save)
     assert result.status_code == 200 and "Record absent" in result.text
+
+
+def test_record_deleted_directly_while_editor_open_is_a_stale_conflict(chain):
+    from sources.anpr.store import connect
+
+    body = context_form(chain)
+    with connect(chain.source.database) as conn:
+        conn.execute("DELETE FROM observed_vehicle WHERE read_id=1")
+    result = chain.gui.post("/data/review", data=body)
+    assert result.status_code == 409, result.text
+    assert "Record changed; reload before saving" in result.text
+    assert "Retained draft" in result.text
