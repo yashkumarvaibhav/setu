@@ -1,0 +1,39 @@
+{
+  "version": "cleanse-dict-1",
+  "note": "Hand-written synthetic vocabulary for the Part A/B corpus. Changing a value needs a new version. Rule exceptions live in the RDR knowledge, not here.",
+  "normalization": "uppercase; _ - . / , become spaces; whitespace collapsed",
+  "fuzzy": {
+    "measures": ["levenshtein", "jaro_winkler"],
+    "weights": [0.5, 0.5],
+    "min_score": 0.7,
+    "min_margin": 0.05
+  },
+  "fields": {
+    "colour": {
+      "canonical": ["BLACK", "BLUE", "GREY", "RED", "SILVER", "WHITE"],
+      "aliases": {"BLK": "BLACK", "BLU": "BLUE", "GRAY": "GREY", "SLV": "SILVER", "WHT": "WHITE"},
+      "ambiguous": {}
+    },
+    "make": {
+      "canonical": [
+        "CURRENT", "DUALFUEL", "HAULOR", "OTHERMAKE", "TESTMAKE", "TESTMAKE_A",
+        "TESTMAKE_B", "VAHAN", "ZIPMOTO"
+      ],
+      "aliases": {},
+      "ambiguous": {}
+    },
+    "model": {
+      "canonical": [
+        "COMET", "CRUISER", "ESTATE", "GRAN TOURISMO", "GRAND TOURER", "HATCH", "LORRY",
+        "MIX", "MIXH", "NEX", "OTHER MODEL", "SEDAN", "TEST MODEL", "VAN"
+      ],
+      "aliases": {"TST MODEL": "TEST MODEL"},
+      "ambiguous": {"GT": ["GRAN TOURISMO", "GRAND TOURER"]}
+    },
+    "body": {
+      "canonical": ["HATCHBACK", "LCV", "SEDAN", "SUV", "TRUCK"],
+      "aliases": {},
+      "ambiguous": {}
+    }
+  }
+}

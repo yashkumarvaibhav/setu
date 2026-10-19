@@ -9,6 +9,8 @@
 !config/matcher.toml
 !config/record-matcher.toml
 !config/record-measures.toml
+!config/cleanse/
+!config/cleanse/dictionaries.json
 !docs/
 !docs/**
 !bin/
