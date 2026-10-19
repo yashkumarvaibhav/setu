@@ -1,0 +1,99 @@
+"""Source-owned JSON write surface alongside the existing heterogeneous read APIs."""
+
+from __future__ import annotations
+
+import contextlib
+import sqlite3
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request
+
+from common.apitoken import matches
+from common.editing import RecordChange, RecordInsert
+from common.records import PlateEdit
+from common.source_access import KEY_HEADER, source_key
+from sources.editor import Conflict, Editor
+
+
+def add_routes(app: FastAPI, source: Any, editor: Editor) -> None:
+    editor.migrate()
+
+    def guard(request: Request) -> None:
+        if not matches(
+            request.headers.get(KEY_HEADER), source_key(source._app_root, editor.source)
+        ):
+            raise HTTPException(401, "Missing or rejected source write key")
+
+    def call(fn: Any, *args: Any) -> Any:
+        try:
+            return fn(*args)
+        except Conflict as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(404, "Native record not found") from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except Exception as exc:
+            # Never reflect driver messages: they can contain values or connection credentials.
+            if isinstance(exc, sqlite3.IntegrityError) and "audit" not in str(exc):
+                raise HTTPException(
+                    422, "Native constraint failed: check key and foreign keys"
+                ) from exc
+            raise HTTPException(503, "Source edit failed; reload record and audit") from exc
+
+    @app.get("/write-access")
+    def access(request: Request) -> dict[str, Any]:
+        guard(request)
+        return {"source_id": editor.source, "write_access": True}
+
+    @app.get("/editor-schema")
+    def schema() -> dict[str, Any]:
+        return dict(source.descriptor().model_dump(mode="json"))
+
+    @app.get("/record-state/{relation}/{key:path}")
+    def state(relation: str, key: str) -> Any:
+        return call(editor.state, relation, key)
+
+    @app.get("/records/{relation}/{key:path}")
+    def record(relation: str, key: str) -> Any:
+        return call(editor.state, relation, key)["record"]
+
+    @app.get("/audit")
+    def audit(relation: str = "plate_reads", key: str = "", read_id: int | None = None) -> Any:
+        selected = str(read_id) if read_id is not None else key
+        result = call(editor.history, relation, selected)
+        if editor.source == "anpr" and relation == "plate_reads":
+            from sources.anpr.edit import history
+
+            with contextlib.suppress(ValueError):
+                result += history(source.database, int(selected))
+            result.sort(key=lambda e: e["at"], reverse=True)
+        return {"entries": result}
+
+    @app.post("/records")
+    def insert(body: RecordInsert, request: Request) -> Any:
+        guard(request)
+        return call(editor.mutate, body.relation, None, body, "insert")
+
+    @app.patch("/records/{relation}/{key:path}")
+    def update(relation: str, key: str, body: RecordChange | PlateEdit, request: Request) -> Any:
+        guard(request)
+        if isinstance(body, PlateEdit):
+            if editor.source != "anpr" or relation != "plate_reads":
+                raise HTTPException(422, "Use native expected row and child hashes")
+            from sources.anpr.edit import EditConflict, patch
+
+            try:
+                return patch(source.database, int(key), body)
+            except EditConflict as exc:
+                raise HTTPException(409, str(exc)) from exc
+            except KeyError as exc:
+                raise HTTPException(404, "ANPR read not found") from exc
+            except (sqlite3.Error, ValueError) as exc:
+                raise HTTPException(503, "ANPR edit failed; reload record and audit") from exc
+        return call(editor.mutate, relation, key, body, "update")
+
+    @app.delete("/records/{relation}/{key:path}")
+    def delete(relation: str, key: str, body: RecordChange, request: Request) -> Any:
+        guard(request)
+        return call(editor.mutate, relation, key, body, "delete")

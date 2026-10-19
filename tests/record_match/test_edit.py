@@ -120,8 +120,8 @@ def test_only_existing_plate_text_can_be_changed(anpr: AnprSource) -> None:
     assert client.patch("/records/plate_reads/999", json=body, headers=headers).status_code == 404
     body["speed_kmph"] = 42
     assert client.patch("/records/plate_reads/1", json=body, headers=headers).status_code == 422
-    assert client.post("/records", json=body, headers=headers).status_code == 405
-    assert client.delete("/records/plate_reads/1", headers=headers).status_code == 405
+    assert client.post("/records", json=body, headers=headers).status_code == 422
+    assert client.delete("/records/plate_reads/1", headers=headers).status_code == 422
 
 
 def test_attach_key_never_echoed_and_endpoint_changes_clear_it(

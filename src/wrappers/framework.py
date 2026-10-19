@@ -114,8 +114,8 @@ def create_app(
     if source.source_id == "anpr":
         from wrappers.anpr_edit import add_routes
         from wrappers.anpr_images import add_routes as image_routes
-        add_routes(app, source)
         image_routes(app, source)
+        add_routes(app, source)
 
     if hasattr(source, "records"):
         @app.get("/records")
