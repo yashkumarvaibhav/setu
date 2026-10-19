@@ -1,4 +1,5 @@
 """Source-owned insert-only upgrades on native and portable installs."""
+
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -18,6 +19,7 @@ def test_upgrade_refuses_remote_or_running_source_before_writing(tmp_path, monke
 
     from manage.config import default_registry
     from manage.local_stores import demo_data
+
     app = Path(__file__).resolve().parents[2]
     (tmp_path / "config").mkdir()
     shutil.copy(app / "config/services.toml", tmp_path / "config/services.toml")
@@ -40,3 +42,30 @@ def test_upgrade_refuses_remote_or_running_source_before_writing(tmp_path, monke
     install.return_value = 3
     assert demo_data(tmp_path, registry, "theft") == 3
     install.assert_called_once_with(tmp_path, "theft")
+
+
+def test_cold_anpr_asset_generation_gets_four_minutes_before_health_failures_count():
+    """Compose --wait must not fail a healthy cold image while it renders source assets."""
+    import json
+    import subprocess
+
+    app = Path(__file__).resolve().parents[2]
+    result = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "--profile",
+            "anpr",
+            "-f",
+            str(app / "compose.demo.yaml"),
+            "config",
+            "--format",
+            "json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    config = json.loads(result.stdout)
+    assert config["services"]["anpr"]["healthcheck"]["start_period"] == "4m0s"
+    assert config["services"]["anpr"]["healthcheck"]["test"][0] == "CMD"

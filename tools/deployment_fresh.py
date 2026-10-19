@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Cold current-image startup on a second independent set of role volumes, no host ports."""
 
+import argparse
 import json
 
 from deployment_gate import SOURCES, WORK, run, store_results, topology
 
 
-def fresh() -> None:
+def fresh(resume: bool = False) -> None:
     project = "setu-gate-fresh-0071"
     path = WORK / "fresh.json"
-    if path.exists():
+    if path.exists() and not resume:
         raise RuntimeError(
             "fresh gate already exists; inspect it rather than resetting its volumes"
         )
@@ -49,4 +50,6 @@ print(json.dumps(dict(empty_main=True)))"""
 
 
 if __name__ == "__main__":
-    fresh()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--resume", action="store_true")
+    fresh(parser.parse_args().resume)

@@ -117,8 +117,7 @@ def store_results(key: str, value: Any) -> None:
 
 @contextmanager
 def client():
-    with httpx.Client(base_url="http://127.0.0.1:7200", timeout=180,
-                      follow_redirects=True) as held:
+    with httpx.Client(base_url="http://127.0.0.1:7200", timeout=180, follow_redirects=True) as held:
         response = held.post("/login", data={"username": "gate-operator", "password": PASSWORD})
         response.raise_for_status()
         assert held.cookies.get("setu_operator"), "login failed"
@@ -390,7 +389,7 @@ def matrix() -> None:
                     assert current["rows_returned"] == prior["rows_returned"]
                 for reverse in (False, True):
                     # Query current plate; inspect full native pool as well as eligible evidence.
-                    query = FAR if action != "insert" else TARGET
+                    query = FAR if action != "insert" else TARGET if source == "rto" else NOISY
                     result = search(held, query, reverse)
                     assert result["complete"]
                     evidence = [
