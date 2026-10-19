@@ -23,6 +23,19 @@ from record_match.scoring import Config
 
 PLATE_VERSION = "plate-repair-1"
 IMAGE_LIMIT = 8
+SOURCES = ("anpr", "rto", "insurance", "theft", "morth")
+# Plate attributes of the two registries whose records name a vehicle but hold no identity.
+REFERRING = {
+    ("theft", "theft_report"): "veh_reg_num",
+    ("theft", "scrappage"): "veh_reg_num",
+    ("morth", "enforcement_case"): "vehicle_id",
+    ("morth", "challan"): "vehicle_id",
+}
+
+
+def native_spelling(source: str, candidate: str) -> str:
+    """A correction keeps the owning registry's spelling: theft stores compact lowercase."""
+    return candidate.lower() if source == "theft" else candidate
 
 
 def plate_tree() -> Tree:
@@ -176,6 +189,8 @@ def scan(
         targets.append((row, "plate_text"))
     if scope == "all":
         targets.extend((row, "vehicle_regn") for row in policies)
+        for (source, relation), attribute in REFERRING.items():
+            targets.extend((row, attribute) for row in rows(source, relation))
     if scope in ("all", "registration"):
         targets.extend(
             (r, "registration_mark")
@@ -265,7 +280,9 @@ def scan(
                 "raw": raw,
                 "status": status,
                 "status_label": "Proposed correction" if proposed else "Unresolved anomaly",
-                "suggested": candidate if proposed else None,
+                "suggested": native_spelling(row.source_id, candidate)
+                if proposed and candidate
+                else None,
                 "explanation": evaluation.outcome.explanation,
                 "observation_origin": f"{row.source_id} native recorded plate",
                 "witness_state": link.explanation,
@@ -294,10 +311,8 @@ def scan(
                 "transform_chain": list(row.transform_chain),
             }
         )
-    states = [
-        source_state(s, reports.get(s)).model_dump(mode="json")
-        for s in ("anpr", "rto", "insurance")
-    ]
+    scanned = tuple(s for s in SOURCES if s in reports)
+    states = [source_state(s, reports.get(s)).model_dump(mode="json") for s in scanned]
     counts: dict[str, dict[str, int]] = {}
     for p in props:
         counts.setdefault(
@@ -308,7 +323,7 @@ def scan(
     ]
     per_source = {
         s: dict(Counter(p["status"] for p in anomalies if p["source"] == s))
-        for s in ("anpr", "rto", "insurance")
+        for s in scanned
     }
     complete = all(s["state"] in ("answered", "empty") for s in states)
     return {
@@ -334,7 +349,8 @@ def scan(
         },
         "coverage": (
             "ANPR plate/make/model/colour/body; RTO plate/make/model/colour; "
-            "insurance plate. RTO key repair also requires independent insurance agreement. "
+            "insurance plate; on a full scan also theft and MoRTH plates. "
+            "RTO key repair also requires independent insurance agreement. "
             "Plausible but wrong canonical values may escape detection."
         ),
     }
