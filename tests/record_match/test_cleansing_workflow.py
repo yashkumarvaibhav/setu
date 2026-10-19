@@ -117,7 +117,8 @@ def workflow(anpr, tmp_path, monkeypatch):
     def dispatch(req):
         s = {7101: "anpr", 7102: "insurance", 7103: "rto"}.get(req.url.port)
         if s is None:
-            return httpx.Response(200, json=make_snapshot("theft", []).model_dump(mode="json"))
+            other = {7104: "theft", 7105: "morth"}[req.url.port]
+            return httpx.Response(200, json=make_snapshot(other, []).model_dump(mode="json"))
         return clients[s].request(
             req.method,
             req.url.path + ("?" + req.url.query.decode() if req.url.query else ""),
