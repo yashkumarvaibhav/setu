@@ -1,7 +1,7 @@
 """`/match/evidence`: why the live search uses its matching method (SETU-0068).
 
 Renders docs/part-b/match-evidence.json, a summary that tools/match_benchmark.py publishes
-from the offline results. This module never reads benchmarks/ or any label.
+from the offline results. This module never reads the offline label directory.
 """
 
 from __future__ import annotations
