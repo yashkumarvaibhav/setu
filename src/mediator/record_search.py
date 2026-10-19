@@ -3,19 +3,21 @@
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
 
 from common.records import (
     ProjectionSnapshot,
+    QueryContext,
     QueryInput,
     SnapshotReport,
-    SourceRetrievalTrace,
     VehicleMatches,
 )
 from mediator.catalog import SourceCatalog
-from record_match.rank import comparison, load_config, rank_vehicles
+from record_match.five import rank_all
+from record_match.rank import comparison, load_config
 
 
 def fetch_snapshot(catalog: SourceCatalog, source: str) -> SnapshotReport:
@@ -61,31 +63,31 @@ def match_vehicles(
     inputs: tuple[QueryInput, ...] = (),
     catalog: SourceCatalog | None = None,
     config: dict[str, str | int | float] | None = None,
+    context: QueryContext | None = None,
+    reverse: bool = False,
 ) -> VehicleMatches:
+    context = context or QueryContext()
     started = time.monotonic()
     queries = inputs or (QueryInput(text=query),)
     if len(queries) > 32 or any(not comparison(q.text) or len(q.text) > 128 for q in queries):
         raise ValueError("Type a plate containing letters or digits (up to 128 characters)")
     held = catalog if catalog is not None else SourceCatalog.from_app(root)
     cfg = config if config is not None else load_config(root)
-    reports = tuple(fetch_snapshot(held, source) for source in ("rto", "anpr"))
-    rto, anpr = (report.snapshot for report in reports)
-    # A failed evidence source leaves RTO ranking usable, but explicitly incomplete.
-    from common.records import make_snapshot
-
-    retrieval: list[SourceRetrievalTrace] = []
-    candidates = (
-        ()
-        if rto is None
-        else rank_vehicles(
-            query,
-            rto,
-            anpr if anpr is not None else make_snapshot("anpr", []),
-            cfg,
-            trace=retrieval,
-            inputs=queries,
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        reports = tuple(
+            executor.map(
+                lambda source: fetch_snapshot(held, source),
+                ("rto", "anpr", "insurance", "theft", "morth"),
+            )
         )
+    ranked = rank_all(
+        queries,
+        tuple(r.snapshot for r in reports if r.snapshot is not None),
+        cfg,
+        context=context,
+        reverse=reverse,
     )
+    candidates = ranked.candidates
     complete = all(r.snapshot is not None and r.snapshot.complete for r in reports)
     capped = any(r.reason == "row_cap" for r in reports)
     message = (
@@ -107,7 +109,21 @@ def match_vehicles(
         message=message,
         config=cfg,
         candidates=candidates,
-        sources=reports,
+        sources=tuple(
+            r.model_copy(
+                update={
+                    "snapshot": r.snapshot.model_copy(update={"records": ()})
+                    if r.snapshot
+                    else None
+                }
+            )
+            for r in reports
+        ),
+        direction="reverse" if reverse else "forward",
+        input_groups=ranked.input_groups,
+        query_context=context,
+        record_pool=ranked.records,
+        record_sets=ranked.record_sets,
         elapsed_ms=(time.monotonic() - started) * 1000,
-        retrieval=tuple(retrieval),
+        retrieval=ranked.retrieval,
     )

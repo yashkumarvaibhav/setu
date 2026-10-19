@@ -19,6 +19,18 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_TARGET = "ZZ0AAA0001"
 
 
+def matched_anpr(result):
+    if hasattr(result, "model_dump"):
+        result = result.model_dump()
+    idx = result["candidates"][0]["record_set"]
+    ids = [i for g in result["record_sets"][idx]["groups"] for i in g["record_ids"]]
+    return [
+        result["record_pool"][i]
+        for i in ids
+        if result["record_pool"][i]["plate"]["record"]["source_id"] == "anpr"
+    ]
+
+
 def rto_snapshot(*plates: str) -> ProjectionSnapshot:
     return make_snapshot(
         "rto",
@@ -78,25 +90,33 @@ def test_direct_sqlite_commit_changes_the_very_next_http_search(anpr: AnprSource
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "rto":
             return httpx.Response(200, json=rto_snapshot(FIXTURE_TARGET).model_dump(mode="json"))
-        return httpx.Response(200, json=wrapper.get("/records").json())
+        if request.url.host == "anpr":
+            return httpx.Response(200, json=wrapper.get("/records").json())
+        return httpx.Response(
+            200, json=make_snapshot(str(request.url.host), []).model_dump(mode="json")
+        )
 
     catalog = SourceCatalog(
         (
             SourceRegistration("rto", "http://rto", WireFormat.JSON),
             SourceRegistration("anpr", "http://anpr", WireFormat.JSON),
+            *(
+                SourceRegistration(s, "http://" + s, WireFormat.JSON)
+                for s in ("insurance", "theft", "morth")
+            ),
         ),
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
     first = match_vehicles(
         anpr._app_root, FIXTURE_TARGET, catalog=catalog, config=load_config(ROOT)
     )
-    assert first.candidates[0].anpr[0].plate.record.key == {"read_id": 1}
+    assert matched_anpr(first)[0]["plate"]["record"]["key"] == {"read_id": 1}
     with connect(anpr.database) as independent_writer:
         independent_writer.execute("UPDATE plate_reads SET plate_text='FARAWAY' WHERE read_id=1")
     second = match_vehicles(
         anpr._app_root, FIXTURE_TARGET, catalog=catalog, config=load_config(ROOT)
     )
-    assert not second.candidates[0].anpr
+    assert not matched_anpr(second)
     assert first.sources[1].snapshot.digest != second.sources[1].snapshot.digest
     assert second.complete
 
@@ -111,6 +131,10 @@ def test_silent_rto_is_incomplete_never_no_match() -> None:
         (
             SourceRegistration("rto", "http://rto", WireFormat.JSON),
             SourceRegistration("anpr", "http://anpr", WireFormat.JSON),
+            *(
+                SourceRegistration(s, "http://" + s, WireFormat.JSON)
+                for s in ("insurance", "theft", "morth")
+            ),
         ),
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
@@ -143,6 +167,10 @@ def test_capped_response_cannot_claim_no_match_or_exhaustiveness() -> None:
         (
             SourceRegistration("rto", "http://rto", WireFormat.JSON),
             SourceRegistration("anpr", "http://anpr", WireFormat.JSON),
+            *(
+                SourceRegistration(s, "http://" + s, WireFormat.JSON)
+                for s in ("insurance", "theft", "morth")
+            ),
         ),
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )

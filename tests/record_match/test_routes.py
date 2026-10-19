@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from test_live import matched_anpr
 
 from common.apitoken import HEADER, derive_token
 from common.records import make_snapshot
@@ -50,6 +51,9 @@ def chain(tmp_path: Path, anpr: AnprSource, monkeypatch: pytest.MonkeyPatch) -> 
 
     def dispatch(req: httpx.Request) -> httpx.Response:
         is_anpr = req.url.port == 7101
+        if req.url.port not in (7101, 7103):
+            source = {7102: "insurance", 7104: "theft", 7105: "morth"}[req.url.port]
+            return httpx.Response(200, json=make_snapshot(source, []).model_dump(mode="json"))
         if not is_anpr:
             if state["rto_down"]:
                 raise httpx.ConnectError("RTO unavailable")
@@ -206,15 +210,15 @@ def test_readonly_attach_and_wrong_source_key_cannot_edit(chain: Any) -> None:
 def test_edit_and_direct_sqlite_update_change_the_next_search(chain: Any) -> None:
     enroll(chain)
     first = chain.rpc("POST", "/match/vehicles", {"plate": "ZZOAAAOOO1"})
-    assert first["candidates"][0]["anpr"][0]["plate"]["raw"] == TARGET
+    assert matched_anpr(first)[0]["plate"]["raw"] == TARGET
     response = chain.gui.post("/data/1", data=save_form(chain))
     assert response.status_code == 200 and "current record and audit reloaded" in response.text
     second = chain.rpc("POST", "/match/vehicles", {"plate": "ZZOAAAOOO1"})
-    assert not second["candidates"][0]["anpr"]
+    assert not matched_anpr(second)
     with connect(chain.source.database) as external:
         external.execute("UPDATE plate_reads SET plate_text=? WHERE read_id=1", (TARGET,))
     third = chain.rpc("POST", "/match/vehicles", {"plate": TARGET})
-    assert third["candidates"][0]["anpr"][0]["plate"]["raw"] == TARGET
+    assert matched_anpr(third)[0]["plate"]["raw"] == TARGET
     assert third["complete"]
 
 
@@ -266,49 +270,50 @@ def test_image_preview_is_readonly_but_operator_proxy_is_authenticated(chain: An
     from sources.anpr.images import attach_image
 
     with connect(chain.source.database) as conn:
-        attach_image(conn, chain.source.database, 1, TARGET, level='clean')
+        attach_image(conn, chain.source.database, 1, TARGET, level="clean")
     # No write-key enrollment is needed to view existing source evidence.
-    page = chain.gui.get('/match?read_id=1')
+    page = chain.gui.get("/match?read_id=1")
     assert page.status_code == 200
-    assert 'Use ANPR image' in page.text and 'Recorded text' in page.text
-    assert TARGET in page.text and '/anpr-images/1/ap1_' in page.text
-    info = chain.rpc('GET', '/registry/anpr/images/1', None)
-    path = '/registry/anpr/images/1/' + info['image_ref']
+    assert "Use ANPR image" in page.text and "Recorded text" in page.text
+    assert TARGET in page.text and "/anpr-images/1/ap1_" in page.text
+    info = chain.rpc("GET", "/registry/anpr/images/1", None)
+    path = "/registry/anpr/images/1/" + info["image_ref"]
     assert chain.mediator.get(path).status_code == 401
-    blob = chain.rpc('GET', path, None)
-    data = base64.b64decode(blob['content_base64'])
-    assert hashlib.sha256(data).hexdigest() == info['sha256']
+    blob = chain.rpc("GET", path, None)
+    data = base64.b64decode(blob["content_base64"])
+    assert hashlib.sha256(data).hexdigest() == info["sha256"]
     # The browser receives the PNG only via its operator session.
-    response = chain.gui.get(info['proxy_url'])
+    response = chain.gui.get(info["proxy_url"])
     assert response.status_code == 200 and response.content == data
-    assert response.headers['content-type'] == 'image/png'
-    assert response.headers['cache-control'] == 'no-store'
+    assert response.headers["content-type"] == "image/png"
+    assert response.headers["cache-control"] == "no-store"
     chain.gui.cookies.clear()
-    assert chain.gui.get(info['proxy_url'], follow_redirects=False).status_code == 303
+    assert chain.gui.get(info["proxy_url"], follow_redirects=False).status_code == 303
 
 
 def test_image_preview_missing_and_deleted_reads_fail_explicitly(chain: Any) -> None:
-    assert 'Image unavailable' in chain.gui.get('/match?read_id=1').text
-    assert chain.mediator.get('/registry/anpr/images/1').status_code == 401
-    missing = chain.gui.get('/match?read_id=987654')
-    assert missing.status_code == 404 and 'not found' in missing.text
-    assert chain.gui.get('/match?read_id=-1').status_code == 422
+    assert "Image unavailable" in chain.gui.get("/match?read_id=1").text
+    assert chain.mediator.get("/registry/anpr/images/1").status_code == 401
+    missing = chain.gui.get("/match?read_id=987654")
+    assert missing.status_code == 404 and "not found" in missing.text
+    assert chain.gui.get("/match?read_id=-1").status_code == 422
 
 
 def test_wrapper_image_routes_reject_foreign_refs_traversal_and_invalid_ids(chain: Any) -> None:
     from sources.anpr.images import attach_image, image_info
 
     with connect(chain.source.database) as conn:
-        attach_image(conn, chain.source.database, 1, TARGET, level='clean')
+        attach_image(conn, chain.source.database, 1, TARGET, level="clean")
     info = image_info(chain.source.database, 1)
     wrapper = TestClient(create_app(chain.source, WireFormat.JSON))
     assert wrapper.get(info.wrapper_reference).status_code == 200
-    assert wrapper.get('/images/' + info.image_ref + '?read_id=987').status_code == 404
-    assert wrapper.get('/images/ap1_' + 'f' * 40 + '?read_id=1').status_code == 404
-    assert wrapper.get('/images/%2e%2e%2f.env?read_id=1').status_code == 404
-    assert wrapper.get('/images/' + info.image_ref + '?read_id=-1').status_code == 422
-    assert wrapper.get('/images/' + info.image_ref + '?read_id=' + '9' * 50).status_code == 422
+    assert wrapper.get("/images/" + info.image_ref + "?read_id=987").status_code == 404
+    assert wrapper.get("/images/ap1_" + "f" * 40 + "?read_id=1").status_code == 404
+    assert wrapper.get("/images/%2e%2e%2f.env?read_id=1").status_code == 404
+    assert wrapper.get("/images/" + info.image_ref + "?read_id=-1").status_code == 422
+    assert wrapper.get("/images/" + info.image_ref + "?read_id=" + "9" * 50).status_code == 422
     with connect(chain.source.database) as conn:
         conn.execute("UPDATE plate_reads SET image_ref='foreign' WHERE read_id=1")
     assert wrapper.get(info.wrapper_reference).status_code == 404
-    assert 'Image unavailable' in chain.gui.get('/match?read_id=1').text
+    assert "Image unavailable" in chain.gui.get("/match?read_id=1").text
+

@@ -5,7 +5,7 @@ import io
 from pathlib import Path
 
 from PIL import Image
-from test_live import rto_snapshot
+from test_live import matched_anpr, rto_snapshot
 from test_routes import chain, csrf  # noqa: F401
 
 from common.records import QueryInput, make_snapshot
@@ -116,11 +116,11 @@ def test_stored_image_ocr_and_next_search_reads_direct_commit(chain):  # noqa: F
     assert result["origin"]["sha256"]
     body = {"csrf": token, "queries": [{"text": "ZZ0AAA0001", "origin": "ocr"}]}
     first = chain.gui.post("/match/hypotheses", json=body).json()
-    assert first["candidates"][0]["anpr"]
+    assert matched_anpr(first)
     with connect(chain.source.database) as conn:
         conn.execute("UPDATE plate_reads SET plate_text='DISTANTVALUE' WHERE read_id=1")
     second = chain.gui.post("/match/hypotheses", json=body).json()
-    assert not second["candidates"][0]["anpr"]
+    assert not matched_anpr(second)
     assert (
         chain.gui.post("/ocr?read_id=1", headers={"X-CSRF-Token": token}).json()["origin"]
         == result["origin"]

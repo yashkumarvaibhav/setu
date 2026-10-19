@@ -110,14 +110,79 @@ class QueryInput(ContractModel):
 
 class QueryMatch(ContractModel):
     input: QueryInput
-    distance: float
+    distance: float | None
     similarity: float
 
 
+class QueryContext(ContractModel):
+    make: str | None = Field(default=None, max_length=128)
+    model: str | None = Field(default=None, max_length=128)
+    colour: str | None = Field(default=None, max_length=128)
+    body: str | None = Field(default=None, max_length=128)
+    jurisdiction: str | None = Field(default=None, max_length=128)
+    read_id: int | None = Field(default=None, ge=1)
+
+
+class InputGroup(ContractModel):
+    text: str
+    comparison: str
+    count: int
+    total: int
+    inputs: tuple[QueryInput, ...]
+
+
+class ContextValue(ContractModel):
+    raw: str
+    comparison: str
+    origin: str
+    source_attribute: str
+    record: NativeRecord | None = None
+    mapping_rule_id: str = "PB-CONTEXT-1"
+    transform_chain: tuple[str, ...] = ("uppercase", "collapse whitespace")
+
+
+class ContextComponent(ContractModel):
+    field: str
+    left: ContextValue | None
+    right: ContextValue | None
+    score: float | None
+    measures: dict[str, float | int | None]
+    weight: float
+    state: Literal["agreement", "conflict", "missing", "self"]
+    explanation: str
+
+
+class RecordEvidence(ContractModel):
+    plate: PlateEvidence
+    support: tuple[NativeRecord, ...] = ()
+    context: dict[str, ContextValue] = Field(default_factory=dict)
+
+
+class RecordGroup(ContractModel):
+    comparison: str
+    distance: float | None
+    similarity: float
+    scores: dict[str, float | int | None]
+    record_ids: tuple[int, ...]
+
+
+class RecordSet(ContractModel):
+    query_comparison: str
+    groups: tuple[RecordGroup, ...]
+    source_counts: dict[str, int]
+    total: int
+
+
 class VehicleCandidate(ContractModel):
+    identity_kind: Literal["vehicle", "unresolved", "record"] = "vehicle"
+    record_id: int | None = None
+    record_set: int | None = None
+    rank_score: float = 0
+    plate_scores: dict[str, float | int | None] = Field(default_factory=dict)
+    context_evidence: tuple[ContextComponent, ...] = ()
     query_matches: tuple[QueryMatch, ...] = ()
     plate: PlateEvidence
-    distance: float
+    distance: float | None
     similarity: float
     config_version: str
     retrieval_channel: str = "exhaustive snapshot"
@@ -163,7 +228,16 @@ class VehicleMatches(ContractModel):
     query_comparison: str
     input_origin: str = "typed"
     query_transform_chain: tuple[str, ...] = ("uppercase", "retain ASCII alphanumeric")
-    coverage: tuple[str, ...] = ("rto", "anpr")
+    coverage: tuple[str, ...] = ("rto", "anpr", "insurance", "theft", "morth")
+    direction: Literal["forward", "reverse"] = "forward"
+    input_groups: tuple[InputGroup, ...] = ()
+    query_context: QueryContext = Field(default_factory=QueryContext)
+    record_pool: tuple[RecordEvidence, ...] = ()
+    record_sets: tuple[RecordSet, ...] = ()
+    records_location: str = (
+        "record_pool and its native support; source snapshots carry metadata only"
+    )
+
     complete: bool
     kind: Literal["matches", "no_match", "incomplete"]
     message: str

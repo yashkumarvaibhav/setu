@@ -31,9 +31,6 @@ def comparison(raw: str) -> str:
 def load_config(root: Path) -> dict[str, str | int | float]:
     raw = tomllib.loads((root / "config/record-matcher.toml").read_text())
     config: dict[str, str | int | float] = dict(raw)
-    # This baseline reuses Part A's exact implementation; refuse a misleading config.
-    if config["edit_cost"] != 1.0 or config["ocr_substitution_cost"] != 0.3:
-        raise ValueError("legacy weighted-distance costs must match the published baseline")
     config["digest"] = content_hash(raw)
     return config
 
@@ -46,7 +43,7 @@ def plate_of(row: NativeRecord, snapshot: ProjectionSnapshot, attribute: str) ->
         comparison=comparison(raw),
         source_attribute=attribute,
         mapping_rule_id=f"PB-PLATE-{row.source_id}-1",
-        origin="native registry value" if row.source_id == "rto" else "ANPR read",
+        origin="ANPR read" if row.source_id == "anpr" else "native registry value",
         retrieved_at=snapshot.observed_at,
         snapshot_digest=snapshot.digest,
         source_complete=snapshot.complete,

@@ -19,7 +19,7 @@ from common.attachment import attach, attached_addresses
 from common.images import ImageEvidence
 from common.model import ContractModel
 from common.network import SOURCE_PORTS, ManagerError
-from common.records import NativeRecord, PlateEdit, QueryInput, VehicleMatches
+from common.records import NativeRecord, PlateEdit, QueryContext, QueryInput, VehicleMatches
 from common.source_access import KEY_HEADER, stored_key
 from mediator.catalog import SourceCatalog
 from mediator.record_search import fetch_snapshot, match_vehicles
@@ -30,6 +30,7 @@ UNKNOWN_WRITE = "Write outcome unknown: reload the record before acting"
 class MatchInput(ContractModel):
     plate: str = Field(default="", max_length=128)
     inputs: tuple[QueryInput, ...] = Field(default=(), max_length=32)
+    context: QueryContext = Field(default_factory=QueryContext)
 
 
 def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
@@ -88,7 +89,23 @@ def install(app: FastAPI, root: Path, guard: Callable[[Request], None]) -> None:
     @app.post("/match/vehicles")
     def vehicles(body: MatchInput) -> VehicleMatches:
         try:
-            return match_vehicles(root, body.plate, inputs=body.inputs, catalog=catalog())
+            return match_vehicles(
+                root, body.plate, inputs=body.inputs, catalog=catalog(), context=body.context
+            )
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+    @app.post("/match/records")
+    def records(body: MatchInput) -> VehicleMatches:
+        try:
+            return match_vehicles(
+                root,
+                body.plate,
+                inputs=body.inputs,
+                catalog=catalog(),
+                context=body.context,
+                reverse=True,
+            )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
 

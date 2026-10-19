@@ -8,3 +8,19 @@ edit_cost = 1.0
 ocr_substitution_cost = 0.3
 ocr_pairs = "O0,I1,S5,B8,Z2 (bidirectional)"
 selection = "provisional; benchmark selection in SETU-0068"
+
+# Runtime scorer interface. Change this file for SETU-0068 selection; no ranker rewrite.
+plate_measures = "weighted_levenshtein"
+plate_weights = "1"
+eligibility = "distance"
+min_similarity = 0.8
+context_measures = "levenshtein,jaro_winkler"
+context_weights = "0.5,0.5"
+context_agreement = 0.75
+# Missing/self context contributes zero; no weight renormalisation. Context never gates.
+weight_plate = 0.75
+weight_make = 0.05
+weight_model = 0.08
+weight_colour = 0.08
+weight_body = 0.02
+weight_jurisdiction = 0.02
