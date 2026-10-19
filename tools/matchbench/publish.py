@@ -506,6 +506,13 @@ def reproduce(out: Path, *, ocr: bool = True, rerun_ocr: bool = False) -> dict[s
         if name == "dense.json":
             a.pop("rounds", None)
             b.pop("rounds", None)
+        if name == "validation.json":
+            # The import scan's module count describes the code tree, not a result; the
+            # scan itself re-ran above and must pass for validate() to finish at all.
+            for side in (a, b):
+                for check in side["integrity"]["checks"]:
+                    if check["name"] == "label_isolation_imports":
+                        check["detail"] = "re-verified"
         report[name] = "identical (timings excluded)" if a == b else "DIFFERENT"
     if rerun_ocr:
         for name in ("ocr-validation.json", "ocr-test.json"):
