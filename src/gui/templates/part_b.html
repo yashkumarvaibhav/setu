@@ -2,7 +2,7 @@
 {% block extra_scripts %}<script src="{{ static_url('part_b.js') }}" defer></script><script src="{{ static_url('match_results.js') }}" defer></script><script src="{{ static_url('ocr.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div class="container part-b">
-  <nav class="toolbar" aria-label="Part B"><a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/data">Registry data</a> <a class="btn btn--ghost" href="/sources">Sources</a></nav>
+  <nav class="toolbar" aria-label="Part B"><a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/data">Registry data</a> <a class="btn btn--ghost" href="/sources">Sources</a> <a class="btn btn--ghost" href="/cleanse">Cleanse</a></nav>
   <h1>{{ title.split(' — ')[0] }}</h1>
   {% if error %}<div class="state-panel" role="alert"><h2>⚠ {{ error }}</h2></div>{% endif %}
   {% if message %}<p role="status">ⓘ {{ message }}</p>{% endif %}

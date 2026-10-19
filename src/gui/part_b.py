@@ -108,6 +108,9 @@ def install(
     from gui.ocr_routes import install as install_ocr
 
     install_ocr(app, rpc, csrf)
+    from gui.cleanse_view import install as install_cleanse
+
+    install_cleanse(app, templates, rpc, csrf, RegistryError)
 
     @app.get("/sources")
     def sources(request: Request, notice: str = "") -> Response:

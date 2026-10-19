@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon_check, icon_alert, icon_info, icon_empty, icon_blocked, icon_pruned, icon_silent, icon_warn %}
+{% block extra_scripts %}<script src="{{ static_url('cleanse.js') }}" defer></script>{% endblock %}
+
+{% macro status(value, label) -%}
+<span class="chip chip--status" data-status="cleanse-{{ value }}">
+  {%- if value == 'clean' -%}{{ icon_check() }}
+  {%- elif value == 'proposed' -%}{{ icon_pruned() }}
+  {%- elif value == 'conflict' -%}{{ icon_alert() }}
+  {%- elif value == 'unresolved' -%}{{ icon_blocked() }}
+  {%- else -%}{{ icon_empty() }}{%- endif -%}
+  <span class="chip__label">{{ label }}</span>
+</span>
+{%- endmacro %}
+
+{% macro source_chip(s) -%}
+<span class="chip chip--status" data-status="{{ 'healthy' if s.state in ['answered', 'empty'] else 'offline' if s.state == 'no-response' else 'degraded' }}">
+  {%- if s.state in ['answered', 'empty'] -%}{{ icon_check() }}{%- elif s.state == 'no-response' -%}{{ icon_silent() }}{%- else -%}{{ icon_alert() }}{%- endif -%}
+  <span class="chip__label">{{ s.source_id|upper }} {{ 'no response' if s.state == 'no-response' else 'row cap exceeded' if s.state == 'incomplete' else s.state }}{% if s.rows %} · {{ s.rows }} rows{% endif %}</span>
+</span>
+{%- endmacro %}
+
+{% macro target_key(p) -%}{% for k, v in p.key.items() %}{{ k }}={{ v }}{% endfor %}{%- endmacro %}
+
+{% macro path_list(path, final) -%}
+<ol class="cleanse-path">
+  {% for v in path %}
+  <li data-satisfied="{{ 'true' if v.satisfied else 'false' }}"{% if v.rule_id == final %} data-final="true"{% endif %}>
+    <strong class="tnum">{{ v.rule_id }}</strong> {{ v.label }} —
+    {% if v.satisfied %}{{ icon_check() }} true{% else %}{{ icon_empty() }} false{% endif %}
+    · next: {{ 'except (true) link' if v.next == 'except' else 'else (false) link' if v.next == 'else' else 'stop' }}
+    {% if v.rule_id == final %}<em>· concludes</em>{% endif %}
+    {% if v.predicates %}<ul>{% for r in v.predicates %}<li><code>{{ r.text }}</code> → actual <code>{{ r.actual if r.actual is not none else '∅' }}</code>{% if r.predicate.other %} vs <code>{{ r.other_actual if r.other_actual is not none else '∅' }}</code>{% endif %}: {{ 'true' if r.result else 'false' }}</li>{% endfor %}</ul>{% else %}<ul><li>Default rule: always true</li></ul>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro proposal_card(p, inputs, with_action=true) -%}
+<article class="card cleanse-proposal" data-density="compact">
+  <header class="cleanse-proposal__head">
+    {{ status(p.status, p.status_label) }}
+    <h3 class="tnum">{{ p.source|upper }} {{ p.relation }} {{ target_key(p) }} · {{ p.field }}</h3>
+  </header>
+  <p>Recorded <code>{{ p.raw if p.raw is not none else '∅ (missing)' }}</code>
+    {% if p.suggested %} → proposed <strong><code>{{ p.suggested }}</code></strong>{% endif %}
+    · {{ p.explanation }}</p>
+  <p class="match-meta">Observation: {{ p.observation_origin }} · witness {{ p.witness_state }}</p>
+  {% if p.witnesses %}<ul class="match-meta">{% for w in p.witnesses %}<li>Witness {{ w.source|upper }} {{ w.relation }}.{{ w.attribute }} [{% for k, v in w.key.items() %}{{ k }}={{ v }}{% endfor %}] = <code>{{ w.raw if w.raw is not none else '∅' }}</code>{% if w.canonical %} ({{ w.canonical }}){% endif %} · {{ w.link }} plate link {{ w.link_distance }} via {{ w.link_origin }} <code>{{ w.link_input }}</code></li>{% endfor %}</ul>{% endif %}
+  {% if p.competing %}<p class="match-meta">Competing values: {% for c in p.competing %}<code>{{ c.value }}</code> ({{ c.origin }}{% if c.score is not none %}, {{ '%.3f'|format(c.score) }}{% endif %}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  <details><summary>RDR path · final rule {{ p.rule_id }}</summary>{{ path_list(p.path, p.rule_id) }}</details>
+  <details><summary>Case features, content hash and versions</summary>
+    <p class="match-meta tnum">Content hash {{ p.content_hash }} · knowledge v{{ p.knowledge_version }} · {{ p.dictionary_version }}</p>
+    <p class="match-meta">{{ p.image_scope }}</p>
+    {% if p.plate_link %}<p class="match-meta">Plate link: {{ p.plate_link.explanation }}</p>{% endif %}
+    <pre class="evidence-json">{{ p.case|tojson(indent=2) }}</pre>
+  </details>
+  {% if with_action %}
+  <form method="post" action="/cleanse/rule" data-cleanse-busy>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="source" value="{{ p.source }}"><input type="hidden" name="field" value="{{ p.field }}">
+    {% if p.source == 'anpr' %}<input type="hidden" name="read_id" value="{{ p.key.read_id }}">{% else %}<input type="hidden" name="registration_mark" value="{{ p.key.registration_mark }}">{% endif %}
+    <input type="hidden" name="inputs_json" value="{{ (inputs or [])|tojson }}">
+    <button type="submit" class="btn btn--ghost">Add rule exception for this case</button>
+    <div class="state-loading" data-busy-status hidden aria-live="polite"><span>Loading case…</span><div class="skeleton" aria-hidden="true"></div></div>
+  </form>
+  {% endif %}
+</article>
+{%- endmacro %}
+
+{% block content %}
+<div class="container part-b cleanse">
+  <nav class="toolbar" aria-label="Cleansing"><a class="btn btn--ghost" href="/cleanse">Preview corrections</a> <a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/sources">Sources</a></nav>
+  <h1>Cleanse recorded data</h1>
+  <p>Preview corrections for make, model, colour and body against dictionaries, plate-linked witnesses and Ripple Down Rules. <strong>Nothing on this page writes to a registry</strong>: publishing a rule changes main's rule knowledge only. Apply and Undo are a later task.</p>
+  {% if error %}<div class="state-error" role="alert">{{ icon_alert() }}<div><h2>{{ error }}</h2><p>Next step: reload the page or start again from Preview corrections. No registry was changed.</p></div></div>{% endif %}
+  {% if notice %}<p role="status">ⓘ {{ notice }}</p>{% endif %}
+
+  {% if knowledge %}
+  <section class="card cleanse-knowledge" aria-label="Rule knowledge">
+    <h2>Knowledge version {{ knowledge.current.version }}</h2>
+    <p class="match-meta tnum">Digest {{ knowledge.current.digest[:16] }}… · dictionaries {{ knowledge.menu.dictionary_version }} · stored on main in <code>{{ knowledge.store }}</code></p>
+    <p class="match-meta">Rules: {% for f, t in knowledge.current.trees.items() %}{{ f }} {{ t.rules|length }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+    {% if knowledge.drafts %}<p>Open drafts:</p><ul>{% for d in knowledge.drafts %}<li><a class="btn btn--ghost" href="/cleanse/drafts/{{ d.id }}">{{ d.rule.id }} {{ d.rule.label }}</a> · {{ d.field }} · on v{{ d.base_version }} · {{ 'checked: passed' if d.check and d.check.passed else 'checked: refused' if d.check else 'not checked' }}</li>{% endfor %}</ul>{% else %}<p class="match-meta">No open drafts.</p>{% endif %}
+    <details><summary>Version history</summary><ul>{% for v in knowledge.versions %}<li class="tnum">v{{ v.version }} · {{ v.created_at }} · {{ v.actor }}{% if v.added_rule %} · added {{ v.added_rule }}{% endif %} · {{ v.rationale }}</li>{% endfor %}</ul></details>
+  </section>
+  {% elif knowledge_error %}
+  <div class="state-error" role="alert">{{ icon_alert() }}<div><h2>Rule knowledge unavailable</h2><p>{{ knowledge_error }}</p></div></div>
+  {% endif %}
+
+  {% if page == 'cleanse' %}
+  <section class="card" aria-labelledby="preview-heading" data-cleanse-ocr data-csrf="{{ csrf }}">
+    <h2 id="preview-heading">Preview corrections</h2>
+    <form method="post" action="/cleanse" data-cleanse-busy data-preview-form>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="inputs_json" value="" data-inputs-json>
+      <fieldset class="cleanse-scope"><legend>Records</legend>
+        {% set scope = (form or {}).get('scope', 'read') %}
+        <label class="part-b-confirm"><input type="radio" name="scope" value="read"{% if scope == 'read' %} checked{% endif %}> One ANPR read</label>
+        <label class="part-b-confirm"><input type="radio" name="scope" value="registration"{% if scope == 'registration' %} checked{% endif %}> One RTO registration</label>
+        <label class="part-b-confirm"><input type="radio" name="scope" value="all"{% if scope == 'all' %} checked{% endif %}> All current ANPR observations and RTO registrations</label>
+      </fieldset>
+      <div class="context-fields">
+        <div class="field"><label for="cleanse-read">ANPR read ID</label><input id="cleanse-read" name="read_id" type="number" min="1" max="9223372036854775806" value="{{ (form or {}).get('read_id', '900060') }}" data-read-id></div>
+        <div class="field"><label for="cleanse-registration">RTO registration mark</label><input id="cleanse-registration" name="registration_mark" maxlength="128" value="{{ (form or {}).get('registration_mark', '') }}" autocomplete="off"></div>
+        <div class="field"><label for="cleanse-plate">Typed plate evidence (optional)</label><input id="cleanse-plate" name="plate" maxlength="128" value="{{ (form or {}).get('plate', '') }}" autocomplete="off" spellcheck="false" aria-describedby="plate-help"></div>
+      </div>
+      <p id="plate-help" class="match-meta">For one read, typed or OCR plate evidence replaces the recorded plate when finding the RTO witness. Plate images supply plate text only; they never observe make, model, colour or body.</p>
+      {% if knowledge and knowledge.drafts %}<div class="field"><label for="cleanse-draft">Preview with draft (optional)</label><select id="cleanse-draft" name="draft_id"><option value="">Published knowledge</option>{% for d in knowledge.drafts %}<option value="{{ d.id }}"{% if (form or {}).get('draft_id') == d.id %} selected{% endif %}>{{ d.rule.id }} {{ d.rule.label }}</option>{% endfor %}</select></div>{% endif %}
+      <div class="toolbar"><button type="button" class="btn btn--ghost" data-ocr-read>Read ANPR image for this read</button><button type="submit" class="btn">Preview corrections</button></div>
+      <p role="status" data-ocr-status>ⓘ No OCR reading selected. The recorded plate links the witness.</p>
+      <div data-ocr-hypotheses aria-live="polite"></div>
+      <div class="state-loading" data-busy-status hidden aria-live="polite"><span>Reading current ANPR and RTO snapshots and evaluating rules…</span><div class="skeleton" aria-hidden="true"></div></div>
+    </form>
+  </section>
+
+  <section aria-label="Preview results" aria-live="polite">
+  {% if preview %}
+    <h2>{{ 'Draft preview' if preview.draft_id else 'Preview' }} · knowledge v{{ preview.knowledge_version }}</h2>
+    <div class="match-chips">{% for s in preview.sources %}{{ source_chip(s) }}{% endfor %}</div>
+    {% if not preview.complete %}<div class="state-unavailable" role="alert">{{ icon_warn() }}<div class="state-unavailable__copy"><h2>{{ preview.message }}</h2><p>Witness-dependent corrections are withheld while a source is unavailable; nothing is invented. Retry when it answers.</p></div></div>
+    {% else %}<p role="status">{{ '✓' if not preview.listed else 'ⓘ' }} {{ preview.message }}</p>{% endif %}
+    <div class="cleanse-table"><table class="cleanse-counts">
+      <caption>Field-level outcome counts</caption>
+      {% set labels = {'proposed': 'Proposed correction', 'conflict': 'Context conflict', 'unresolved': 'Unresolved anomaly', 'missing': 'Missing (unknown)', 'clean': 'Clean'} %}
+      <thead><tr><th scope="col">Field</th>{% for s, label in labels.items() %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for f, c in preview.counts.items() %}<tr><th scope="row">{{ f }}</th>{% for s in labels %}<td class="tnum">{{ c[s] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="match-meta tnum">{{ preview.listed }} listed{% if preview.truncated %}, first {{ preview.proposals|length }} shown{% endif %} · {{ '%.0f'|format(preview.elapsed_ms) }} ms · source writes: {{ preview.source_writes }}</p>
+    {% for p in preview.proposals %}{{ proposal_card(p, request_inputs if preview.scope == 'read' else []) }}{% else %}
+      <div class="state-empty" role="status"><h2>No anomalies in the previewed records</h2><p>Clean and missing values are counted above.</p></div>
+    {% endfor %}
+  {% else %}
+    <div class="state-empty" role="status"><h2>No preview yet</h2><p>Choose records and select Preview corrections. Every preview reads the registries live.</p></div>
+  {% endif %}
+  </section>
+
+  {% elif page == 'rule' %}
+  <h2>Add rule exception</h2>
+  {% if case %}
+    {% set p = case.proposal %}
+    {{ proposal_card(p, [], false) }}
+    <p>Inference stopped at <strong>{{ case.placement.parent_id }}</strong>, so the new rule becomes its <strong>{{ case.placement.branch }}</strong> child ({{ 'tried when that rule is true' if case.placement.branch == 'except' else 'tried when that rule is false' }}). Its conditions must hold for this case, and every earlier cornerstone is checked before publishing.</p>
+    {% set f = draft_form or {} %}
+    <form method="post" action="/cleanse/rule/draft" class="card" data-cleanse-busy data-rule-form>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="source" value="{{ target.source }}"><input type="hidden" name="field" value="{{ target.field }}">
+      {% if target.source == 'anpr' %}<input type="hidden" name="read_id" value="{{ target.read_id }}">{% else %}<input type="hidden" name="registration_mark" value="{{ target.registration_mark }}">{% endif %}
+      <input type="hidden" name="inputs_json" value="{{ inputs_json }}">
+      <div class="field"><label for="rule-label">Rule label</label><input id="rule-label" name="label" maxlength="120" required value="{{ f.get('label', '') }}"></div>
+      <fieldset><legend>Conditions (all must hold)</legend>
+      {% for i in rows %}
+      {% set feature = f.get('feature_' ~ i, 'lookup.state' if i == 0 else '') %}
+      <div class="cleanse-condition">
+        <div class="field"><label for="feature-{{ i }}">Feature {{ i + 1 }}</label><select id="feature-{{ i }}" name="feature_{{ i }}"><option value="">(none)</option>{% for name, help in case.menu.features.items() %}<option value="{{ name }}" title="{{ help }}"{% if feature == name %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="op-{{ i }}">Operator {{ i + 1 }}</label><select id="op-{{ i }}" name="op_{{ i }}">{% for name, help in case.menu.operators.items() %}<option value="{{ name }}" title="{{ help }}"{% if f.get('op_' ~ i, 'equals') == name %} selected{% endif %}>{{ name }} — {{ help }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="value-{{ i }}">Value {{ i + 1 }}</label><input id="value-{{ i }}" name="value_{{ i }}" maxlength="128" value="{{ f.get('value_' ~ i, p.case['lookup.state'] if i == 0 else '') }}" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="other-{{ i }}">Compared feature {{ i + 1 }}</label><select id="other-{{ i }}" name="other_{{ i }}"><option value="">(none)</option>{% for name in case.menu.features %}<option value="{{ name }}"{% if f.get('other_' ~ i) == name %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+      </div>
+      {% endfor %}
+      </fieldset>
+      {% set action = f.get('action', 'propose_witness' if p.case['witness.value'] else 'unresolved') %}
+      <div class="context-fields">
+        <div class="field"><label for="rule-action">Conclusion</label><select id="rule-action" name="action" data-action>{% for name, help in case.menu.actions.items() %}<option value="{{ name }}"{% if action == name %} selected{% endif %}>{{ help }}</option>{% endfor %}</select></div>
+        <div class="field" data-value-field><label for="rule-value">Named dictionary value (propose_value only)</label><select id="rule-value" name="conclusion_value">{% for v in case.menu.dictionary[target.field] %}<option{% if f.get('conclusion_value') == v %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="field"><label for="rule-rationale">Rationale (stored with the cornerstone)</label><input id="rule-rationale" name="rationale" maxlength="1000" required value="{{ f.get('rationale', '') }}"></div>
+      <details><summary>All case features for this cornerstone</summary><table class="cleanse-counts"><tbody>{% for k, v in p.case.items() %}<tr><th scope="row"><code>{{ k }}</code></th><td><code>{{ v if v is not none else '∅' }}</code></td><td class="match-meta">{{ case.menu.features[k] }}</td></tr>{% endfor %}</tbody></table></details>
+      <button type="submit" class="btn">Add rule exception</button>
+      <div class="state-loading" data-busy-status hidden aria-live="polite"><span>Adding the draft exception…</span><div class="skeleton" aria-hidden="true"></div></div>
+    </form>
+  {% else %}
+    <div class="state-empty" role="status"><h2>No case loaded</h2><p>Open a case from <a href="/cleanse">Preview corrections</a>.</p></div>
+  {% endif %}
+
+  {% elif page == 'draft' %}
+  <h2>Draft {{ draft.rule.id }}: {{ draft.rule.label }}</h2>
+  <section class="card" data-density="compact">
+    <p>Field <strong>{{ draft.field }}</strong> · attached as the <strong>{{ draft.placement.branch }}</strong> child of <strong>{{ draft.placement.parent_id }}</strong> · on knowledge v{{ draft.base_version }} · by {{ draft.actor }}</p>
+    <p>Conditions: {% for pr in draft.rule.predicates %}<code>{% if pr.op in ['is_missing', 'is_present'] %}{{ pr.feature }} {{ pr.op }}{% elif pr.other %}{{ pr.feature }} {{ pr.op }} {{ pr.other }}{% else %}{{ pr.feature }} {{ pr.op }} {{ pr.value }}{% endif %}</code>{{ ' and ' if not loop.last }}{% endfor %} → {{ knowledge.menu.actions[draft.rule.conclusion.action] }}{% if draft.rule.conclusion.value %} <code>{{ draft.rule.conclusion.value }}</code>{% endif %}</p>
+    <p>Cornerstone {{ draft.target.source|upper }} {{ draft.target.relation }} {% for k, v in draft.target.key.items() %}{{ k }}={{ v }}{% endfor %}.{{ draft.target.attribute }}: {{ draft.before }} → <strong>{{ draft.after }}</strong></p>
+    <p class="match-meta">Rationale: {{ draft.rule.rationale }}</p>
+    <div class="toolbar">
+      <form method="post" action="/cleanse/drafts/{{ draft.id }}/check" data-cleanse-busy><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="btn">Check cornerstone cases</button><div class="state-loading" data-busy-status hidden aria-live="polite"><span>Checking every cornerstone…</span><div class="skeleton" aria-hidden="true"></div></div></form>
+      <form method="post" action="/cleanse/drafts/{{ draft.id }}/publish" data-cleanse-busy><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="btn"{% if not (draft.check and draft.check.passed) %} disabled aria-describedby="publish-help"{% endif %}>Publish rule</button><div class="state-loading" data-busy-status hidden aria-live="polite"><span>Publishing…</span><div class="skeleton" aria-hidden="true"></div></div></form>
+      <form method="post" action="/cleanse/drafts/{{ draft.id }}/discard" data-cleanse-busy><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="btn btn--ghost">Discard draft</button></form>
+    </div>
+    {% if not (draft.check and draft.check.passed) %}<p id="publish-help" class="match-meta">Publish is enabled after a passed cornerstone check on the current version.</p>{% endif %}
+  </section>
+  {% if draft.check %}
+  <section aria-label="Cornerstone check">
+    {% if draft.check.passed %}<p role="status">✓ All {{ draft.check.results|length }} cornerstone cases keep their outcomes (checked {{ draft.check.checked_at }}).</p>
+    {% else %}<div class="state-error" role="alert">{{ icon_alert() }}<div><h2>Refused: {{ draft.check.results|rejectattr('passed')|list|length }} cornerstone case(s) regress</h2><p>Next step: discard this draft, narrow its conditions and add the exception again.</p></div></div>{% endif %}
+    <div class="cleanse-table"><table class="cleanse-counts"><caption>Cornerstone cases</caption>
+      <thead><tr><th scope="col">Rule</th><th scope="col">Expected</th><th scope="col">With draft</th><th scope="col">Concluded by</th><th scope="col">Result</th></tr></thead>
+      <tbody>{% for r in draft.check.results %}<tr><th scope="row" class="tnum">{{ r.rule_id }} {{ r.label }}</th><td>{{ r.expected.status }} {{ r.expected.value or '' }}</td><td>{{ r.actual.status }} {{ r.actual.value or '' }}</td><td class="tnum">{{ r.concluded_by }}</td><td>{% if r.passed %}{{ icon_check() }} kept{% else %}{{ icon_alert() }} regresses{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% else %}<div class="state-empty" role="status"><h2>Not checked yet</h2><p>Check cornerstone cases before publishing.</p></div>{% endif %}
+  <form method="post" action="/cleanse" data-cleanse-busy class="card">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="draft_id" value="{{ draft.id }}">
+    {% if draft.target.source == 'anpr' %}<input type="hidden" name="scope" value="read"><input type="hidden" name="read_id" value="{{ draft.target.key.read_id }}">{% else %}<input type="hidden" name="scope" value="registration"><input type="hidden" name="registration_mark" value="{{ draft.target.key.registration_mark }}">{% endif %}
+    <button type="submit" class="btn btn--ghost">Preview the cornerstone record with this draft</button>
+    <div class="state-loading" data-busy-status hidden aria-live="polite"><span>Previewing with the draft…</span><div class="skeleton" aria-hidden="true"></div></div>
+  </form>
+
+  {% elif page == 'published' %}
+  <div class="state-empty" role="status"><h2>{{ icon_check() }} Published knowledge version {{ version.version }}</h2><p>Added {{ version.added_rule }} to {{ version.field }}. No source record changed; the next preview uses this version.</p></div>
+  <p><a class="btn" href="/cleanse">Preview corrections</a></p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -2134,3 +2134,31 @@ main:focus-visible {
 .match-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .context-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
 .match-meta { overflow-wrap: break-word; font-size: var(--chip-size); }
+
+/* SETU-0069 cleansing preview: existing card/chip/state components, tokens only. */
+.cleanse [hidden] { display: none !important; }
+.cleanse fieldset { border: 1px solid var(--line); border-radius: var(--radius-md);
+  padding: var(--space-4); margin-block: var(--space-3); min-width: 0; }
+.cleanse-scope { display: grid; gap: var(--space-1); }
+.cleanse-proposal__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.cleanse-proposal__head h3 { margin: 0; overflow-wrap: break-word; min-width: 0; }
+.cleanse-proposal code, .cleanse-path code { overflow-wrap: break-word; word-break: break-word; }
+.cleanse-path { display: grid; gap: var(--space-2); padding-inline-start: var(--space-5); }
+.cleanse-path > li { border-inline-start: 3px solid var(--line); padding-inline-start: var(--space-3); }
+.cleanse-path > li[data-satisfied="true"] { border-inline-start-color: var(--line-strong); }
+.cleanse-path > li[data-final="true"] { border-inline-start-color: var(--accent); background: var(--accent-soft); }
+.cleanse-condition { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3); margin-block-end: var(--space-3); }
+.cleanse-counts { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cleanse-counts caption { text-align: start; color: var(--muted); padding-block: var(--space-2); }
+.cleanse-counts th, .cleanse-counts td { border-block-end: 1px solid var(--line); padding: var(--space-2);
+  text-align: start; vertical-align: top; overflow-wrap: break-word; }
+.chip--status[data-status="cleanse-clean"] { --chip-tone: var(--success); }
+.chip--status[data-status="cleanse-proposed"] { --chip-tone: var(--info); }
+.chip--status[data-status="cleanse-conflict"] { --chip-tone: var(--warning); }
+.chip--status[data-status="cleanse-unresolved"] { --chip-tone: var(--danger); }
+.chip--status[data-status="cleanse-missing"] { --chip-tone: var(--muted); }
+.cleanse-ocr-choice { display: flex; align-items: center; gap: var(--space-3); min-height: var(--target-min); }
+.cleanse-ocr-choice input { accent-color: var(--accent); }
+.cleanse .toolbar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); }
+.cleanse .toolbar form { margin-block: 0; }
