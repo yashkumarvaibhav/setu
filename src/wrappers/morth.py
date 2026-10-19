@@ -53,6 +53,7 @@ from common.query import (
     QueryResponse,
     RangePredicate,
 )
+from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -61,7 +62,7 @@ from common.vocabulary import (
     WireFormat,
 )
 from sources.morth.schema import CHALLAN, ENFORCEMENT_CASE
-from sources.morth.store import MANIFEST_NAME
+from sources.morth.store import MANIFEST_NAME, registry_lock
 from sources.settings import Settings, load_settings
 
 from .framework import create_app
@@ -247,6 +248,17 @@ class MorthSource:
             truncated=len(returned) < len(matched),
         )
 
+    def records(self, *, cap: int = SOURCE_ROW_CAP) -> ProjectionSnapshot:
+        rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
+        with registry_lock(self._require_store()):
+            for relation in sorted(PROJECTION):
+                key = "case_ref" if relation == ENFORCEMENT_CASE else "challan_no"
+                page = sorted(self._flat_rows(relation), key=lambda row: str(row[key]))
+                rows.extend((relation, {key: row[key]}, row) for row in page[: cap + 1 - len(rows)])
+                if len(rows) > cap:
+                    break
+        return make_snapshot(SOURCE_ID, rows, cap=cap)
+
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`morth` holds no authoritative identity (`D-012`).
 
@@ -306,6 +318,10 @@ class MorthSource:
     # ── §17.3: the one write ────────────────────────────────────────────────────
 
     def file_case(self, request: FileCaseRequest) -> FileCaseResponse:
+        with registry_lock(self._require_store()):
+            return self._file_case(request)
+
+    def _file_case(self, request: FileCaseRequest) -> FileCaseResponse:
         """Record an enforcement case, or return the one already on file (`§17.3`).
 
         Idempotent on ``(vehicle_id, category, sighting_window)``: a vehicle passing six
@@ -347,9 +363,7 @@ class MorthSource:
             },
         }
         path = root / ENFORCEMENT_CASE / f"{case_ref.replace('/', '-')}.json"
-        path.write_text(
-            json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-        )
+        path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         manifest["next_case_seq"] = sequence + 1
         collections = manifest.get("collections")
         if isinstance(collections, dict) and ENFORCEMENT_CASE in collections:
@@ -516,17 +530,13 @@ def build_app(app_root: Path, settings: Settings | None = None) -> FastAPI:
             # Rendered to text rather than dumped: pydantic's error dicts carry the
             # original exception in `ctx`, which is not JSON-serializable, and the
             # caller needs the field named more than it needs the structure.
-            return JSONResponse(
-                {"error": {"code": "BAD_REQUEST", "message": _why(exc)}}, 400
-            )
+            return JSONResponse({"error": {"code": "BAD_REQUEST", "message": _why(exc)}}, 400)
         try:
             answer = source.file_case(parsed)
         except ValueError as exc:
             return JSONResponse({"error": {"code": "BAD_REQUEST", "message": str(exc)}}, 400)
         except SourceUnavailable as exc:
-            return JSONResponse(
-                {"error": {"code": "SOURCE_UNAVAILABLE", "message": str(exc)}}, 503
-            )
+            return JSONResponse({"error": {"code": "SOURCE_UNAVAILABLE", "message": str(exc)}}, 503)
         return JSONResponse(
             json.loads(answer.model_dump_json()),
             status_code=201 if answer.created else 200,

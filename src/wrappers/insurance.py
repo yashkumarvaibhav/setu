@@ -47,6 +47,7 @@ from common.descriptor import (
 from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.profile import AttributeProfile, ProfileScalar, SourceProfile
 from common.query import CandidateRequest, CandidateResponse, Cell, QueryRequest, QueryResponse
+from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -132,9 +133,7 @@ DESCRIPTOR = SourceDescriptor(
                     nullable=False,
                     description="Compact, uppercase (§4.6) — no separators, unlike rto.",
                 ),
-                _attr(
-                    "insurer_code", TEXT, nullable=False, references=("insurer", "insurer_code")
-                ),
+                _attr("insurer_code", TEXT, nullable=False, references=("insurer", "insurer_code")),
                 _attr("cover_type", TEXT),
                 _attr(
                     "start_dt",
@@ -205,9 +204,7 @@ class InsuranceSource:
                     cur.execute(f"SELECT {projection} FROM {identifier(relation.name)}")
                     rows = cur.fetchall()
                     for column in columns:
-                        values: list[ProfileScalar | None] = [
-                            _scalar(row[column]) for row in rows
-                        ]
+                        values: list[ProfileScalar | None] = [_scalar(row[column]) for row in rows]
                         profiles.append(profile_attribute(relation.name, column, values))
         finally:
             conn.close()
@@ -244,6 +241,39 @@ class InsuranceSource:
             matched_row_count=matched,
             truncated=len(returned) < matched,
         )
+
+    def records(self, *, cap: int = SOURCE_ROW_CAP) -> ProjectionSnapshot:
+        rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
+        conn = self._open()
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                cur.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY")
+                for relation in sorted(RELATION_COLUMNS):
+                    key = {"claim": "claim_id", "insurer": "insurer_code", "policy": "policy_no"}[
+                        relation
+                    ]
+                    columns = RELATION_COLUMNS[relation]
+                    cur.execute(
+                        f"SELECT {', '.join(identifier(c) for c in columns)} "
+                        f"FROM {identifier(relation)} "
+                        f"ORDER BY {identifier(key)} LIMIT %s",
+                        (cap + 1 - len(rows),),
+                    )
+                    rows.extend(
+                        (
+                            relation,
+                            {key: _cell(row[key])},
+                            {column: _cell(row[column]) for column in columns},
+                        )
+                        for row in cur.fetchall()
+                    )
+                    if len(rows) > cap:
+                        break
+        finally:
+            conn.rollback()
+            conn.close()
+        return make_snapshot(SOURCE_ID, rows, cap=cap)
 
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`insurance` holds no authoritative identity (`D-012`).

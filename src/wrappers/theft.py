@@ -22,6 +22,7 @@ unrelated things. It is passed through in this source's own vocabulary
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -34,6 +35,7 @@ from common.descriptor import (
 from common.health import HealthResponse, RelationRowCount, ServiceStatus
 from common.profile import AttributeProfile, ProfileScalar, SourceProfile
 from common.query import CandidateRequest, CandidateResponse, Cell, QueryRequest, QueryResponse
+from common.records import SOURCE_ROW_CAP, ProjectionSnapshot, make_snapshot
 from common.vocabulary import (
     AttributeType,
     DateFormat,
@@ -132,9 +134,7 @@ DESCRIPTOR = SourceDescriptor(
             attributes=(
                 _attr("cert_no", TEXT, nullable=False, key=True),
                 _attr("veh_reg_num", TEXT, nullable=False),
-                _attr(
-                    "scrapped_on", TEXT, nullable=False, date_format=DateFormat.YMD_SLASH
-                ),
+                _attr("scrapped_on", TEXT, nullable=False, date_format=DateFormat.YMD_SLASH),
                 _attr("facility_code", TEXT),
                 _attr("facility_name", TEXT),
                 _attr(
@@ -178,9 +178,7 @@ class TheftSource:
         with self._open() as conn:
             for relation in DESCRIPTOR.relations:
                 columns = RELATION_COLUMNS[relation.name]
-                rows = conn.execute(
-                    f"SELECT {', '.join(columns)} FROM {relation.name}"
-                ).fetchall()
+                rows = conn.execute(f"SELECT {', '.join(columns)} FROM {relation.name}").fetchall()
                 for index, column in enumerate(columns):
                     values: list[ProfileScalar | None] = [row[index] for row in rows]
                     profiles.append(profile_attribute(relation.name, column, values))
@@ -210,6 +208,22 @@ class TheftSource:
             matched_row_count=matched,
             truncated=len(returned) < matched,
         )
+
+    def records(self, *, cap: int = SOURCE_ROW_CAP) -> ProjectionSnapshot:
+        rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
+        with closing(self._open()) as conn, conn:
+            conn.execute("BEGIN")
+            for relation in sorted(RELATION_COLUMNS):
+                key = "fir_no" if relation == "theft_report" else "cert_no"
+                columns = RELATION_COLUMNS[relation]
+                page = conn.execute(
+                    f"SELECT {', '.join(columns)} FROM {relation} ORDER BY {key} LIMIT ?",
+                    (cap + 1 - len(rows),),
+                ).fetchall()
+                rows.extend((relation, {key: row[key]}, dict(row)) for row in page)
+                if len(rows) > cap:
+                    break
+        return make_snapshot(SOURCE_ID, rows, cap=cap)
 
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`theft` holds no authoritative identity (`D-012`).

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -44,3 +47,14 @@ def drop(app_root: Path, settings: Settings) -> None:
             child.rmdir()
     if directory.exists():
         directory.rmdir()
+
+
+@contextmanager
+def registry_lock(root: Path) -> Iterator[None]:
+    """Cooperating source-local readers/writers share this process-safe file lock."""
+    with (root / ".registry.lock").open("a") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
