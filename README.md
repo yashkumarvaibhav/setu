@@ -106,8 +106,9 @@ docker build -t setu-demo:local .
 One image serves every role and any nonempty registry combination. First start creates
 only the named sources, their private keys/audits and synthetic images. A populated
 volume is migrated in place, never automatically reseeded. Cold ANPR image generation
-may take several minutes; its health check allows four minutes before counting failures. Main allows three minutes
-for initial health, with up to 60 seconds for each main service to finish cold imports.
+may take several minutes; its health check allows four minutes before counting failures.
+Main allows three minutes for initial health, with up to 60 seconds for each main service
+to finish cold imports.
 
 ### 2. Literal commands per laptop, including Part A volume upgrades
 

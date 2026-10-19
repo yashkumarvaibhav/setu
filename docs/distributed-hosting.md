@@ -26,8 +26,17 @@ The source wrappers bind to the owner's specified private interface IP.
 ## Native Part B upgrade
 
 The Docker demo-day route is in the README. Existing native installs keep `.env`, `var/`
-and their owned SQL volumes. After `git pull --ff-only` and `uv sync`, start once with
-`bin/setu up` to apply idempotent source migrations. Stop each owned wrapper with
+and their owned SQL volumes. Stop the old processes before pulling, so `up` cannot retain a still-running
+old interpreter. On each native host:
+
+```sh
+bin/setu down
+git pull --ff-only
+uv sync
+bin/setu up
+```
+
+The last command starts owned SQL engines and new wrappers with idempotent migrations. Stop each owned wrapper with
 `bin/setu stop theft` (substitute its name), run `bin/setu demo-data theft`, then
 `bin/setu start theft`. Repeat only for owned registries; remote and running sources are
 refused. SQL engines must remain running during their demo-data install. Repeating an
