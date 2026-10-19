@@ -164,8 +164,9 @@ class Rule(ContractModel):
         results = []
         for predicate in self.predicates:
             ok, actual, other = predicate.holds(case)
+            # Trusted internal trace: fields come from validated rules and the case.
             results.append(
-                PredicateResult(
+                PredicateResult.model_construct(
                     predicate=predicate,
                     text=predicate.describe(),
                     actual=actual,
@@ -280,7 +281,7 @@ def evaluate(tree: Tree, case: Case) -> Evaluation:
         ok, results = current.satisfied(case)
         follow = current.except_id if ok else current.else_id
         visits.append(
-            Visit(
+            Visit.model_construct(
                 rule_id=current.id,
                 label=current.label,
                 predicates=results,
@@ -292,7 +293,7 @@ def evaluate(tree: Tree, case: Case) -> Evaluation:
         if ok:
             last = current
         current = tree.rules[follow] if follow is not None else None
-    return Evaluation(
+    return Evaluation.model_construct(
         field=tree.field,
         outcome=resolve(last.conclusion, case, last.label),
         rule_id=last.id,

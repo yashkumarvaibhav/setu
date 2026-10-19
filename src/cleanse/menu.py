@@ -30,8 +30,8 @@ FEATURES: dict[str, str] = {
     "lookup.score": "Best fuzzy score (0.5 x Levenshtein + 0.5 x Jaro-Winkler)",
     "context.make": "Dictionary make recorded on the same native row (for model rules)",
     "witness.state": (
-        "Independent witness: linked, missing, unusable, conflict, ambiguous_link, "
-        "no_link, unavailable or not_held"
+        "Independent witness: linked, missing, unusable, conflict, ambiguous_link "
+        "(a rival plate within the margin), no_link, unavailable or not_held"
     ),
     "witness.value": "Witness's dictionary value for this field (e.g. the RTO colour)",
     "witness.raw": "Witness value(s) as stored",
