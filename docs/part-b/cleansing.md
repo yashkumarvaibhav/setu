@@ -1,22 +1,84 @@
-# Cleansing preview and rule acquisition — SETU-0069
+# Cleansing, source Apply, audit and Undo — SETU-0069 / SETU-0070
 
-`/cleanse` previews corrections for recorded **make, model, colour and body** in ANPR
-`observed_vehicle` and RTO `registration` (RTO holds no body). It reads current
-snapshots over wrapper HTTP exactly as `/match` does, so a record inserted, modified or
-deleted on a source is reflected by the next preview. **No route in this task writes
-to a registry.** Publishing changes only main's rule knowledge. Apply/Undo is the next task.
+`/cleanse` scans current ANPR, RTO and insurance records, explains anomalies and
+previews source corrections. ANPR holds plates and observed make/model/colour/body;
+RTO holds registration plates and make/model/colour; insurance holds policy plates.
+No insurance model or colour is invented. A preview, search or rule publication never
+changes a registry. **Apply correction** explicitly writes one owning source row,
+and **Undo change** performs a conflict-checked, audited inverse.
 
-Code: [`src/cleanse/`](../../src/cleanse/) (pure library), the mediator routes in
-[`mediator/cleanse_routes.py`](../../src/mediator/cleanse_routes.py) and the GUI in
-[`gui/cleanse_view.py`](../../src/gui/cleanse_view.py). Standard library plus the existing
-pydantic/FastAPI stack; no new dependency.
+## Live scan and Apply
+
+1. Open `http://127.0.0.1:7200/cleanse`. Choose **Scan ANPR, RTO and insurance** or
+   **One ANPR read**, clear optional typed/OCR selections and click **Preview corrections**.
+2. Read the detected anomaly/missing-value count, per-source outcomes and field counts.
+   Every unresolved, missing or conflicting value stays listed. A dead or capped source
+   displays incomplete coverage; zero returned rows cannot establish a clean dataset.
+3. Plate repairs re-read the immutable stored ANPR image locally. At most eight distinct
+   images are read on one scan page. Deferred checks remain **Unresolved anomaly**;
+   use page starts `0`, `8`, `16`, ... or select one read. This is bounded image work,
+   not a saved candidate set. Every scan fetches current wrapper projections again.
+4. Expand **Stored image and independent identity witnesses** and **RDR path**.
+   A confident plate proposal needs an OCR reading that agrees with a unique RTO plate
+   and non-conflicting independent descriptive context. RTO key repair additionally
+   needs a matching independent insurance policy. The hand-set plate tree is
+   `plate-repair-1`, separate from the existing descriptive RDR knowledge and Part A
+   schema matcher. The raw OCR alternatives, image SHA/reference, context records,
+   hashes, rule path and dictionary/config digests travel into the source audit.
+5. Click **Review all confident proposals (up to 100 rows)**. Review before-values and
+   the proposed fields. Multiple fields within a row are one transaction. Enter a reason,
+   confirm the before/after and click **Apply correction**.
+6. Read each row's **applied**, **conflict** or **unknown** outcome separately. Sources
+   never claim distributed all-or-nothing success. Earlier corrections can legitimately
+   invalidate later witness-dependent proposals: re-scan, review the new evidence and act
+   explicitly. No automatic mutation retry runs.
+7. Re-scan to see the new count and remaining unresolved rows. **Refresh forward search**
+   and **Refresh reverse search** read committed current records immediately. No restart,
+   seed, TTL, count refresh or index rebuild is needed.
+
+Typed/OCR-selected and draft previews retain 0069's explanatory rule-acquisition path.
+Clear those optional selections to produce the stored-image-backed scan for Apply.
+A signed review protects the displayed target, hashes, values and evidence against form
+changes; it is not a request ID, replay token, operation lookup or delivery guarantee.
+
+## Audit and conditional Undo
+
+Open `/audit`, choose ANPR/RTO/insurance and inspect an entry. It shows exact before/after,
+old/new locators, children, actor/reason/time, image/context evidence and rule versions.
+Native history persists in the owning `source_edit_audit`, together with SQL/SQLite data.
+The initial history list is bounded to 200 recent entries; older entries remain accessible
+by reference and through the record's `/data` history. Existing legacy `plate_edit_audit`
+entries remain visible in the old ANPR history; this Undo surface targets native
+`source_edit_audit` references used by the native editor and cleansing.
+
+Enter an Undo reason, confirm and click **Undo change**. The source locks and compares the
+current row, children and image metadata with the original audited after-image, checks
+old-key absence and source-local FKs, then commits restored native values and a linked
+inverse audit together. This includes supported RTO key changes and their children, and
+insert/delete inverses. A later direct edit, new child, occupied key or constraint refuses
+Undo without a partial restore. The expected conflict is **Undo conflict: record changed**.
+Undo an entire multi-row rehearsal in reverse order: a later child correction must be
+undone before its earlier parent audit can match exactly.
+
+A timeout or lost response is **Write outcome unknown: reload the record before acting**.
+It does not mean rollback. The console prevents another submission until current row and
+ordinary audit have been read; a new explicit Review performs those reads. An active write
+cannot be cleared by another Review. Re-read and preview afresh rather than resending.
+An unavailable source never becomes an empty or successful write result.
+
+Implementation: [`src/cleanse/`](../../src/cleanse/),
+[`mediator/cleanse_apply.py`](../../src/mediator/cleanse_apply.py),
+[`sources/editor.py`](../../src/sources/editor.py) and
+[`gui/cleanse_view.py`](../../src/gui/cleanse_view.py). No new runtime dependency.
+Theft/MoRTH Apply/Undo is the separately scheduled SETU-0064 boundary. MoRTH's accepted
+file/audit crash gap is unchanged; no hidden recovery subsystem was added here.
 
 ## Dictionaries and token features
 
 [`config/cleanse/dictionaries.json`](../../config/cleanse/dictionaries.json), version
-`cleanse-dict-1`, holds canonical values, aliases (`BLU→BLUE`, `GRAY→GREY`,
+`cleanse-dict-2`, holds canonical values, aliases (`BLU→BLUE`, `GRAY→GREY`,
 `TST MODEL→TEST MODEL`) and ambiguous abbreviations (`GT → GRAND TOURER | GRAN TOURISMO`)
-for each field. Its SHA-256 digest travels in every proposal. A dictionary change needs a
+for each field, plus `SWIFT` for the evaluator's `Swfit` example. Its SHA-256 digest travels in every proposal. A dictionary change needs a
 new version and a main restart; rule exceptions never need either.
 
 Values are normalized (uppercase; `_ - . / ,` become spaces; whitespace collapsed) and
@@ -114,7 +176,7 @@ no independent witness. All 17,500 unlabelled Part A values preview clean. The f
 not tuned on test and are not a real-data accuracy claim. Full preview of ~18,600
 values takes about 1 s locally.
 
-## Owner check (live, one chance)
+## 0069 owner check (preview and rule acquisition)
 
 1. Start main, ANPR and RTO with a Part B installation; attach both in **Sources**.
    Open `http://127.0.0.1:7200/cleanse` (also linked from the Find vehicles toolbar).
@@ -150,7 +212,78 @@ values takes about 1 s locally.
    withheld. Restart main: knowledge version 2 remains. Toggle both themes; Tab through
    the forms (shared focus ring). Restore the original colour `BLU` with step 3.
 
-Cut from this task: Apply/Undo of proposals (next task), plate_text cleansing as an RDR
-target (plate correction remains the audited manual edit and OCR correction search),
-cleansing of insurance/theft/MoRTH attributes, and multi-process locking of the
-knowledge file (one mediator process owns it).
+## 0070 owner check (source persistence and safe Undo)
+
+1. Run `bin/setu status` and attach source write keys through **Sources** as documented
+   in [editing.md](editing.md). On a fresh synthetic installation, the Part B demo includes
+   read `900060` and its independent image/RTO witnesses.
+2. At `/data`, set ANPR `plate_reads` read `900060` to `ZZOABA006O`, and in
+   `observed_vehicle` set `model_seen` to `TST MODEL` and `colour_seen` to `BLU`.
+3. At `/cleanse`, choose **One ANPR read**, `900060`, and **Preview corrections** with
+   optional typed/selected readings blank. Inspect image/RTO/context evidence. Review and
+   explicitly **Apply correction**, reason `Part B rehearsal`. `/data` must contain
+   `ZZ0ABA0060`, `TEST MODEL`, `BLUE`. Search both directions; the current values appear.
+4. Follow each audit link. Inspect before/after and raw hypotheses. Undo the later
+   observed-vehicle correction first, then its earlier plate-read correction. `/data`
+   and both searches return the exact original noisy values and linked inverse audits.
+5. Apply again, then change `colour_seen` to `RED` directly or at `/data`. The previous
+   correction's Undo returns **Undo conflict: record changed**; `RED` remains stored.
+6. Preview/review a repair, stop ANPR and Apply. See source unavailable/unknown, never
+   success. Restart ANPR, read the current row and audit, then scan and review afresh.
+7. Repeat with an RTO descriptive typo and an insurance policy plate. An RTO plate-key
+   correction also needs a stored ANPR image, independent context and agreeing insurance;
+   supported key changes and Undo preserve its fitness/hypothecation children.
+8. Choose the three-source scan, apply its bounded confident rows and re-scan. Use every
+   image page. Inspect the exact unresolved list, including missing values and conflicting
+   or unrecognised strings. Do not claim the count covers undetectable canonical mistakes.
+
+## Measured full-cleanse rehearsal
+
+`tools/cleansing_rehearsal.py` is an explicit offline evaluation tool. Run it only on a
+**disposable synthetic seeded installation**, with all three source write keys attached:
+
+```bash
+uv run python tools/cleansing_rehearsal.py --apply --undo \
+  --output docs/part-b/cleansing-apply-results.json
+```
+
+It uses current authenticated HTTP scans/reviews/writes, assesses generator/manifest truth
+only outside the product, lists every labelled residual (including missed detections),
+and reverses successful source transactions before checking exact source projection
+digests. [Raw full-cleanse results](cleansing-apply-results.json) retain changes, source
+outcomes, false corrections, abstentions, residual locators and inverse references.
+
+The original 0069 validation report above measures descriptive **proposals**, not applied
+repairs. The full-cleanse report measures actual source writes and readback. Synthetic
+results do not establish real-world accuracy. Wrong but dictionary-canonical values,
+severe OCR damage, ambiguous links and missing independent context can remain unresolved
+or undetected; none is silently declared repaired.
+
+
+Measured on the full three-source synthetic installation (24,098 scored fields):
+
+- **638 flagged → 419 flagged** after exhausting the confident proposals across every
+  bounded image page. Flagged values include unknown identities and context review,
+  so this is not a count of proven errors. Offline truth had **399 noisy fields → 180**.
+- **219/219 changed fields correct; zero false corrections**, including zero clean
+  fields changed incorrectly. This is 54.9% of the known noisy fields repaired.
+- **163 owning transactions:** ANPR 128 (176 fields), RTO 8 (16 fields), insurance 27
+  (27 fields). Fourteen stale-witness conflicts were reported individually; a fresh
+  scan/review repaired them in the next cycle. No unknown outcome was retried.
+- **172 explicit abstentions:** 116 unresolved, 32 missing, 24 context conflicts.
+  Another **8 wrong but canonical body values escaped detection**. All 180 truth
+  residuals and all 419 remaining flagged locators are in the raw result file.
+- Detection recall **391/399 = 98.0%**; precision **391/638 = 61.3%**. The 247 clean
+  flags are review cases, chiefly plates without a trusted RTO witness. They were not
+  corrected. A lower flag count alone is not the quality claim.
+- Undo appended 163 inverse audits and restored the ANPR, RTO and insurance native
+  projection digests **exactly**. Source records/children and immutable image bindings
+  were included; audit history itself correctly grows rather than being erased.
+
+The rehearsal used three cycles: 149 successful row writes, 14 successful fresh writes
+after individual conflicts, then zero confident proposals on every image page. The
+published result explicitly distinguishes missed detections from abstentions. The
+remaining flag locators were retained after exact Undo by subtracting the 219 audited
+repaired fields from the original flag set; unchanged remaining values are identical.
+The operational measurements and original raw output are retained in the coordination
+verification evidence as well. The product reads no offline expected value.
