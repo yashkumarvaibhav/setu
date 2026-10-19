@@ -1,4 +1,4 @@
-# Source-host direct SQL / SQLite rehearsal
+# Source-host direct SQL / SQLite / locked-JSON rehearsal
 
 Run each source's commands **on its owning laptop**, from the cloned app directory,
 after its updated Compose service is healthy. Never run these against another registry.
@@ -300,8 +300,203 @@ After Delete the named native row is absent (other sources' independent matches 
 remain). For stale-save rehearsal, keep its editor open before Modify; an attempted
 Save from that old review is refused as **Record changed; reload before saving**.
 
+## theft
+
+Define once in this host terminal:
+
+```sh
+theft_sql() {
+  docker compose -f compose.demo.yaml exec -T theft python -c 'from pathlib import Path
+import sys
+from sources.settings import load_settings
+from sources.theft.store import connect
+c=connect(load_settings(Path("/opt/setu")).theft_file(Path("/opt/setu")),must_exist=True)
+try:
+ c.execute("BEGIN IMMEDIATE")
+ for statement in sys.stdin.read().split(";"):
+  if statement.strip():
+   q=c.execute(statement)
+   if q.description: print([dict(r) for r in q.fetchall()])
+ c.commit()
+except BaseException:
+ c.rollback(); raise
+finally: c.close()'
+}
+```
+
+### Insert
+
+```sh
+theft_sql <<'SQL'
+INSERT INTO theft_report(fir_no,veh_reg_num,reported_on,police_station,district,recovery_status)
+VALUES ('PARTB-FIR-0064','zz 0a ba 0064','2026/10/19','Synthetic PS','Synthetic','NOT_RECOVERED');
+INSERT INTO scrappage(cert_no,veh_reg_num,scrapped_on,facility_code,facility_name,hulk_weight_kg)
+VALUES ('PARTB-SCR-0064','zz0aba0064','2026/10/19','PB-ASF','Synthetic ASF',812.5);
+SELECT * FROM theft_report WHERE fir_no='PARTB-FIR-0064';
+SELECT * FROM scrappage WHERE cert_no='PARTB-SCR-0064';
+SQL
+```
+
+### Modify (same row count)
+
+```sh
+theft_sql <<'SQL'
+UPDATE theft_report SET veh_reg_num='zz / 0a ba 0064 ?',recovery_status='RECOVERED'
+WHERE fir_no='PARTB-FIR-0064';
+UPDATE scrappage SET hulk_weight_kg=900.25 WHERE cert_no='PARTB-SCR-0064';
+SELECT * FROM theft_report WHERE fir_no='PARTB-FIR-0064';
+SELECT * FROM scrappage WHERE cert_no='PARTB-SCR-0064';
+SQL
+```
+
+### Restore values and keys
+
+```sh
+theft_sql <<'SQL'
+UPDATE theft_report SET veh_reg_num='zz 0a ba 0064',recovery_status='NOT_RECOVERED'
+WHERE fir_no='PARTB-FIR-0064';
+UPDATE scrappage SET hulk_weight_kg=812.5 WHERE cert_no='PARTB-SCR-0064';
+SELECT * FROM theft_report WHERE fir_no='PARTB-FIR-0064';
+SELECT * FROM scrappage WHERE cert_no='PARTB-SCR-0064';
+SQL
+```
+
+### Roll back an uncommitted edit
+
+```sh
+theft_sql <<'SQL'
+UPDATE theft_report SET district='rollback probe' WHERE fir_no='PARTB-FIR-0064';
+ROLLBACK;
+SELECT district FROM theft_report WHERE fir_no='PARTB-FIR-0064';
+SQL
+```
+
+### Delete the example rows
+
+```sh
+theft_sql <<'SQL'
+DELETE FROM scrappage WHERE cert_no='PARTB-SCR-0064';
+DELETE FROM theft_report WHERE fir_no='PARTB-FIR-0064';
+SELECT * FROM theft_report WHERE fir_no='PARTB-FIR-0064';
+SQL
+```
+
+After Insert/Modify/Restore, reload `/data` for theft and open `PARTB-FIR-0064`. Search
+`ZZ0ABA0064` on `/match`, then open **Show noisy records**, or directly open
+http://127.0.0.1:7200/match/records?plate=ZZ0ABA0064 and **Refresh results**. The theft
+envelope shows the current raw lowercase value. Theft has no source-local foreign keys:
+the two rows are independent. For stale-save rehearsal, keep the editor open before
+Modify; Save is refused as **Record changed; reload before saving**, and Undo of an
+earlier application edit of that row answers **Undo conflict: record changed**.
+
+## morth
+
+MoRTH is a directory of JSON documents, not a database, so there is no SQL. This helper
+runs inside the MoRTH container, takes the same source-local `registry_lock` as the
+wrapper and `POST /case`, validates the `§4.5` shape, then writes a temporary file in the
+same directory, fsyncs it and atomically renames it into place. It does not write the
+application audit. Define once in this host terminal:
+
+```sh
+morth_json() {
+  docker compose -f compose.demo.yaml exec -T morth python -c 'import json, os, sys, tempfile
+from pathlib import Path
+from sources.settings import load_settings
+from sources.morth.schema import validate
+from sources.morth.store import registry_lock
+action, collection, doc_id = sys.argv[1:4]
+root = load_settings(Path("/opt/setu")).morth_dir(Path("/opt/setu"))
+path = root / collection / (doc_id + ".json")
+with registry_lock(root):
+    if action == "show":
+        print(path.read_text() if path.exists() else "absent: " + path.name)
+    elif action == "delete":
+        path.unlink(); print("deleted " + path.name)
+    else:
+        doc = json.load(sys.stdin); validate(collection, doc)
+        if action == "insert" and path.exists(): sys.exit("exists; not overwritten")
+        if action == "modify" and not path.exists(): sys.exit("absent; nothing modified")
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".direct-", suffix=".tmp")
+        with os.fdopen(fd, "w") as f:
+            json.dump(doc, f, indent=2, sort_keys=True); f.write("\n"); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, path); print(action + " " + path.name)' "$@"
+}
+```
+
+### Insert
+
+```sh
+morth_json insert enforcement_case MORTH-2026-900064 <<'JSON'
+{"case_ref": "MORTH/2026/900064", "vehicle_id": "zz 0a ba 0064", "opened_on": "19/10/2026",
+ "category": "STOLEN", "severity": "HIGH", "status": "OPEN",
+ "reported_by": {"first_name": "Synthetic", "last_name": "Officer"},
+ "evidence_bundle": {"sighting_window": "2026-10-12/2026-10-18", "note": "synthetic"}}
+JSON
+morth_json insert challan PARTB-CH-0064 <<'JSON'
+{"challan_no": "PARTB-CH-0064", "vehicle_id": "ZZ0ABA0064", "issued_on": "19/10/2026",
+ "section": "196", "amount_inr": 2000, "paid": false}
+JSON
+morth_json show enforcement_case MORTH-2026-900064
+```
+
+### Modify (same document count)
+
+```sh
+morth_json modify enforcement_case MORTH-2026-900064 <<'JSON'
+{"case_ref": "MORTH/2026/900064", "vehicle_id": "zz / 0a ba 0064 ?", "opened_on": "19/10/2026",
+ "category": "STOLEN", "severity": "LOW", "status": "UNDER_REVIEW",
+ "reported_by": {"first_name": "Edited", "last_name": "Officer"},
+ "evidence_bundle": {"sighting_window": "2026-10-12/2026-10-18", "note": "direct edit"}}
+JSON
+morth_json show enforcement_case MORTH-2026-900064
+```
+
+### Restore values
+
+```sh
+morth_json modify enforcement_case MORTH-2026-900064 <<'JSON'
+{"case_ref": "MORTH/2026/900064", "vehicle_id": "zz 0a ba 0064", "opened_on": "19/10/2026",
+ "category": "STOLEN", "severity": "HIGH", "status": "OPEN",
+ "reported_by": {"first_name": "Synthetic", "last_name": "Officer"},
+ "evidence_bundle": {"sighting_window": "2026-10-12/2026-10-18", "note": "synthetic"}}
+JSON
+morth_json show enforcement_case MORTH-2026-900064
+```
+
+### Refused edit (the file system has no transaction to roll back)
+
+```sh
+morth_json modify enforcement_case MORTH-2026-900064 <<'JSON'
+{"case_ref": "MORTH/2026/900064", "vehicle_id": "ZZ0ABA0064", "opened_on": "2026-10-19",
+ "category": "STOLEN", "severity": "HIGH", "status": "OPEN",
+ "reported_by": {"first_name": "Synthetic", "last_name": "Officer"}, "evidence_bundle": {}}
+JSON
+morth_json show enforcement_case MORTH-2026-900064
+```
+
+The invalid date is refused before any temporary file is written; `show` prints the
+unchanged document. There is no partial file: a document is replaced only by rename.
+
+### Delete the example documents
+
+```sh
+morth_json delete challan PARTB-CH-0064
+morth_json delete enforcement_case MORTH-2026-900064
+morth_json show enforcement_case MORTH-2026-900064
+```
+
+After Insert/Modify/Restore, reload `/data` for MoRTH and open `MORTH/2026/900064`
+(the nested `reported_by` and `evidence_bundle` appear in the form). Search `ZZ0ABA0064`
+on `/match` or `/match/records` and **Refresh results**: the MoRTH envelope shows the
+current raw value. An `evidence_bundle`-only direct edit does not change the searched
+projection, yet a Save from an editor opened before it is still refused as
+**Record changed; reload before saving**, because MoRTH also checks the whole document's
+hash. Use document ids outside the `/case` allocator range (`900064` here) so a real
+filing never meets your rehearsal document.
+
 ANPR direct SQL does not invent image evidence. Its new row shows image unavailable;
 use the GUI Insert's separate synthetic image field when an image is needed. RTO's
 rename updates only its two owned child relations in the same deferred-FK transaction.
-Do not turn off FK checks. Policy key and other native PK changes with dependencies
+Do not turn off FK checks. Theft and MoRTH direct edits are equally unaudited; the
+application audit records only writes made through the editor or cleansing Apply. Policy key and other native PK changes with dependencies
 must be handled explicitly on the owning store; the app refuses unsupported key changes.

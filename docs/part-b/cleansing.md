@@ -1,6 +1,7 @@
 # Cleansing, source Apply, audit and Undo — SETU-0069 / SETU-0070
 
-`/cleanse` scans current ANPR, RTO and insurance records, explains anomalies and
+`/cleanse` scans current ANPR, RTO and insurance records (a full scan also theft and
+MoRTH plates), explains anomalies and
 previews source corrections. ANPR holds plates and observed make/model/colour/body;
 RTO holds registration plates and make/model/colour; insurance holds policy plates.
 No insurance model or colour is invented. A preview, search or rule publication never
@@ -9,7 +10,7 @@ and **Undo change** performs a conflict-checked, audited inverse.
 
 ## Live scan and Apply
 
-1. Open `http://127.0.0.1:7200/cleanse`. Choose **Scan ANPR, RTO and insurance** or
+1. Open `http://127.0.0.1:7200/cleanse`. Choose **Scan all five registries** or
    **One ANPR read**, clear optional typed/OCR selections and click **Preview corrections**.
 2. Read the detected anomaly/missing-value count, per-source outcomes and field counts.
    Every unresolved, missing or conflicting value stays listed. A dead or capped source
@@ -43,9 +44,10 @@ changes; it is not a request ID, replay token, operation lookup or delivery guar
 
 ## Audit and conditional Undo
 
-Open `/audit`, choose ANPR/RTO/insurance and inspect an entry. It shows exact before/after,
+Open `/audit`, choose ANPR, RTO, insurance, theft or MoRTH and inspect an entry. It shows exact before/after,
 old/new locators, children, actor/reason/time, image/context evidence and rule versions.
-Native history persists in the owning `source_edit_audit`, together with SQL/SQLite data.
+Native history persists in the owning `source_edit_audit`, together with SQL/SQLite data
+(for MoRTH, in `source_edit_audit.jsonl` beside its documents, appended after the rename).
 The initial history list is bounded to 200 recent entries; older entries remain accessible
 by reference and through the record's `/data` history. Existing legacy `plate_edit_audit`
 entries remain visible in the old ANPR history; this Undo surface targets native
@@ -70,8 +72,25 @@ Implementation: [`src/cleanse/`](../../src/cleanse/),
 [`mediator/cleanse_apply.py`](../../src/mediator/cleanse_apply.py),
 [`sources/editor.py`](../../src/sources/editor.py) and
 [`gui/cleanse_view.py`](../../src/gui/cleanse_view.py). No new runtime dependency.
-Theft/MoRTH Apply/Undo is the separately scheduled SETU-0064 boundary. MoRTH's accepted
-file/audit crash gap is unchanged; no hidden recovery subsystem was added here.
+Theft and MoRTH joined Apply/Undo in SETU-0064 (below). MoRTH's file/audit gap is
+documented in [editing.md](editing.md); no hidden recovery subsystem was added.
+
+## Theft and MoRTH plate corrections — SETU-0064
+
+A full scan (**Scan all five registries**) also reads theft (`theft_report`,
+`scrappage`: `veh_reg_num`) and MoRTH (`enforcement_case`, `challan`: `vehicle_id`).
+Single-read and single-registration scans stay on ANPR, RTO and insurance. These records
+name a vehicle but hold no identity, so they get exactly the insurance policy rule
+(`plate-R2`): the recorded plate must link to one unique RTO registration, a linked ANPR
+read must have agreeing independent context, and that read's stored-image OCR must read
+the RTO plate. Formatting-only differences (theft's lowercase) are never anomalies. The
+proposed value keeps the registry's own spelling: compact lowercase for theft, compact
+uppercase for MoRTH. Apply is one owning write per row (SQLite transaction for theft;
+the locked document rename plus file audit for MoRTH), and **Undo change** on `/audit`
+works for both. A later direct edit makes Undo answer **Undo conflict: record changed**.
+A stopped theft or MoRTH wrapper makes its scan incomplete and an Apply **unknown**,
+never applied. The 0070 measured results in this document cover ANPR, RTO and insurance; no
+theft/MoRTH repair counts are claimed yet.
 
 ## Dictionaries and token features
 

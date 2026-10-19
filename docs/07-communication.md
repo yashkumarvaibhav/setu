@@ -25,7 +25,7 @@ they return rather than against anything written down about them.
 | `GET /query` | The bounded query surface — predicates, never SQL. |
 | `GET /candidates` | Bounded identity retrieval for OCR-damaged plates. Served by `rto` alone. |
 | `GET /health` | Liveness, engine, store, schema version, row counts, clock. |
-| `POST /case` | The one write in the federation. Served by `morth` alone (`§17.3`). |
+| `POST /case` | The one write in the federation. Served by `morth` alone (`§17.3`). Since SETU-0064 it takes MoRTH's source write key (`X-Setu-Write-Key`), like the native editors. |
 
 Two consequences, both deliberate:
 

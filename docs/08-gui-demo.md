@@ -200,6 +200,9 @@ silence. `§17.1`: `UNINSURED` at confidence ≥ 0.90 **auto-files**
 The write is idempotent on `(vrn, category, sighting_window)`, so six cameras
 do not become six cases. On a freshly seeded store this is the first MoRTH
 write Setu makes; the seed itself has 40 enforcement cases and 20 challans.
+Filing needs MoRTH attached in **Sources** with its write key
+(`write-token morth`, [editing.md](part-b/editing.md)); without it nothing is filed and
+the vehicle is queued for review instead.
 
 The 360 does not render `case_ref`. Show the write with
 `bin/setu inspect ZZ0AAA0004`: morth `enforcement_case` goes 1 → 2, and the new
