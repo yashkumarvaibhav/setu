@@ -188,3 +188,26 @@ def test_matching_dictionary_candidate_cannot_override_make_family(knowledge):
         witness=Witness(state="linked", value="SWIFT"),
     )
     assert evaluate(trees["model"], case).outcome.status == "conflict"
+
+
+def test_real_preview_parses_compound_models_and_preserves_unknown_missing(api):
+    obs = next(r for r in api.state["rows"]["anpr"]["observed_vehicle"] if r["read_id"] == 900060)
+    reg = next(
+        r
+        for r in api.state["rows"]["rto"]["registration"]
+        if r["registration_mark"] == "ZZ-0A-BA-0060"
+    )
+    obs.update(make_seen="Hyundai", model_seen="Hundai Creta", colour_seen="Pearl Arctic White")
+    reg.update(make="HYUNDAI", model="CRETA", colour="WHITE")
+    result = api.call("POST", "/cleanse/preview", {"scope": "read", "read_id": 900060})
+    fields = {p["field"]: p for p in result["proposals"]}
+    assert fields["model"]["suggested"] == "CRETA" and fields["colour"]["suggested"] == "WHITE"
+    assert fields["model"]["case"]["lookup.parsed_make"] == "HYUNDAI"
+    obs["make_seen"] = "Toyota"
+    result = api.call("POST", "/cleanse/preview", {"scope": "read", "read_id": 900060})
+    assert next(p for p in result["proposals"] if p["field"] == "model")["status"] == "conflict"
+    obs.update(model_seen="Uncatalogued Prototype", colour_seen=None)
+    result = api.call("POST", "/cleanse/preview", {"scope": "read", "read_id": 900060})
+    fields = {p["field"]: p for p in result["proposals"]}
+    assert fields["model"]["status"] == "unverified" and fields["colour"]["status"] == "missing"
+    assert fields["model"]["suggested"] is None and fields["colour"]["suggested"] is None

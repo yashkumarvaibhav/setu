@@ -16,12 +16,13 @@ from cleanse.features import Linker, usable
 from cleanse.menu import Action
 from cleanse.preview import Knowledge, preview, source_state
 from cleanse.proposals import PlateInput
-from cleanse.rdr import Conclusion, Predicate, Rule, Tree, evaluate
+from cleanse.rdr import Conclusion, Predicate, Rule, Tree, add_rule, evaluate
+from cleanse.reasons import REASONS, reason_for
 from common.records import NativeRecord, SnapshotReport
 from record_match.rank import comparison
 from record_match.scoring import Config
 
-PLATE_VERSION = "plate-repair-1"
+PLATE_VERSION = "plate-repair-2"
 IMAGE_LIMIT = 8
 
 
@@ -56,7 +57,22 @@ def plate_tree() -> Tree:
             created_at="2026-10-19T00:00:00Z",
             knowledge_version=1,
         )
-    return Tree(field="plate", root="plate-R1", rules=rules)
+    tree = Tree(field="plate", root="plate-R1", rules=rules)
+    tree, _, _ = add_rule(
+        tree,
+        {"field": "plate", "lookup.plausible": "yes", "witness.state": "no_link"},
+        label="Plausible plate identity stays unverified",
+        predicates=(
+            Predicate(feature="lookup.plausible", op="equals", value="yes"),
+            Predicate(feature="witness.state", op="not_equals", value="linked"),
+        ),
+        conclusion=Conclusion(action="unverified"),
+        rationale=REASONS["identity_unverified"],
+        actor="coverage-1",
+        created_at="2026-10-19T00:00:00Z",
+        knowledge_version=2,
+    )
+    return tree
 
 
 def scan(
@@ -81,7 +97,7 @@ def scan(
         read_id=read_id,
         registration_mark=registration_mark,
         limit=100000,
-        include=("proposed", "conflict", "unresolved", "missing", "clean"),
+        include=("proposed", "conflict", "unresolved", "missing", "unverified", "clean"),
     )
     props = [p.model_dump(mode="json") for p in result.proposals]
 
@@ -243,6 +259,9 @@ def scan(
         if candidate and len(set(im.get("texts", [])) & set(exact) - {candidate}) > 0:
             image_value = None
         case = {
+            "lookup.plausible": "yes"
+            if re.fullmatch(r"[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}", canonical)
+            else "no",
             "image.state": "verified"
             if image_value and im.get("state") == "ok"
             else im.get("state"),
@@ -253,7 +272,11 @@ def scan(
         }
         evaluation = evaluate(tree, case)
         proposed = evaluation.outcome.status == "proposed" and canonical != candidate
-        status = "proposed" if proposed else "unresolved"
+        status = (
+            "proposed"
+            if proposed
+            else ("unverified" if evaluation.outcome.status == "unverified" else "unresolved")
+        )
         props.append(
             {
                 "source": row.source_id,
@@ -264,7 +287,13 @@ def scan(
                 "content_hash": row.content_hash,
                 "raw": raw,
                 "status": status,
-                "status_label": "Proposed correction" if proposed else "Unresolved anomaly",
+                "status_label": (
+                    "Proposed correction"
+                    if proposed
+                    else "Identity unverified"
+                    if status == "unverified"
+                    else "Unresolved anomaly"
+                ),
                 "suggested": candidate if proposed else None,
                 "explanation": evaluation.outcome.explanation,
                 "observation_origin": f"{row.source_id} native recorded plate",
@@ -301,11 +330,22 @@ def scan(
     counts: dict[str, dict[str, int]] = {}
     for p in props:
         counts.setdefault(
-            p["field"], dict.fromkeys(("clean", "missing", "proposed", "conflict", "unresolved"), 0)
+            p["field"],
+            dict.fromkeys(
+                ("clean", "missing", "proposed", "conflict", "unresolved", "unverified"), 0
+            ),
         )[p["status"]] += 1
     anomalies = [
-        p for p in props if p["status"] in ("proposed", "conflict", "unresolved", "missing")
+        p
+        for p in props
+        if p["status"] in ("proposed", "conflict", "unresolved", "missing", "unverified")
     ]
+    for p in anomalies:
+        p["remaining_reason"], p["remaining_explanation"] = reason_for(p)
+    reason_counts = dict(Counter(p["remaining_reason"] for p in anomalies))
+    missing_count = sum(p["status"] == "missing" for p in anomalies)
+    unverified_count = sum(p["status"] == "unverified" for p in anomalies)
+    noise_count = len(anomalies) - missing_count - unverified_count
     per_source = {
         s: dict(Counter(p["status"] for p in anomalies if p["source"] == s))
         for s in ("anpr", "rto", "insurance")
@@ -320,9 +360,18 @@ def scan(
         "listed": len(anomalies),
         "truncated": False,
         "per_source": per_source,
+        # Retain 0070's aggregate review-item metric for comparable offline measurements.
         "anomaly_count": len(anomalies),
+        "noise_count": noise_count,
+        "missing_count": missing_count,
+        "unverified_count": unverified_count,
+        "remaining_reasons": reason_counts,
+        "reason_labels": REASONS,
         "confident_count": sum(p["status"] == "proposed" for p in anomalies),
-        "message": f"{len(anomalies)} anomalies / missing values; unsupported repairs are listed."
+        "message": (
+            f"{noise_count} noise / conflict flags · {missing_count} missing · "
+            f"{unverified_count} unverified; all {len(anomalies)} review items remain listed."
+        )
         if complete
         else "Results incomplete: source unavailable or row cap exceeded; no clean-dataset claim.",
         "image_page": {

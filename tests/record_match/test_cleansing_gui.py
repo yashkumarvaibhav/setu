@@ -29,7 +29,7 @@ def test_gui_review_apply_audit_and_undo_require_csrf_and_show_evidence(workflow
         "/cleanse", data={"csrf": csrf, "scope": "read", "read_id": "900070", "full_scan": "yes"}
     )
     assert page.status_code == 200, page.text
-    assert "3 anomalies / missing values" in page.text
+    assert "3 noise / conflict flags" in page.text
     from html import unescape
 
     scan = unescape(re.search(r'name="scan" value="([^"]+)"', page.text)[1])

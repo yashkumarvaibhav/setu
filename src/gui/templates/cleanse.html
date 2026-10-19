@@ -7,6 +7,7 @@
   {%- if value == 'clean' -%}{{ icon_check() }}
   {%- elif value == 'proposed' -%}{{ icon_pruned() }}
   {%- elif value == 'conflict' -%}{{ icon_alert() }}
+  {%- elif value == 'unverified' -%}{{ icon_info() }}
   {%- elif value == 'unresolved' -%}{{ icon_blocked() }}
   {%- else -%}{{ icon_empty() }}{%- endif -%}
   <span class="chip__label">{{ label }}</span>
@@ -45,6 +46,8 @@
   <p>Recorded <code>{{ p.raw if p.raw is not none else '∅ (missing)' }}</code>
     {% if p.suggested %} → proposed <strong><code>{{ p.suggested }}</code></strong>{% endif %}
     · {{ p.explanation }}</p>
+  {% if p.remaining_reason %}<p><strong>Why retained · {{ p.remaining_reason|replace('_', ' ') }}:</strong> {{ p.remaining_explanation }}</p>{% endif %}
+  {% if p.lookup %}<details><summary>Dictionary evidence</summary><p>{{ p.lookup.explanation }}</p><p>Matched phrase: {{ p.lookup.matched or 'none' }} · unexplained tokens: {{ p.lookup.residue|join(' ') or 'none' }} · candidate: {{ p.lookup.candidate or 'none' }}.</p></details>{% endif %}
   <p class="match-meta">Observation: {{ p.observation_origin }} · witness {{ p.witness_state }}</p>
   {% if p.witnesses %}<ul class="match-meta">{% for w in p.witnesses %}<li>Witness {{ w.source|upper }} {{ w.relation }}.{{ w.attribute }} [{% for k, v in w.key.items() %}{{ k }}={{ v }}{% endfor %}] = <code>{{ w.raw if w.raw is not none else '∅' }}</code>{% if w.canonical %} ({{ w.canonical }}){% endif %} · {{ w.link }} plate link {{ w.link_distance }} via {{ w.link_origin }} <code>{{ w.link_input }}</code></li>{% endfor %}</ul>{% endif %}
   {% if p.competing %}<p class="match-meta">Competing values: {% for c in p.competing %}<code>{{ c.value }}</code> ({{ c.origin }}{% if c.score is not none %}, {{ '%.3f'|format(c.score) }}{% endif %}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
@@ -127,14 +130,16 @@
     {% if not preview.complete %}<div class="state-unavailable" role="alert">{{ icon_warn() }}<div class="state-unavailable__copy"><h2>{{ preview.message }}</h2><p>Witness-dependent corrections are withheld while a source is unavailable; nothing is invented. Retry when it answers.</p></div></div>
     {% else %}<p role="status">{{ '✓' if not preview.listed else 'ⓘ' }} {{ preview.message }}</p>{% endif %}
     {% if preview.signature %}
-    <p class="tnum"><strong>{{ preview.anomaly_count }} anomalies / missing values · {{ preview.confident_count }} confident proposals</strong></p>
+    <p class="tnum"><strong>{{ preview.noise_count }} noise / conflict flags · {{ preview.missing_count }} missing · {{ preview.unverified_count }} unverified · {{ preview.confident_count }} confident proposals</strong></p>
     <p class="match-meta">{{ preview.coverage }} Image page: {{ preview.image_page.used }}/{{ preview.image_page.limit }} images re-read; {{ preview.image_page.deferred }} deferred. All deferred records remain listed below. Re-scan with the next page start {{ preview.image_page.next_start }} to inspect more images.</p>
+    <details open><summary>Why {{ preview.listed }} items remain</summary><ul>{% for reason, count in preview.remaining_reasons.items() %}<li><strong class="tnum">{{ count }} · {{ reason|replace('_', ' ') }}</strong> — {{ preview.reason_labels[reason] }}</li>{% endfor %}</ul></details>
+    <p class="match-meta">Detection limit: a wrong but valid canonical value can escape these rules. Body has no independent RTO witness. Unknown and missing values are never counted as clean; offline measurements disclose missed detections separately.</p>
     <ul>{% for source, outcomes in preview.per_source.items() %}<li>{{ source|upper }}: {{ outcomes|tojson }}</li>{% endfor %}</ul>
     <form method="post" action="/cleanse/review" data-cleanse-busy><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="scan" value="{{ preview|tojson|forceescape }}"><button type="submit" class="btn"{% if not preview.confident_count %} disabled{% endif %}>Review all confident proposals (up to 100 rows)</button><div class="state-loading" data-busy-status hidden aria-live="polite">Reading current rows and audit…</div></form>
     {% endif %}
     <div class="cleanse-table"><table class="cleanse-counts">
       <caption>Field-level outcome counts</caption>
-      {% set labels = {'proposed': 'Proposed correction', 'conflict': 'Context conflict', 'unresolved': 'Unresolved anomaly', 'missing': 'Missing (unknown)', 'clean': 'Clean'} %}
+      {% set labels = {'proposed': 'Proposed correction', 'conflict': 'Context conflict', 'unresolved': 'Unresolved anomaly', 'missing': 'Missing (unknown)', 'unverified': 'Unverified (plausible)', 'clean': 'Clean'} %}
       <thead><tr><th scope="col">Field</th>{% for s, label in labels.items() %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
       <tbody>{% for f, c in preview.counts.items() %}<tr><th scope="row">{{ f }}</th>{% for s in labels %}<td class="tnum">{{ c[s] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
     </table></div>
