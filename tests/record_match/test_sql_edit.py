@@ -213,10 +213,9 @@ def test_sql_audit_failure_rollback_and_source_auth(sql_source):
             conn.commit()
 
 
+@pytest.mark.parametrize("sql_source", ["insurance"], indirect=True)
 def test_insurance_native_key_lookup_case_does_not_turn_unchanged_key_into_rename(sql_source):
     s, c, h = sql_source
-    if s.source_id != "insurance":
-        return
     insert(c, h, "insurer", {"insurer_code": "PB0065", "insurer_name": "Synthetic native key test"})
     try:
         # MariaDB's native case-insensitive lookup returns the stored spelling.
