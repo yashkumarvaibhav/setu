@@ -109,6 +109,7 @@ def install(
             return refused()
         scope = data.get("scope", "all")
         try:
+            item_start = max(0, int(data.get("item_page", data.get("item_start", "0")) or 0))
             body: dict[str, Any] = {
                 "scope": scope,
                 "inputs": inputs(data) if scope == "read" else [],
@@ -128,8 +129,21 @@ def install(
                 body.pop("inputs", None)
                 body["image_start"] = int(data.get("image_start", "0") or 0)
                 result = rpc("POST", "/cleanse/scan", body)
+            proposals = result["proposals"]
+            item_start = min(item_start, max(0, (len(proposals) - 1) // 50 * 50))
+            item_end = min(item_start + 50, len(proposals))
+            data["item_start"] = str(item_start)
             return render(
-                request, "cleanse", preview=result, form=data, request_inputs=body.get("inputs", [])
+                request,
+                "cleanse",
+                preview=result,
+                form=data,
+                request_inputs=body.get("inputs", []),
+                display_proposals=proposals[item_start:item_end],
+                item_start=item_start,
+                item_end=item_end,
+                previous_start=max(0, item_start - 50),
+                next_start=item_end if item_end < len(proposals) else None,
             )
         except error_type as exc:
             text, status = message(exc)

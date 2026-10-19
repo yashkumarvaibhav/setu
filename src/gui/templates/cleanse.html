@@ -98,10 +98,10 @@
   {% if page == 'cleanse' %}
   <section class="card" aria-labelledby="preview-heading" data-cleanse-ocr data-csrf="{{ csrf }}">
     <h2 id="preview-heading">Preview corrections</h2>
-    <form method="post" action="/cleanse" data-cleanse-busy data-preview-form>
+    <form id="cleanse-preview-form" method="post" action="/cleanse" data-cleanse-busy data-preview-form>
       <input type="hidden" name="full_scan" value="yes">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <input type="hidden" name="inputs_json" value="" data-inputs-json>
+      <input type="hidden" name="inputs_json" value="{{ (request_inputs or [])|tojson|forceescape }}" data-inputs-json>
       <fieldset class="cleanse-scope"><legend>Records</legend>
         {% set scope = (form or {}).get('scope', 'all') %}
         <label class="part-b-confirm"><input type="radio" name="scope" value="read"{% if scope == 'read' %} checked{% endif %}> One ANPR read</label>
@@ -114,6 +114,7 @@
         <div class="field"><label for="cleanse-plate">Typed plate evidence (optional)</label><input id="cleanse-plate" name="plate" maxlength="128" value="{{ (form or {}).get('plate', '') }}" autocomplete="off" spellcheck="false" aria-describedby="plate-help"></div>
       </div>
       <div class="field"><label for="image-start">Stored-image page start (0, 8, 16…)</label><input id="image-start" name="image_start" type="number" min="0" step="8" value="{{ (form or {}).get('image_start', '0') }}"></div>
+      <div class="field"><label for="item-start">Review item page start (0, 50, 100…)</label><input id="item-start" name="item_start" type="number" min="0" step="50" value="{{ (form or {}).get('item_start', '0') }}"></div>
       <p id="plate-help" class="match-meta">For one read, typed or OCR plate evidence replaces the recorded plate when finding the RTO witness. Plate images supply plate text only; they never observe make, model, colour or body.</p>
       {% if knowledge and knowledge.drafts %}<div class="field"><label for="cleanse-draft">Preview with draft (optional)</label><select id="cleanse-draft" name="draft_id"><option value="">Published knowledge</option>{% for d in knowledge.drafts %}<option value="{{ d.id }}"{% if (form or {}).get('draft_id') == d.id %} selected{% endif %}>{{ d.rule.id }} {{ d.rule.label }}</option>{% endfor %}</select></div>{% endif %}
       <div class="toolbar"><button type="button" class="btn btn--ghost" data-ocr-read>Read ANPR image for this read</button><button type="submit" class="btn">Preview corrections</button></div>
@@ -143,8 +144,13 @@
       <thead><tr><th scope="col">Field</th>{% for s, label in labels.items() %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
       <tbody>{% for f, c in preview.counts.items() %}<tr><th scope="row">{{ f }}</th>{% for s in labels %}<td class="tnum">{{ c[s] }}</td>{% endfor %}</tr>{% endfor %}</tbody>
     </table></div>
-    <p class="match-meta tnum">{{ preview.listed }} listed{% if preview.truncated %}, first {{ preview.proposals|length }} shown{% endif %} · {{ '%.0f'|format(preview.elapsed_ms) }} ms · source writes: {{ preview.source_writes }}</p>
-    {% for p in preview.proposals %}{{ proposal_card(p, request_inputs if preview.scope == 'read' else []) }}
+    <p class="match-meta tnum">{{ preview.listed }} listed · showing {{ item_start + 1 if item_end else 0 }}–{{ item_end }} (50 per page){% if preview.truncated %}, first {{ preview.proposals|length }} shown{% endif %} · {{ '%.0f'|format(preview.elapsed_ms) }} ms · source writes: {{ preview.source_writes }}</p>
+    <nav class="toolbar" aria-label="Review item pages">
+    {% if item_start %}<button class="btn btn--ghost" type="submit" form="cleanse-preview-form" name="item_page" value="{{ previous_start }}">Previous 50 review items</button>{% endif %}
+    {% if next_start is not none %}<button class="btn btn--ghost" type="submit" form="cleanse-preview-form" name="item_page" value="{{ next_start }}">Next 50 review items</button>{% endif %}
+    </nav>
+    <p class="match-meta">Page changes read current source data again; records can move between pages after an edit. Complete counts above cover every retained item.</p>
+    {% for p in display_proposals %}{{ proposal_card(p, request_inputs if preview.scope == 'read' else []) }}
 {% else %}
       <div class="state-empty" role="status"><h2>{{ "No detected anomalies in the previewed records" if preview.complete else "No anomaly rows returned; source coverage incomplete" }}</h2><p>Clean and missing values are counted above. A partial scan cannot establish a clean dataset.</p></div>
     {% endfor %}

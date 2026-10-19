@@ -48,3 +48,23 @@ def test_well_formed_unregistered_plate_is_unverified_not_plate_noise():
     )
     assert sum(result["remaining_reasons"].values()) == result["listed"]
     assert "not proof of noise" in p["remaining_explanation"]
+
+
+def test_large_scan_pages_cards_without_dropping_remaining_counts(gui):
+    import re
+
+    page = gui.gui.get("/cleanse")
+    csrf = re.search(r'name="csrf" value="([^"]+)"', page.text)[1]
+    first = gui.gui.post(
+        "/cleanse", data={"csrf": csrf, "scope": "all", "item_start": "0"}
+    )
+    assert first.status_code == 200
+    assert first.text.count('class="card cleanse-proposal"') == 50
+    assert "Next 50 review items" in first.text and "listed" in first.text
+    second = gui.gui.post(
+        "/cleanse", data={"csrf": csrf, "scope": "all", "item_page": "50"}
+    )
+    assert second.status_code == 200
+    assert second.text.count('class="card cleanse-proposal"') <= 50
+    assert "Previous 50 review items" in second.text
+    assert "showing 51" in second.text
