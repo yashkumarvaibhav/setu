@@ -80,7 +80,7 @@
   <section class="card" id="blocking" aria-labelledby="blocking-title">
     {% set b = e.ablations.blocking %}
     <h2 id="blocking-title">Ablation: blocking vs exhaustive</h2>
-    <p>The chosen combination has {{ 'a' if b.chosen_live_index else 'no' }} proved index in the live runtime: every pair is verified, with exact bound-based rejection. Live <code>rank_all</code> on {{ b.queries }} test queries: {{ b.identical_results }}/{{ b.queries }} identical with and without the index path, p50 {{ b.indexed_ms.p50 }} / {{ b.exhaustive_ms.p50 }} ms.</p>
+    <p>The chosen combination has {{ 'a' if b.chosen_live_index else 'no' }} proved index in the live runtime: every pair is verified, with exact bound-based rejection. Live <code>rank_all</code> on {{ b.queries }} test queries: {{ b.identical_results }}/{{ b.queries }} identical with and without that rejection (the exhaustive oracle), p50 {{ b.indexed_ms.p50 }} vs {{ b.exhaustive_ms.p50 }} ms, p95 {{ b.indexed_ms.p95 }} vs {{ b.exhaustive_ms.p95 }} ms.</p>
     <p>Offline, the combination's own algebra proves a filter: {{ b.chosen_offline_bound.index }} drops {{ '%.1f'|format(100 * b.chosen_offline_bound.reduction) }}% of forward candidate pairs and loses {{ b.chosen_offline_bound.blocking_loss }} true pairs.
       Weighted edit distance's folded q-gram index (live for the old setting) drops {{ '%.1f'|format(100 * b.weighted_index.reduction) }}% and loses {{ b.weighted_index.blocking_loss }}.
       Part A's length + state-code block keeps only {{ '%.1f'|format(100 * b.part_a_block.completeness) }}% of true pairs and loses {{ b.part_a_block.blocking_loss }} that its own distance would have accepted.</p>
