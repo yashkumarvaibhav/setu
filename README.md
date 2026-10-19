@@ -80,11 +80,14 @@ It includes the Sources form, source-host key display, direct SQLite edit and ou
 Current [five-source matching in both directions](docs/part-b/matching.md) extends
 that first slice with OCR agreement groups, independent fuzzy context, all native
 alternatives and compact local display pages. The [performance report](docs/part-b/matching-performance.json)
-publishes dense-query size and timing. Benchmark selection remains a later task.
+publishes dense-query size and timing.
 
 The pure Part B [similarity measures](docs/part-b/measures.md) document the lecture
-examples, exact conventions and discrepancies. They are available for benchmarking;
-the typed-search workflow still uses its published provisional distance baseline.
+examples, exact conventions and discrepancies. The [matching benchmark](docs/part-b/benchmark.md)
+(SETU-0068) compares every measure and four hand-set combinations on entity-disjoint
+validation/test splits and freezes the live method; `/match/evidence` explains it in two
+minutes, and `uv run python tools/match_benchmark.py reproduce --out var/match-repro`
+re-runs it.
 [Lossless course blocking](docs/part-b/blocking.md) now indexes both vehicle retrieval
 and ANPR evidence, with exhaustive equality tests, typed traces and latency evidence.
 [Cleansing preview and Ripple Down Rules](docs/part-b/cleansing.md) (`/cleanse`) previews
