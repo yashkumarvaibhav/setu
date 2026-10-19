@@ -81,9 +81,12 @@ def install(
             "part_b.html",
             {
                 "page": page,
-                "title": {"match": "Find vehicles", "data": "Registry data", "sources": "Sources"}[
-                    page
-                ]
+                "title": {
+                    "match": "Find vehicles",
+                    "records": "Noisy records",
+                    "data": "Registry data",
+                    "sources": "Sources",
+                }[page]
                 + " — Setu",
                 "csrf": csrf(request),
                 **context,
@@ -210,10 +213,55 @@ def install(
                 request,
                 "match",
                 query=query,
-                result=rpc("POST", "/match/vehicles", {"plate": query}),
+                result=rpc(
+                    "POST",
+                    "/match/vehicles",
+                    {
+                        "plate": query,
+                        "context": {
+                            field: data[field]
+                            for field in ("make", "model", "colour", "body", "jurisdiction")
+                            if data.get(field)
+                        },
+                    },
+                ),
             )
         except RegistryError as exc:
             return render(request, "match", query=query, error=exc.message, status=exc.status)
+
+    @app.get("/match/records")
+    def noisy_records(request: Request, plate: str = "") -> Response:
+        try:
+            return render(
+                request,
+                "records",
+                query=plate,
+                result=rpc("POST", "/match/records", {"plate": plate}) if plate else None,
+            )
+        except RegistryError as exc:
+            return render(request, "records", query=plate, error=exc.message, status=exc.status)
+
+    @app.post("/match/query")
+    async def query_json(request: Request) -> Response:
+        try:
+            body = await request.json()
+            if not isinstance(body, dict) or not hmac.compare_digest(
+                str(body.get("csrf", "")), csrf(request)
+            ):
+                return JSONResponse({"detail": "CSRF check failed"}, status_code=403)
+            from common.records import QueryContext
+
+            context = QueryContext.model_validate(body.get("context", {}))
+            result = rpc(
+                "POST",
+                "/match/records" if body.get("reverse") is True else "/match/vehicles",
+                {"plate": body.get("plate", ""), "context": context.model_dump(mode="json")},
+            )
+            return JSONResponse(result, headers={"Cache-Control": "no-store"})
+        except (ValueError, TypeError):
+            return JSONResponse({"detail": "Invalid search input"}, status_code=400)
+        except RegistryError as exc:
+            return JSONResponse({"detail": exc.message}, status_code=exc.status)
 
     @app.get("/data")
     def data_list(request: Request) -> Response:

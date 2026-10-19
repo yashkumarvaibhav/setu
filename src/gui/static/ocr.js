@@ -63,6 +63,7 @@
     // Clear server-rendered typed results and source preview on the new-search action too.
     document.querySelectorAll('.anpr-preview, [data-typed-results]').forEach(function (e) { e.remove(); });
     byId('plate').value = '';
+    document.querySelectorAll('[data-query-context] input').forEach(function (input) { input.value = ''; });
     busy(false); status.textContent = 'ⓘ New search. Image, raw reads and correction cleared.';
   }
   byId('ocr-reset').addEventListener('click', reset);
@@ -92,7 +93,6 @@
     });
     var section = node('section', null, byId('ocr-hypotheses'));
     node('h3', 'Read ' + (run + 1) + (result.manual_crop ? ' · manual crop' : ' · automatic regions'), section);
-    var chosen = new Set();
     result.regions.forEach(function (region) {
       var group = node('fieldset', null, section);
       node('legend', 'Region ' + region.id + ' · ' + region.method, group);
@@ -103,13 +103,19 @@
         edges.forEach(function (e, i) { byId('crop-'+e).value = (values[i]*100).toFixed(1); });
         drawCrop(); image.scrollIntoView({block:'center'});
       });
-      result.hypotheses.filter(function (h) { return h.region_id === region.id; }).forEach(function (h) {
+      var readings = result.hypotheses.filter(function (h) { return h.region_id === region.id; });
+      var grouped = new Map();
+      readings.forEach(function (h) {
+        if (!grouped.has(h.text)) grouped.set(h.text, []);
+        grouped.get(h.text).push(h);
+      });
+      grouped.forEach(function (variants, text) {
         var label = node('label', null, group, 'ocr-choice tnum');
         var check = node('input', null, label); check.type = 'checkbox';
-        check.dataset.run = run; check.dataset.hypothesis = h.id;
-        var key = h.region_id + ':' + h.text;
-        check.checked = !chosen.has(key); chosen.add(key);
-        node('span', h.text + ' · ' + h.variant_id + ' · confidence ' + h.confidence.toFixed(1), label);
+        check.dataset.run = run; check.dataset.hypothesis = variants[0].id;
+        check.dataset.variants = JSON.stringify(variants.map(function (h) { return h.id; }));
+        check.checked = true;
+        node('span', variants.length+' of '+readings.length+' OCR variants read '+text, label);
       });
     });
     details(section, 'Raw hypotheses, boxes and transform evidence', result);
@@ -157,39 +163,26 @@
   });
   byId('ocr-search').addEventListener('submit', async function (event) {
     event.preventDefault(); if (active) return;
-    var queries = Array.from(root.querySelectorAll('[data-hypothesis]:checked')).map(function (c) {
-      var r = runs[Number(c.dataset.run)], h = r.hypotheses.find(function (h) { return h.id === c.dataset.hypothesis; });
-      return {text:h.text, origin:'ocr', hypothesis_id:h.id, region_id:h.region_id,
-              hypothesis:h, image_origin:r.origin};
+    var queries = Array.from(root.querySelectorAll('[data-hypothesis]:checked')).flatMap(function (c) {
+      var r = runs[Number(c.dataset.run)], ids = JSON.parse(c.dataset.variants);
+      return r.hypotheses.filter(function (h) { return ids.includes(h.id); }).map(function (h) {
+        return {text:h.text, origin:'ocr', hypothesis_id:h.id, region_id:h.region_id,
+                hypothesis:h, image_origin:r.origin};
+      });
     });
     if (queries.length > 32) { status.textContent = '⚠ Select at most 32 raw hypotheses.'; return; }
     byId('ocr-results').replaceChildren();
-    var current = generation; busy(true); status.textContent = 'ⓘ Reading current RTO / ANPR snapshots and ranking vehicles…';
+    var current = generation; busy(true); status.textContent = 'ⓘ Reading current snapshots from all five registries and ranking vehicles…';
+    var context = window.SetuMatches.context();
+    if (stored) context.read_id = Number(stored);
     try {
       var response = await fetch('/match/hypotheses', {method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({csrf:root.dataset.csrf, queries:queries,
-          correction:byId('ocr-correction').value, reason:byId('ocr-reason').value})});
+          correction:byId('ocr-correction').value, reason:byId('ocr-reason').value, context:context})});
       var result = await response.json();
       if (current !== generation) return;
       if (!response.ok) throw new Error(result.detail || 'Search unavailable');
-      var out = byId('ocr-results'); out.replaceChildren();
-      node('h2', (result.complete ? '✓ ' : '⚠ ') + result.message, out);
-      node('p', result.candidates.length + ' candidates · '+Math.round(result.elapsed_ms)+' ms · provisional '+result.config.version, out, 'tnum');
-      node('p', 'Coverage: RTO / ANPR only. Approximate candidates require review; they do not file a case.', out);
-      result.sources.forEach(function (s) { node('p', (s.state === 'no-response' || s.state === 'incomplete' ? '⚠ ' : '✓ ') +
-        s.source_id.toUpperCase() + ' · ' + s.state.replaceAll('-', ' ') + ' · ' + (s.reason || '') +
-        (s.snapshot ? ' · observed '+s.snapshot.observed_at+' · '+s.snapshot.rows_returned+' rows' : ''), out); });
-      details(out, 'Search input, raw OCR and separate correction', {inputs:result.inputs,raw_inputs:result.raw_inputs});
-      var cards = node('div', null, out, 'rcards');
-      result.candidates.forEach(function (c) {
-        var card = node('article', null, cards, 'rcard'), head = node('header', null, card, 'rcard__head');
-        node('h3', c.plate.comparison, head, 'tnum');
-        var body = node('div', null, card, 'rcard__body');
-        node('p', 'Raw: '+c.plate.raw+' · distance '+c.distance+' · similarity '+c.similarity.toFixed(3), body, 'tnum');
-        node('p', c.plate.record.source_id+' / '+c.plate.record.relation+' · '+JSON.stringify(c.plate.record.key), body);
-        node('p', 'Mapping '+c.plate.mapping_rule_id+' · '+c.plate.transform_chain.join(' → '), body);
-        details(body, 'Matched query components and all '+c.anpr.length+' ANPR read records', c);
-      });
+      window.SetuMatches.render(byId('ocr-results'), result);
       status.textContent = '✓ Current search returned. Review source coverage and candidate evidence.';
     } catch (error) { if (current === generation) status.textContent = '⚠ '+error.message; }
     finally { if (current === generation) busy(false); }

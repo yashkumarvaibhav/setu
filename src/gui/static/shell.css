@@ -2129,3 +2129,8 @@ main:focus-visible {
 @media (max-width: 600px) { .ocr-edges { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .ocr-region-label { background: var(--raised); color: var(--ink); padding: var(--space-1); }
+
+/* Part B uses the current record-card patterns until the final GUI task. */
+.match-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.context-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
+.match-meta { overflow-wrap: anywhere; font-size: var(--text-sm); }

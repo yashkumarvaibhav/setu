@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block extra_scripts %}<script src="{{ static_url('part_b.js') }}" defer></script><script src="{{ static_url('ocr.js') }}" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{{ static_url('part_b.js') }}" defer></script><script src="{{ static_url('match_results.js') }}" defer></script><script src="{{ static_url('ocr.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div class="container part-b">
   <nav class="toolbar" aria-label="Part B"><a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/data">Registry data</a> <a class="btn btn--ghost" href="/sources">Sources</a></nav>
@@ -64,31 +64,29 @@
     </form>
     <div id="ocr-results" aria-live="polite"></div>
   </section>
-  <form method="post" action="/match" class="search-form">
+  <fieldset class="card" data-query-context>
+    <legend>Context you can see (optional)</legend>
+    <p>Supply make, model, colour or body visible in the photo. Only supply registration jurisdiction if independently known. Near-agreements are scored; conflicts and missing values remain visible. Context changes ordering, never plate eligibility. Stored ANPR searches also use that read's observed context.</p>
+    <div class="context-fields">{% for field in ['make','model','colour','body','jurisdiction'] %}
+      <div class="field"><label for="context-{{ field }}">{{ field|capitalize }}</label><input id="context-{{ field }}" name="{{ field }}" maxlength="128" form="typed-search" autocomplete="off"></div>
+    {% endfor %}</div>
+  </fieldset>
+  <form id="typed-search" method="post" action="/match" class="search-form" data-match-form data-csrf="{{ csrf }}">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="field"><label for="plate">Type plate</label><input id="plate" name="plate" maxlength="128" value="{{ query|default('') }}" required></div>
     <button type="submit" class="btn">Find vehicles</button>
   </form>
-  {% if result %}
-  <section data-density="compact" data-typed-results>
-    <h2 aria-live="polite">{{ '✓' if result.complete else '⚠' }} {{ result.message }}</h2>
-    <p class="tnum">Comparison form: {{ result.query_comparison }} · {{ result.candidates|length }} candidates · {{ '%.0f'|format(result.elapsed_ms) }} ms</p>
-    <p>Provisional config {{ result.config.version }} · distance ≤ {{ result.config.max_distance }}. Similarity is not a probability. Query context is missing (make, model, colour, jurisdiction).</p>
-    <details><summary>Configuration and source completeness evidence</summary><pre class="evidence-json">{{ result.config|tojson(indent=2) }}</pre></details>
-    {% for s in result.sources %}
-    <p class="tnum">{{ '⚠' if s.state in ['no-response','incomplete'] else '✓' }} <strong>{{ s.source_id|upper }}</strong> {{ s.state|replace('-', ' ') }}{% if s.snapshot %} · {{ s.snapshot.rows_returned }}/{{ s.snapshot.cap }} projected rows · observed {{ s.snapshot.observed_at }} · digest {{ s.snapshot.digest }}{% endif %} {{ s.reason or '' }}</p>
-    {% endfor %}
-    <div class="rcards">
-    {% for c in result.candidates %}
-      <article class="rcard"><header class="rcard__head"><div class="rcard__identity"><h3 class="tnum">{{ c.plate.comparison }}</h3><span>RTO {{ c.plate.record.relation }} · {{ c.plate.record.key }}</span></div></header>
-      <div class="rcard__body"><p class="tnum">Raw: {{ c.plate.raw }} · distance {{ c.distance }} · similarity {{ '%.3f'|format(c.similarity) }}</p>
-      <p>Mapping {{ c.plate.mapping_rule_id }} · {{ c.plate.transform_chain|join(' → ') }}</p>
-      <details><summary>Vehicle evidence and all ANPR read evidence ({{ c.anpr|length }})</summary><pre class="evidence-json">{{ c|tojson(indent=2) }}</pre></details>
-      {% if c.anpr %}<details><summary>ANPR raw plates and read IDs</summary><ul>{% for a in c.anpr %}<li class="tnum">{{ a.plate.record.key }} — {{ a.plate.raw }} · distance {{ a.distance }}</li>{% endfor %}</ul></details>{% else %}<p>ANPR: no similar read in the returned snapshot{% if not result.complete %}; coverage incomplete{% endif %}.</p>{% endif %}</div></article>
-    {% endfor %}
-    </div>
+  <section data-match-results data-typed-results data-density="compact" aria-live="polite">
+    {% include 'match_summary.html' %}
   </section>
-  {% else %}<p>No search yet. Enter a noisy plate to see ranked RTO vehicles and current ANPR evidence.</p>{% endif %}
+  {% elif page == 'records' %}
+  <p>Every qualifying native record across five current registries. Similarity is evidence for review. Approximate matches do not merge identities or file cases.</p>
+  <form id="typed-search" method="get" action="/match/records" class="search-form" data-match-form data-reverse="true" data-csrf="{{ csrf }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field"><label for="plate">Selected vehicle plate</label><input id="plate" name="plate" value="{{ query|default('') }}" maxlength="128" required></div>
+    <button class="btn" type="submit">Refresh results</button>
+  </form>
+  <section data-match-results data-density="compact" aria-live="polite">{% include 'match_summary.html' %}</section>
   {% elif page == 'data' %}
   <p>ANPR / plate_reads · edit one existing plate_text. Other fields remain native evidence. Read history before acting on an uncertain write.</p>
   {% if request.query_params.get('saved') %}<p role="status">✓ Saved ANPR read {{ record.key.read_id if record else '' }}; current record and audit reloaded.</p>{% endif %}

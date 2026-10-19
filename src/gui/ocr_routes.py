@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from common.records import QueryInput
+from common.records import QueryContext, QueryInput
 from ocr.models import MAX_BYTES
 from ocr.service import run_image
 
@@ -165,7 +165,12 @@ def install(
                 rpc,
                 "POST",
                 "/match/vehicles",
-                {"inputs": [q.model_dump(mode="json") for q in inputs]},
+                {
+                    "inputs": [q.model_dump(mode="json") for q in inputs],
+                    "context": QueryContext.model_validate(body.get("context", {})).model_dump(
+                        mode="json"
+                    ),
+                },
             )
             # Raw reads survive correction; no source write or application audit is invoked.
             result["raw_inputs"] = [q.model_dump(mode="json") for q in queries]
