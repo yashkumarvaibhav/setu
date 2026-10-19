@@ -75,7 +75,12 @@ class Linker:
     """One request-local index over current RTO registration plates."""
 
     def __init__(self, rto: ProjectionSnapshot | None, config: Config) -> None:
-        self.available = rto is not None
+        self.available = rto is not None and rto.complete
+        self.unavailable_reason = (
+            "RTO projection incomplete; cannot choose a unique witness"
+            if rto is not None
+            else "RTO did not answer"
+        )
         self.by_value: dict[str, list[NativeRecord]] = defaultdict(list)
         for row in rto.records if rto else ():
             if row.relation == "registration" and row.values.get("registration_mark"):
@@ -127,7 +132,7 @@ class Linker:
 
     def link(self, inputs: tuple[PlateInput, ...]) -> tuple[PlateLink, NativeRecord | None]:
         if not self.available:
-            return PlateLink(state="unavailable", explanation="RTO did not answer"), None
+            return PlateLink(state="unavailable", explanation=self.unavailable_reason), None
         usable = [(i, comparison(i.text)) for i in inputs if comparison(i.text)]
         if not usable:
             return PlateLink(state="no_plate", explanation="No plate evidence to link"), None

@@ -272,9 +272,11 @@ def preview(
             joined = reverse.get(repr(sorted(reg.key.items())), [])
             make = usable(lookups("make", text(reg.values.get("make"))))
             for field, attribute in rto_fields.items():
-                if anpr is None:
+                if anpr is None or not anpr.complete:
                     witness = Witness(
-                        state="unavailable", source="anpr", explanation="ANPR did not answer"
+                        state="unavailable",
+                        source="anpr",
+                        explanation="ANPR projection incomplete" if anpr else "ANPR did not answer",
                     )
                 else:
                     witness = witness_from(
