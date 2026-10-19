@@ -338,3 +338,31 @@ def test_write_token_command_covers_all_five(monkeypatch, capsys, tmp_path):
         assert capsys.readouterr().out.strip() == key
     assert container.main(["write-token", "mediator"]) == 1
 
+
+
+def test_morth_console_insert_builds_a_nested_case_document(chain):
+    enroll(chain, "morth")
+    page = chain.gui.get("/data?source=morth&relation=enforcement_case&new=true")
+    assert page.status_code == 200, page.text
+    assert 'value="UNINSURED"' in page.text and "<legend>reported_by</legend>" in page.text
+    form = hidden(page.text)
+    form.update(
+        action="insert",
+        reason="synthetic console insert",
+        v__case_ref="MORTH/2026/900065",
+        v__vehicle_id="zz 0a ba 0065",
+        v__opened_on="19/10/2026",
+        v__category="STOLEN",
+        v__severity="LOW",
+        v__status="OPEN",
+        v__reported_by_first_name="Console",
+        v__reported_by_last_name="",
+        v__evidence_bundle='{"sighting_window": "2026-10-01/2026-10-07"}',
+    )
+    result = review_and_save(chain, form)
+    assert result.status_code == 200, result.text
+    path = chain.morth.database / "enforcement_case" / "MORTH-2026-900065.json"
+    stored = json.loads(path.read_text())
+    assert stored["reported_by"] == {"first_name": "Console", "last_name": ""}
+    assert stored["evidence_bundle"] == {"sighting_window": "2026-10-01/2026-10-07"}
+    assert stored["vehicle_id"] == "zz 0a ba 0065"
