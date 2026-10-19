@@ -91,21 +91,24 @@ def measure() -> None:
     with client() as held:
         token = csrf(held)
         for query in ("ZZOABA006O", "ZZ0AAA0001"):
-            started = time.monotonic()
-            r = held.post("/match/query", json={"csrf": token, "plate": query})
-            r.raise_for_status()
-            result = r.json()
-            http_samples.append(
-                {
-                    "query": query,
-                    "elapsed_http_ms": (time.monotonic() - started) * 1000,
-                    "wire_bytes": r.num_bytes_downloaded,
-                    "decoded_bytes": len(r.content),
-                    "encoding": r.headers.get("content-encoding"),
-                    "server_ms": result["elapsed_ms"],
-                    "candidates": len(result["candidates"]),
-                }
-            )
+            for sample_number in range(1, 4):
+                started = time.monotonic()
+                r = held.post("/match/query", json={"csrf": token, "plate": query})
+                r.raise_for_status()
+                result = r.json()
+                http_samples.append(
+                    {
+                        "query": query,
+                        "sample": sample_number,
+                        "elapsed_http_ms": (time.monotonic() - started) * 1000,
+                        "wire_bytes": r.num_bytes_downloaded,
+                        "decoded_bytes": len(r.content),
+                        "encoding": r.headers.get("content-encoding"),
+                        "server_ms": result["elapsed_ms"],
+                        "candidates": len(result["candidates"]),
+                    }
+                )
+    report["gui_http_samples_per_query"] = 3
     report["gui_http"] = http_samples
     report["image"] = "setu-demo:local"
     store_results("performance", report)
