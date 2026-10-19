@@ -62,11 +62,11 @@ editing, cleansing Apply, audit and conditional Undo; main reaches them only ove
 | GUI | 7200 |
 | Mediator | 7100 |
 | Wrappers | 7101 `anpr` · 7102 `insurance` · 7103 `rto` · 7104 `theft` · 7105 `morth` |
-| PostgreSQL (container) | 7106 |
-| MariaDB (container) | 7107 |
+| PostgreSQL (native development host port) | 7106 |
+| MariaDB (native development host port) | 7107 |
 
-The two database containers use Setu's own port band rather than 5432 and 3306 so they cannot
-collide with anything else on the host.
+Native development publishes the two SQL engines on loopback 7106/7107. The portable
+Compose demo leaves SQL unpublished; 5432/3306 are internal container ports only.
 
 ---
 
