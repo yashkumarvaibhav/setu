@@ -15,11 +15,12 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from common.records import QueryContext, QueryInput
+from gui.match_response import match_response
 from ocr.models import MAX_BYTES
 from ocr.service import run_image
 
@@ -133,7 +134,7 @@ def install(
             slots.release()
 
     @app.post("/match/hypotheses")
-    async def find(request: Request) -> JSONResponse:
+    async def find(request: Request) -> Response:
         try:
             body = json.loads(await bounded_body(request, 256 * 1024))
             if not isinstance(body, dict) or not permitted(request, str(body.get("csrf", ""))):
@@ -174,7 +175,7 @@ def install(
             )
             # Raw reads survive correction; no source write or application audit is invoked.
             result["raw_inputs"] = [q.model_dump(mode="json") for q in queries]
-            return reply(result)
+            return match_response(request, result)
         except (ValueError, TypeError, ValidationError):
             return reply(
                 {"detail": "Invalid search: select hypotheses or give a correction and reason"}, 400

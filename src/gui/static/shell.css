@@ -2133,4 +2133,4 @@ main:focus-visible {
 /* Part B uses the current record-card patterns until the final GUI task. */
 .match-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .context-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
-.match-meta { overflow-wrap: anywhere; font-size: var(--text-sm); }
+.match-meta { overflow-wrap: anywhere; font-size: var(--chip-size); }

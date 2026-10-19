@@ -19,6 +19,7 @@ from fastapi.templating import Jinja2Templates
 
 from common.apitoken import HEADER, TokenUnavailable, api_token
 from gui.auth import COOKIE_NAME, OperatorAuth
+from gui.match_response import match_response
 
 Exchange = Callable[[str, str, dict[str, Any] | None], dict[str, Any]]
 UNKNOWN_WRITE = "Write outcome unknown: reload the record before acting"
@@ -257,7 +258,7 @@ def install(
                 "/match/records" if body.get("reverse") is True else "/match/vehicles",
                 {"plate": body.get("plate", ""), "context": context.model_dump(mode="json")},
             )
-            return JSONResponse(result, headers={"Cache-Control": "no-store"})
+            return match_response(request, result)
         except (ValueError, TypeError):
             return JSONResponse({"detail": "Invalid search input"}, status_code=400)
         except RegistryError as exc:
