@@ -76,3 +76,16 @@ def seed_local(
             raise ManagerError(f"unknown owned source {name}")
         reports.append(f"{name}: {report}")
     return "\n".join(reports)
+
+
+def demo_data(root: Path, registry: ServiceRegistry, source: str) -> int:
+    """Add Part B fixtures to ONE stopped owned store, migrating without reseeding."""
+    from manage.procs import pid_alive, pid_path, read_pid, run_dir
+    from sources.demo import SOURCES, install_demo
+
+    if source not in SOURCES or not registry.get(source).local:
+        raise ManagerError("demo-data requires one owned registry; run on its owning host")
+    pid = read_pid(pid_path(run_dir(root), source))
+    if pid is not None and pid_alive(pid):
+        raise ManagerError(f"stop {source} before demo-data; existing records will be preserved")
+    return install_demo(root, source)

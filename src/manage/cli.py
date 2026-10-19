@@ -61,6 +61,10 @@ def build_parser() -> argparse.ArgumentParser:
                             choices=("anpr", "theft", "insurance", "rto", "morth"),
                             help="initialize only selected owned registries; default: all owned")
     local_seed.add_argument("--yes", action="store_true", help="confirm source/case replacement")
+    demo = sub.add_parser(
+        "demo-data", help="migrate and add Part B rows to one stopped owned store"
+    )
+    demo.add_argument("source", choices=("anpr", "theft", "insurance", "rto", "morth"))
     sub.add_parser("rebuild-counts", help="refresh dashboard via authenticated mediator HTTP")
     sub.add_parser("seed", help="rebuild the five source stores (SETU-0005..0010)")
     sub.add_parser(
@@ -172,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
             "start",
             "seed",
             "seed-local",
+            "demo-data",
             "rebuild-counts",
             "inspect",
             "coverage",
@@ -184,6 +189,14 @@ def main(argv: list[str] | None = None) -> int:
             "teardown",
         }:
             require_configuration(root)
+        if args.command == "demo-data":
+            from manage.local_stores import demo_data
+
+            count = demo_data(root, manager.registry, args.source)
+            sys.stdout.write(
+                f"{args.source}: inserted {count} demo rows; existing rows preserved\n"
+            )
+            return 0
         if args.command == "seed-local":
             from manage.local_stores import seed_local
 

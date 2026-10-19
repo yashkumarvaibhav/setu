@@ -45,6 +45,7 @@ from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import PlainTextResponse
+from starlette.middleware.gzip import GZipMiddleware
 
 from common.model import ContractModel
 from common.query import CandidateRequest
@@ -86,6 +87,9 @@ def create_app(
         ),
         version="1",
     )
+
+    # Snapshot evidence crosses the LAN on every search; compress without caching.
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=1)
 
     def envelope() -> Envelope:
         return Envelope(
