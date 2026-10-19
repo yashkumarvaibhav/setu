@@ -75,10 +75,26 @@
   {%- elif status == "healthy" -%}{{ icon_check() }}
   {%- elif status == "degraded" -%}{{ icon_alert() }}
   {%- elif status == "offline" -%}{{ icon_silent() }}
+  {%- elif status == "registered" -%}{{ icon_anchor() }}
+  {%- elif status == "unresolved" -%}{{ icon_blocked() }}
+  {%- elif status == "incomplete" -%}{{ icon_alert() }}
+  {%- elif status == "conflict" -%}{{ icon_flag() }}
+  {%- elif status == "tied" -%}{{ icon_tied() }}
+  {%- elif status == "agree" -%}{{ icon_check() }}
+  {%- elif status == "missing" or status == "neutral" -%}{{ icon_empty() }}
   {%- else -%}{{ icon_info() }}
   {%- endif -%}
   <span class="chip__label">{{ label }}</span>
 </span>
+{%- endmacro %}
+
+{# A registered vehicle has an RTO anchor; the mark is a registration card. #}
+{% macro icon_anchor() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="3" width="8.4" height="6" rx="1"/><path d="M4 6h4"/></svg>
+{%- endmacro %}
+
+{% macro icon_tied() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M2.5 4.5h7M2.5 7.5h7"/></svg>
 {%- endmacro %}
 
 {% macro source_state_label(state) -%}
@@ -87,18 +103,20 @@
 {%- elif state == "pruned" -%}pruned
 {%- elif state == "blocked" -%}blocked
 {%- elif state == "no-response" -%}no response
+{%- elif state == "incomplete" -%}row cap exceeded
 {%- elif state == "pending" -%}querying
 {%- else -%}{{ state }}
 {%- endif -%}
 {%- endmacro %}
 
-{% macro source_chip(source_id, state, latency_ms=None) -%}
+{% macro source_chip(source_id, state, latency_ms=None, extra=None) -%}
 <span class="source-chip" data-source-state="{{ state }}">
   {%- if state == "answered" -%}{{ icon_check() }}
   {%- elif state == "empty" -%}{{ icon_empty() }}
   {%- elif state == "pruned" -%}{{ icon_pruned() }}
   {%- elif state == "blocked" -%}{{ icon_blocked() }}
   {%- elif state == "no-response" -%}{{ icon_silent() }}
+  {%- elif state == "incomplete" -%}{{ icon_alert() }}
   {%- elif state == "pending" -%}{{ icon_clock() }}
   {%- else -%}{{ icon_info() }}
   {%- endif -%}
@@ -106,6 +124,9 @@
   <span class="source-chip__state">{{ source_state_label(state) }}</span>
   {%- if latency_ms is not none -%}
   <span class="source-chip__latency tnum">{{ latency_ms }} ms</span>
+  {%- endif -%}
+  {%- if extra -%}
+  <span class="source-chip__latency tnum">{{ extra }}</span>
   {%- endif -%}
 </span>
 {%- endmacro %}
@@ -196,6 +217,138 @@
   </div>
   {{ provenance_value(field) }}
 </div>
+{%- endmacro %}
+
+{# ── Console vocabulary (SETU-0072) ────────────────────────────────────────
+   One line-icon set for navigation and notices, drawn at 24 units with the same
+   stroke as the chip icons so a rail entry, a notice and a chip read as one family.
+   Every icon is decorative: the text beside it carries the meaning. #}
+
+{% macro icon(name, cls="icon", size=18) -%}
+<svg class="{{ cls }}" aria-hidden="true" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+{%- if name == "search" -%}<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>
+{%- elif name == "trace" -%}<circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 6h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7"/>
+{%- elif name == "schema" -%}<rect x="3" y="4" width="6" height="16" rx="1.5"/><rect x="15" y="4" width="6" height="16" rx="1.5"/><path d="M9 8h6M9 16l6-8"/>
+{%- elif name == "dashboard" -%}<path d="M4 20V11M10 20V5M16 20v-6M3 20h18"/>
+{%- elif name == "sources" -%}<ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6"/><path d="M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8"/>
+{%- elif name == "evidence" -%}<path d="M9.5 3h5M10.5 3v6.2L5.3 18a2 2 0 0 0 1.7 3h10a2 2 0 0 0 1.7-3l-5.2-8.8V3"/><path d="M7.6 15h8.8"/>
+{%- elif name == "guide" -%}<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>
+{%- elif name == "demo" -%}<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>
+{%- elif name == "menu" -%}<path d="M4 7h16M4 12h16M4 17h16"/>
+{%- elif name == "close" -%}<path d="M6 6l12 12M18 6 6 18"/>
+{%- elif name == "logout" -%}<path d="M9 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H9"/><path d="m15 16 4-4-4-4M19 12H10"/>
+{%- elif name == "arrow-right" -%}<path d="M5 12h14M13 6l6 6-6 6"/>
+{%- elif name == "upload" -%}<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/>
+{%- elif name == "image" -%}<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>
+{%- elif name == "keyboard" -%}<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>
+{%- elif name == "history" -%}<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><path d="M12 8v4.2l2.8 1.8"/>
+{%- elif name == "edit" -%}<path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>
+{%- elif name == "plus" -%}<path d="M12 5v14M5 12h14"/>
+{%- elif name == "refresh" -%}<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/>
+{%- elif name == "crop" -%}<path d="M7 3v14h14"/><path d="M3 7h14v14"/>
+{%- else -%}<circle cx="12" cy="12" r="8"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{# A notice states one fact about the page in a tone. Its icon differs per tone so
+   that two tones are never told apart by colour alone. #}
+{% macro notice_icon(tone) -%}
+<svg class="notice__icon" aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+{%- if tone == "success" -%}<circle cx="10" cy="10" r="7.5"/><path d="m6.6 10.2 2.3 2.3 4.6-5"/>
+{%- elif tone == "warning" -%}<path d="M10 3.2 17.4 16H2.6L10 3.2z"/><path d="M10 8v4M10 14.2v.3"/>
+{%- elif tone == "danger" -%}<path d="M7 2.8h6L17.2 7v6L13 17.2H7L2.8 13V7z"/><path d="m7.6 7.6 4.8 4.8M12.4 7.6l-4.8 4.8"/>
+{%- elif tone == "progress" -%}<circle cx="10" cy="10" r="7.5"/><path d="M10 5.8V10l2.8 1.8"/>
+{%- elif tone == "neutral" -%}<circle cx="10" cy="10" r="7.5"/><path d="M6.5 10h7"/>
+{%- else -%}<circle cx="10" cy="10" r="7.5"/><path d="M10 9v4.6M10 6.4v.2"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro notice(tone, text, title=none, role=none) -%}
+<div class="notice" data-tone="{{ tone }}" role="{{ role or ('alert' if tone in ['danger', 'warning'] else 'status') }}">
+  {{ notice_icon(tone) }}
+  <div class="notice__body">{% if title %}<strong class="notice__title">{{ title }}</strong> {% endif %}<span class="notice__text">{{ text }}</span>{% if caller %} {{ caller() }}{% endif %}</div>
+</div>
+{%- endmacro %}
+
+{# A registry error is one of three different facts, and they must never share a
+   look: the service did not answer (unavailable), a write may or may not have
+   committed (outcome unknown), or the request itself was refused. #}
+{% macro registry_problem(message, status_code=502) -%}
+{%- set code = status_code|int -%}
+{%- if message.startswith("Write outcome unknown") -%}
+{{ notice("warning", message, "Outcome unknown") }}
+{%- elif code >= 500 -%}
+{{ notice("warning", message, "Unavailable") }}
+{%- elif code == 409 -%}
+{{ notice("danger", message, "Conflict") }}
+{%- elif code == 404 -%}
+{{ notice("danger", message, "Not found") }}
+{%- else -%}
+{{ notice("danger", message, "Request refused") }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro registry_label(source_id) -%}
+{{ {"anpr": "ANPR", "rto": "RTO", "insurance": "Insurance", "theft": "Theft", "morth": "MoRTH"}.get(source_id, source_id) }}
+{%- endmacro %}
+
+{% macro page_head(eyebrow, title, lede=none, title_class="") -%}
+<header class="page-head">
+  <p class="eyebrow">{{ eyebrow }}</p>
+  <h1{% if title_class %} class="{{ title_class }}"{% endif %}>{{ title }}</h1>
+  {% if lede %}<p class="lede">{{ lede }}</p>{% endif %}
+  {% if caller %}<div class="page-head__actions">{{ caller() }}</div>{% endif %}
+</header>
+{%- endmacro %}
+
+{# Honest labels for where numbers come from, on the surface itself. #}
+{% macro scope_chip(kind) -%}
+{%- if kind == "live" -%}
+<span class="chip chip--scope" data-scope="live">{{ icon_clock() }}<span class="chip__label">Current live data</span></span>
+{%- else -%}
+<span class="chip chip--scope" data-scope="historical">{{ icon_blocked() }}<span class="chip__label">Historical benchmark</span></span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro show_value(value) -%}
+{%- if value is none -%}<span class="value-null">∅ unknown</span>
+{%- elif value is mapping or (value is iterable and value is not string) -%}<code class="value-json">{{ value|tojson }}</code>
+{%- elif value is sameas true -%}true
+{%- elif value is sameas false -%}false
+{%- else -%}<span class="tnum">{{ value }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# Before/after for one native record. A changed row is marked in words and with an
+   icon; colour only reinforces it. Either side may be absent (insert, delete). #}
+{% macro diff_table(before, after, label="Before and after", before_label="Before", after_label="After", only=none) -%}
+{%- set b = before if before is mapping else {} -%}
+{%- set a = after if after is mapping else {} -%}
+{%- set keys = only if only else (b.keys()|list + a.keys()|reject("in", b.keys()|list)|list) -%}
+<div class="tbl-wrap">
+  <table class="tbl diff" aria-label="{{ label }}">
+    <thead><tr><th scope="col">Field</th><th scope="col">{{ before_label }}</th><th scope="col">{{ after_label }}</th><th scope="col">Change</th></tr></thead>
+    <tbody>
+      {%- for k in keys %}
+      {%- set bv = b.get(k) if before is mapping else none -%}
+      {%- set av = a.get(k) if after is mapping else none -%}
+      {%- set changed = (before is mapping and after is mapping and bv != av) or (before is not mapping) != (after is not mapping) %}
+      <tr{% if changed %} class="is-changed"{% endif %}>
+        <th scope="row" data-label="Field"><code>{{ k }}</code></th>
+        <td data-label="{{ before_label }}">{% if before is mapping %}{{ show_value(bv) }}{% else %}<span class="value-null">absent</span>{% endif %}</td>
+        <td data-label="{{ after_label }}">{% if after is mapping %}{{ show_value(av) }}{% else %}<span class="value-null">absent</span>{% endif %}</td>
+        <td data-label="Change">{% if changed %}<span class="diff-mark">{{ icon_edit_small() }}changed</span>{% else %}<span class="value-null">same</span>{% endif %}</td>
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
+
+{% macro icon_edit_small() -%}
+<svg class="chip__icon" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h2.2L9.6 4.6a1.1 1.1 0 0 0-2.2-2.2L2 7.8z"/></svg>
 {%- endmacro %}
 
 {% macro stat_tile(eyebrow, figure, hint=None) -%}

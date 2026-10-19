@@ -8,11 +8,11 @@
   }
 
   function syncToggle() {
-    var btn = document.querySelector(".theme-toggle");
-    if (!btn) return;
     var next = current() === "dark" ? "light" : "dark";
-    btn.setAttribute("aria-label", "Switch to " + next + " theme");
-    btn.setAttribute("data-offers", next);
+    document.querySelectorAll(".theme-toggle").forEach(function (btn) {
+      btn.setAttribute("aria-label", "Switch to " + next + " theme");
+      btn.setAttribute("data-offers", next);
+    });
   }
 
   function setTheme(next) {
@@ -30,5 +30,7 @@
   });
 
   document.addEventListener("DOMContentLoaded", syncToggle);
+  // Following the OS: when the system theme changes, the offered action changes too.
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncToggle);
   syncToggle();
 })();

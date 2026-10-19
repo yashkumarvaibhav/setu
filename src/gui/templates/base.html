@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <script>
+    document.documentElement.classList.add("js");
     try {
       var t = localStorage.getItem("theme");
       if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
@@ -17,19 +18,34 @@
   <script src="{{ static_url('theme.js') }}" defer></script>
   <script src="{{ static_url('navigation.js') }}" defer></script>
 </head>
-<body>
+{% from "macros.html" import icon %}
+{% set chrome = shell|default("app") %}
+{% macro theme_toggle() -%}
+<button type="button" class="theme-toggle" aria-label="Switch to dark theme">
+  <svg data-icon="moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
+  </svg>
+  <svg data-icon="sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 3v1.5M12 19.5V21M4.2 4.2l1.1 1.1M18.7 18.7l1.1 1.1M3 12h1.5M19.5 12H21M4.2 19.8l1.1-1.1M18.7 5.3l1.1-1.1"/>
+  </svg>
+</button>
+{%- endmacro %}
+{% macro brand(href) -%}
+<a class="nav-brand" href="{{ href }}">
+  <span class="nav-mark" aria-hidden="true"><img src="{{ static_url('logo.svg') }}" width="32" height="32" alt=""></span>
+  <span class="nav-wordmark">
+    <strong>Setu</strong>
+    <small>Federated registries</small>
+  </span>
+</a>
+{%- endmacro %}
+<body class="chrome-{{ chrome }}">
   <a class="skip-link" href="#main-content">Skip to content</a>
   <div id="navigation-busy" class="nav-busy" role="status" aria-live="polite" hidden>Loading page…</div>
-  {% set chrome = shell|default("app") %}
-  <header class="nav nav--{{ chrome }}">
-    <a class="nav-brand" href="{% if chrome == 'app' %}/search{% else %}/{% endif %}">
-      <span class="nav-mark" aria-hidden="true"><img src="{{ static_url('logo.svg') }}" width="32" height="32" alt=""></span>
-      <span class="nav-wordmark">
-        <strong>Setu</strong>
-        <small>Federated registries</small>
-      </span>
-    </a>
-    {% if chrome == "site" %}
+  {% if chrome == "site" %}
+  <header class="nav nav--site">
+    {{ brand("/") }}
     {% set landing_jumps = [
       ("#question", "The question"),
       ("#how", "How it works"),
@@ -72,62 +88,89 @@
       {% else %}
       <a class="btn" href="/login">Log in</a>
       {% endif %}
-      <button type="button" class="theme-toggle" aria-label="Switch to dark theme">
-        <svg data-icon="moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
-        </svg>
-        <svg data-icon="sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 3v1.5M12 19.5V21M4.2 4.2l1.1 1.1M18.7 18.7l1.1 1.1M3 12h1.5M19.5 12H21M4.2 19.8l1.1-1.1M18.7 5.3l1.1-1.1"/>
-        </svg>
-      </button>
+      {{ theme_toggle() }}
     </div>
-    {% elif chrome == "login" %}
+  </header>
+  {% elif chrome == "login" %}
+  <header class="nav nav--login">
+    {{ brand("/") }}
     <nav class="nav-links" aria-label="Primary">
       <a href="/"><span class="nav-label-wide">Back to the introduction</span><span class="nav-label-narrow">Introduction</span></a>
     </nav>
     <div class="nav-actions">
-      <button type="button" class="theme-toggle" aria-label="Switch to dark theme">
-        <svg data-icon="moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
-        </svg>
-        <svg data-icon="sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 3v1.5M12 19.5V21M4.2 4.2l1.1 1.1M18.7 18.7l1.1 1.1M3 12h1.5M19.5 12H21M4.2 19.8l1.1-1.1M18.7 5.3l1.1-1.1"/>
-        </svg>
-      </button>
+      {{ theme_toggle() }}
     </div>
-    {% else %}
-    <nav class="nav-links" aria-label="Primary">
-      <a href="/search" aria-label="Search" {% if page == "search" or page == "vehicle" %}class="is-active" aria-current="page"{% endif %}><span class="nav-label-wide">Search</span><span class="nav-label-narrow">Search</span></a>
-      <a href="/dashboard" aria-label="Enforcement dashboard" {% if page == "dashboard" %}class="is-active" aria-current="page"{% endif %}><span class="nav-label-wide">Dashboard</span><span class="nav-label-narrow">Dashboard</span></a>
-      <a href="/trace" aria-label="Federation trace" {% if page == "trace" %}class="is-active" aria-current="page"{% endif %}><span class="nav-label-wide">Federation trace</span><span class="nav-label-narrow">Trace</span></a>
-      <a href="/review" aria-label="Schema review" {% if page == "review" %}class="is-active" aria-current="page"{% endif %}><span class="nav-label-wide">Schema review</span><span class="nav-label-narrow">Schema</span></a>
-      <a href="/shell" aria-label="Status guide" {% if page == "shell" %}class="is-active" aria-current="page"{% endif %}><span class="nav-label-wide">Status guide</span><span class="nav-label-narrow">Guide</span></a>
-      <a href="/match" aria-label="Find vehicles" {% if page in ["match", "data", "sources", "cleanse", "rule", "draft", "published"] %}class="is-active" aria-current="page"{% endif %}><span class="nav-label-wide">Find vehicles</span><span class="nav-label-narrow">Vehicles</span></a>
-      <a href="/demo" aria-label="Demo controls" {% if page == "demo" %}class="is-active" aria-current="page"{% endif %}><span class="nav-label-wide">Demo</span><span class="nav-label-narrow">Demo</span></a>
-    </nav>
-    <div class="nav-actions">
-      {% if signed_in %}
-      <form class="nav-logout" action="/logout" method="post">
-        <button type="submit" class="btn btn--ghost">Log out</button>
-      </form>
-      {% endif %}
-      <button type="button" class="theme-toggle" aria-label="Switch to dark theme">
-        <svg data-icon="moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>
-        </svg>
-        <svg data-icon="sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 3v1.5M12 19.5V21M4.2 4.2l1.1 1.1M18.7 18.7l1.1 1.1M3 12h1.5M19.5 12H21M4.2 19.8l1.1-1.1M18.7 5.3l1.1-1.1"/>
-        </svg>
-      </button>
-    </div>
-    {% endif %}
   </header>
+  {% else %}
+  {#- The evaluator's workflow first, as an ordered list: one plate in, candidate
+      vehicles out, their noisy evidence, the repair, and its audit and Undo.
+      Part A's federation screens and the system pages follow. -#}
+  {% set nav_groups = [
+    ("Investigate", true, [
+      ("/match", "Find vehicles", "1", ["match"]),
+      ("/match/records", "Noisy records", "2", ["records"]),
+      ("/cleanse", "Cleanse", "3", ["cleanse", "rule", "draft", "published", "apply-review", "apply-result"]),
+      ("/data", "Registry data", "4", ["data"]),
+      ("/audit", "Audit & Undo", "5", ["audit"]),
+    ]),
+    ("Federation", false, [
+      ("/search", "Vehicle search", "search", ["search", "vehicle"]),
+      ("/trace", "Federation trace", "trace", ["trace"]),
+      ("/review", "Schema review", "schema", ["review"]),
+      ("/dashboard", "Dashboard", "dashboard", ["dashboard"]),
+    ]),
+    ("System", false, [
+      ("/sources", "Sources", "sources", ["sources"]),
+      ("/match/evidence", "Matching evidence", "evidence", ["evidence"]),
+      ("/shell", "Status guide", "guide", ["shell"]),
+      ("/demo", "Demo controls", "demo", ["demo"]),
+    ]),
+  ] %}
+  <div class="app">
+    <aside class="rail">
+      <div class="rail__head">
+        {{ brand("/search") }}
+        <div class="rail__tools">
+          {{ theme_toggle() }}
+          <button type="button" class="rail__menu" aria-controls="app-nav-panel" aria-expanded="false">
+            <span class="rail__menu-open">{{ icon("menu") }}</span>
+            <span class="rail__menu-close">{{ icon("close") }}</span>
+            <span class="rail__menu-text">Menu</span>
+          </button>
+        </div>
+      </div>
+      <div class="rail__panel" id="app-nav-panel">
+        <nav id="app-nav" class="rail__nav" aria-label="Primary">
+          {% for group, ordered, items in nav_groups %}
+          <div class="rail__group">
+            <p class="rail__heading" id="nav-group-{{ loop.index }}">{{ group }}</p>
+            <{{ 'ol' if ordered else 'ul' }} class="rail__list" aria-labelledby="nav-group-{{ loop.index }}">
+              {% for href, label, mark, pages in items %}
+              <li><a href="{{ href }}" class="rail__link{% if page in pages %} is-active{% endif %}"{% if page in pages %} aria-current="page"{% endif %}>
+                {%- if ordered -%}<span class="rail__step tnum" aria-hidden="true">{{ mark }}</span>{%- else -%}<span class="rail__icon">{{ icon(mark) }}</span>{%- endif -%}
+                <span class="rail__label">{{ label }}</span></a></li>
+              {% endfor %}
+            </{{ 'ol' if ordered else 'ul' }}>
+          </div>
+          {% endfor %}
+        </nav>
+        <div class="rail__foot">
+          {% if signed_in %}
+          <p class="rail__who"><span class="eyebrow">Signed in</span> <span>Operator</span></p>
+          <form class="nav-logout" action="/logout" method="post">
+            <button type="submit" class="btn btn--ghost rail__logout">{{ icon("logout") }}<span>Log out</span></button>
+          </form>
+          {% else %}
+          <p class="rail__who"><span class="eyebrow">Local session</span> <span>Sign-in disabled</span></p>
+          {% endif %}
+        </div>
+      </div>
+    </aside>
+  {% endif %}
   <main id="main-content" tabindex="-1"{% block main_attrs %}{% endblock %}>
     {% block content %}{% endblock %}
   </main>
+  {% if chrome == "app" %}</div>{% endif %}
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>
