@@ -80,6 +80,16 @@ def attach_image(
     dest = directory / (ref + '.png')
     if dest.is_symlink():
         raise ValueError('Image asset cannot be a link')
+    if dest.exists() and (dest.stat().st_size != len(data) or dest.read_bytes() != data):
+        # A deleted read ID can be explicitly inserted again with new creation truth.
+        # Keep the historical blob for audit/Undo; never overwrite its bytes. Existing
+        # live associations were already refused above. Seed/golden refs stay unchanged.
+        ref = 'ap1_' + hashlib.sha256(
+            (ref + digest + _binding(row)).encode('ascii')
+        ).hexdigest()[:40]
+        dest = directory / (ref + '.png')
+        if dest.is_symlink():
+            raise ValueError('Image asset cannot be a link')
     if dest.exists():
         if dest.stat().st_size != len(data) or dest.read_bytes() != data:
             raise ValueError('Original image asset cannot be replaced')

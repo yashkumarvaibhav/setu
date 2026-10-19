@@ -74,3 +74,13 @@
     });
   });
 })();
+(function () {
+  // Typing is an explicit value choice. Never silently discard it under a default NULL.
+  document.querySelectorAll('form[action="/data/review"] [name^="v__"]').forEach(function (field) {
+    var unknown = field.form.querySelector('[name="null__' + field.name.slice(3) + '"]');
+    if (!unknown) return;
+    function supplied() { unknown.checked = false; }
+    field.addEventListener('input', supplied);
+    field.addEventListener('change', supplied);
+  });
+})();

@@ -112,3 +112,62 @@ def test_native_context_audit_failure_rolls_back_and_fk_noise_validation(anpr):
     }
     assert c.post("/records", headers=h, json=body).status_code == 422
     assert c.post("/records", json=body).status_code == 401
+
+
+def test_deleted_read_id_can_be_reinserted_with_different_creation_image(anpr):
+    c = client_for(anpr)
+    h = {KEY_HEADER: source_key(anpr._app_root, "anpr")}
+    body = {
+        "relation": "plate_reads",
+        "values": {
+            "read_id": 900063,
+            "plate_text": "raw noise",
+            "ocr_confidence": 0.5,
+            "camera_id": "SYNTHETIC_CAMERA",
+            "captured_at": "2026-10-19",
+        },
+        "expected_hash": None,
+        "reason": "synthetic reinsertion",
+        "synthetic_image_plate": "ZZ0AAA0063",
+    }
+    assert c.post("/records", json=body, headers=h).status_code == 200
+    first = c.get("/records/plate_reads/900063/image").json()
+    state = c.get("/record-state/plate_reads/900063").json()
+    assert (
+        c.request(
+            "DELETE",
+            "/records/plate_reads/900063",
+            headers=h,
+            json={
+                "expected_hash": state["record"]["content_hash"],
+                "expected_children_hash": state["children_hash"],
+                "reason": "delete synthetic read",
+            },
+        ).status_code
+        == 200
+    )
+    body["synthetic_image_plate"] = "ZZ0AAA0064"
+    r = c.post("/records", json=body, headers=h)
+    assert r.status_code == 200, r.text
+    second = c.get("/records/plate_reads/900063/image").json()
+    assert first["sha256"] != second["sha256"] and first["image_ref"] != second["image_ref"]
+    assert c.get(first["wrapper_reference"]).status_code == 404
+    assert c.get(second["wrapper_reference"]).status_code == 200
+
+
+def test_missing_anpr_database_is_never_created_by_editor_or_image_routes(anpr):
+    anpr.database.unlink()
+    c = client_for(anpr)
+    h = {KEY_HEADER: source_key(anpr._app_root, "anpr")}
+    for path in ["/record-state/plate_reads/1", "/records/plate_reads/1/image", "/audit?read_id=1"]:
+        response = c.get(path)
+        assert response.status_code == 503, (path, response.text)
+        assert not anpr.database.exists()
+    body = {
+        "relation": "cameras",
+        "values": {"camera_id": "test"},
+        "expected_hash": None,
+        "reason": "must not create a missing store",
+    }
+    assert c.post("/records", json=body, headers=h).status_code == 503
+    assert not anpr.database.exists()

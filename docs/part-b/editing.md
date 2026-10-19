@@ -35,8 +35,8 @@ source's representation: RTO DATE uses `YYYY-MM-DD`, insurance text uses
 `DD-MM-YYYY`, ANPR capture text uses UTC ISO timestamps. Insurance dates/status remain
 text, including noise within their native column lengths. Money preserves decimal
 precision. The cover-type ENUM, required fields, numeric types, unique keys and
-foreign keys are checked. Optional **Store NULL (unknown)** is explicit: uncheck it
-before supplying a value. Empty text and whitespace are distinct from NULL.
+foreign keys are checked. Optional **Store NULL (unknown)** is explicit: typing or changing a value clears the initial NULL choice; explicitly check it again
+to store unknown. Empty text and whitespace are distinct from NULL.
 
 Plates, model and colour are stored as entered; Save never cleans or normalizes them.
 No reserved-block validator runs on recorded plate fields. Insurance's old 16-character
@@ -45,13 +45,15 @@ value, so spaced/noisy plate strings fit. Other native key/column constraints re
 Keep all persisted demo data synthetic.
 
 For a new ANPR read, optionally supply **Synthetic plate for generated image** using
-the reserved ZZ block (for example `ZZ0AAA0063`). That separate creation input generates
+the reserved ZZ block (the form defaults to `ZZ0AAA0001`; change it explicitly). That separate creation input generates
 an immutable source-owned image using the existing helper. Recorded `plate_text` can
 be entirely different/noisy. Leaving the image input blank accepts the record and
 honestly shows no reconstructible image; arbitrary recorded strings are never treated
 as image truth. Changing recorded OCR text or observed model/colour leaves image bytes
 unchanged. Images are never regenerated from edited OCR. Deletion removes the live image
-association; the file and its audit metadata remain for later conditional Undo.
+association; the file and its audit metadata remain for later conditional Undo. Reusing a deleted
+read ID with different synthetic truth allocates a new opaque image reference and
+preserves the historical blob.
 
 **Edit record** exposes current values. Use **Review changes** or **Review deletion**,
 read the before/after and child records, supply a reason, then confirm and **Save record**

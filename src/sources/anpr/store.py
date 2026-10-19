@@ -13,10 +13,14 @@ from .schema import apply_schema
 Outcome = Literal["created", "already_present"]
 
 
-def connect(path: Path) -> sqlite3.Connection:
+def connect(path: Path, *, must_exist: bool = False) -> sqlite3.Connection:
     """Open this source's file with WAL and foreign keys on. Never opens theft."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    conn = (
+        sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True)
+        if must_exist
+        else sqlite3.connect(path)
+    )
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")

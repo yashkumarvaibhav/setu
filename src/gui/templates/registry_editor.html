@@ -1,6 +1,6 @@
 <section data-density="compact">
 <p>Use the native key in the address field below to open a record directly, or browse current records.</p>
-<p>Native values stay as entered, including noisy plates, model and colour. Application writes are audited in the owning registry. Direct host edits carry no fabricated operator audit. Undo arrives in the next cleansing task.</p>
+<p>Native values stay as entered, including noisy plates, model and colour. Application writes are audited in the owning registry. Direct host edits carry no fabricated operator audit. Undo is not yet available.</p>
 <form method="get" action="/data" class="toolbar" data-editor-load>
   <div class="field"><label for="registry-source">Registry</label><select id="registry-source" name="source">{% for s in ['anpr','rto','insurance'] %}<option value="{{ s }}" {{ 'selected' if source == s else '' }}>{{ s }}</option>{% endfor %}</select></div>
   <div class="field"><label for="registry-relation">Native relation</label><select id="registry-relation" name="relation">
@@ -36,7 +36,7 @@
 {% if a.references %}<small>References {{ a.references.relation }}.{{ a.references.attribute }} in {{ source }}.</small>{% endif %}
 {% if a.date_format %}<small>Native date format: {{ a.date_format }}</small>{% endif %}
 </div>{% endfor %}</div>
-{% if source == 'anpr' and relation == 'plate_reads' and action == 'insert' %}<div class="field"><label for="synthetic-image">Synthetic plate for generated image (optional, reserved ZZ block)</label><input id="synthetic-image" name="synthetic_image_plate" placeholder="ZZ0AAA0063"><small>Separate creation evidence. Recorded plate_text stays raw. Leave blank for no reconstructible image.</small></div>{% endif %}
+{% if source == 'anpr' and relation == 'plate_reads' and action == 'insert' %}<div class="field"><label for="synthetic-image">Synthetic plate for generated image (optional, reserved ZZ block)</label><input id="synthetic-image" name="synthetic_image_plate" value="ZZ0AAA0001"><small>Separate creation evidence. Recorded plate_text stays raw. Leave blank for no reconstructible image.</small></div>{% endif %}
 <div class="field"><label for="native-reason">Reason</label><input id="native-reason" name="reason" required maxlength="500"></div>
 <div class="toolbar"><button class="btn" type="submit" name="action" value="{{ action }}">Review {{ 'insert' if action == 'insert' else 'changes' }}</button>{% if action != 'insert' %}<button class="btn btn--danger" type="submit" name="action" value="delete">Review deletion</button>{% endif %}</div><p data-editor-loading hidden role="status">ⓘ Reading current values for review…</p>
 </form>{% endif %}</section>

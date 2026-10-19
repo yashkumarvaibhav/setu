@@ -242,7 +242,9 @@ class Editor:
                     and str(next(iter(loc["key"].values()))) == str(key)
                     for loc in (entry["old_locator"], entry["new_locator"])
                 ):
-                    entries.append(dict(entry, audit_ref=row["audit_ref"]))
+                    entries.append(
+                        dict(entry, audit_ref=row["audit_ref"], audit_store="source_edit_audit")
+                    )
             cur.close()
             return entries
 

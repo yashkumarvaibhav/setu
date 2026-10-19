@@ -20,6 +20,8 @@ def add_routes(app: FastAPI, source: WrapperSource) -> None:
 
     @app.get('/records/plate_reads/{read_id}/image')
     def info(read_id: ReadKey) -> ImageEvidence:
+        if not held.database.is_file():
+            raise HTTPException(503, "ANPR image store unavailable")
         try:
             return image_info(held.database, read_id)
         except KeyError as exc:
@@ -29,6 +31,8 @@ def add_routes(app: FastAPI, source: WrapperSource) -> None:
 
     @app.get('/images/{image_ref}')
     def image(image_ref: str, read_id: Annotated[int, Query(gt=0, le=2**63 - 1)]) -> Response:
+        if not held.database.is_file():
+            raise HTTPException(503, "ANPR image store unavailable")
         try:
             data = image_bytes(held.database, read_id, image_ref)
             return Response(data, media_type='image/png', headers={

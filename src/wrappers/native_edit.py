@@ -17,8 +17,9 @@ from common.source_access import KEY_HEADER, source_key
 from sources.editor import AuditFailure, Conflict, Editor
 
 
-def add_routes(app: FastAPI, source: Any, editor: Editor) -> None:
-    editor.migrate()
+def add_routes(app: FastAPI, source: Any, editor: Editor, *, initialize: bool = True) -> None:
+    if initialize:
+        editor.migrate()
 
     def guard(request: Request) -> None:
         if not matches(
@@ -79,7 +80,10 @@ def add_routes(app: FastAPI, source: Any, editor: Editor) -> None:
             from sources.anpr.edit import history
 
             with contextlib.suppress(ValueError):
-                result += history(source.database, int(selected))
+                result += [
+                    dict(e, audit_store="plate_edit_audit")
+                    for e in history(source.database, int(selected))
+                ]
             result.sort(key=lambda e: e["at"], reverse=True)
         return {"entries": result}
 
@@ -94,6 +98,8 @@ def add_routes(app: FastAPI, source: Any, editor: Editor) -> None:
         if isinstance(body, PlateEdit):
             if editor.source != "anpr" or relation != "plate_reads":
                 raise HTTPException(422, "Use native expected row and child hashes")
+            if not source.database.is_file():
+                raise HTTPException(503, "ANPR store unavailable")
             from sources.anpr.edit import EditConflict, patch
 
             try:
