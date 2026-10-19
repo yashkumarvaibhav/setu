@@ -122,7 +122,8 @@ def test_runtime_image_and_request_modules_do_not_load_offline_truth() -> None:
     docker = (APP / "Dockerfile").read_text()
     assert "COPY benchmarks" not in docker and "COPY tools" not in docker
     assert "!config/record-matcher.toml" in (APP / ".dockerignore").read_text()
-    for directory in ("record_match", "mediator", "wrappers"):
+    assert "docs/part-b/cleansing-coverage-results.json" in (APP / ".dockerignore").read_text()
+    for directory in ("record_match", "mediator", "wrappers", "cleanse"):
         for path in (APP / "src" / directory).glob("*.py"):
             text = path.read_text()
             imports = [

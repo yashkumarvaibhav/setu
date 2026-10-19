@@ -20,6 +20,8 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from cleanse.dictionary import normalize  # noqa: E402
+from cleanse.reasons import REASONS  # noqa: E402
+from cleanse.scan import PLATE_VERSION  # noqa: E402
 from common.apitoken import HEADER, api_token  # noqa: E402
 from record_match.rank import comparison  # noqa: E402
 from sources.generator.build import generate_corpus  # noqa: E402
@@ -78,7 +80,29 @@ def truth() -> tuple[dict, dict]:
     return expected, fixtures
 
 
-def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
+def complete_sweep_reasons(result: dict) -> dict:
+    """Aggregate final page abstentions after every queued image page was attempted."""
+    if result["cycles"][-1]["applied_rows"]:
+        raise RuntimeError("Measurement stopped before a stable scan; increase --rounds")
+    for group in ("remaining_flags", "residuals"):
+        for row in result[group]:
+            if row.get("remaining_reason") == "image_deferred":
+                row["page_assessment"] = (
+                    "Deferred on the first page; no supported proposal across the completed sweep."
+                )
+                row["remaining_reason"] = "plate_evidence_insufficient"
+                row["remaining_explanation"] = REASONS["plate_evidence_insufficient"]
+    result["after"]["remaining_reasons"] = dict(
+        Counter(row["remaining_reason"] for row in result["remaining_flags"])
+    )
+    result["image_reason_scope"] = (
+        "All pages of the final stable sweep were attempted. The live UI separately "
+        "reports images deferred on its current bounded page."
+    )
+    return result
+
+
+def run(base: str, apply: bool, undo: bool, rounds: int, task: str = "SETU-0070") -> dict:
     client = httpx.Client(base_url=base, headers={HEADER: api_token(ROOT)}, timeout=180)
 
     def call(method: str, path: str, body: Any = None) -> dict:
@@ -95,6 +119,14 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
             raise RuntimeError("Incomplete source coverage; no measurement/clean-dataset claim")
         return {s: r["snapshot"] for s, r in results.items()}
 
+    if apply:
+        access = call("GET", "/registry/sources")
+        configured = {s["source_id"] for s in access["sources"] if s["write_configured"]}
+        if missing := set(SOURCES) - configured:
+            raise RuntimeError(
+                f"Read-only source(s): {', '.join(sorted(missing))}; "
+                "attach their write keys before measurement"
+            )
     knowledge = call("GET", "/cleanse/knowledge")
     before = snapshots()
     expected, fixtures = truth()
@@ -125,10 +157,13 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
     applied_entries = []
     history = []
     first_detected = set()
+    first_noise_detected = set()
+    final_details = {}
     final_status = {}
     for cycle in range(rounds if apply else 1):
         plans = {}
         statuses = {}
+        details = {}
         scan_counts = None
         image_pages = 0
         for start in range(0, 10001, 8):
@@ -137,7 +172,17 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
                 raise RuntimeError("Source failed during scan; report is incomplete")
             if scan_counts is None:
                 scan_counts = {
-                    k: scan[k] for k in ("anomaly_count", "confident_count", "per_source", "counts")
+                    k: scan[k]
+                    for k in (
+                        "anomaly_count",
+                        "noise_count",
+                        "missing_count",
+                        "unverified_count",
+                        "remaining_reasons",
+                        "confident_count",
+                        "per_source",
+                        "counts",
+                    )
                 }
             image_pages += 1
             for p in scan["proposals"]:
@@ -146,9 +191,15 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
                 target = (original_key, p["attribute"])
                 if cycle == 0:
                     first_detected.add(target)
+                    if p["status"] not in ("missing", "unverified"):
+                        first_noise_detected.add(target)
                 # Keep the best visible assessment across the bounded image pages.
                 if target not in statuses or p["status"] == "proposed":
                     statuses[target] = p["status"]
+                    details[target] = {
+                        k: p.get(k)
+                        for k in ("remaining_reason", "remaining_explanation", "witness_state")
+                    }
             if apply:
                 review = call("POST", "/cleanse/review", {"scan": scan})
                 for item in review["items"]:
@@ -166,6 +217,7 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
             ):
                 break
         final_status = statuses
+        final_details = details
         applied_this_cycle = 0
         ordered = sorted(
             plans.values(),
@@ -182,12 +234,17 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
                 "/cleanse/apply",
                 {
                     "items": ordered[offset : offset + 100],
-                    "reason": "SETU-0070 synthetic full-cleanse measurement",
+                    "reason": f"{task} synthetic full-cleanse measurement",
                     "actor": "synthetic-rehearsal",
                 },
             )
             for outcome in result["outcomes"]:
                 all_outcomes.append(outcome)
+                if outcome["status"] != "applied":
+                    print(
+                        f"{outcome['source']} {outcome['status']}: {outcome.get('message', '')}",
+                        flush=True,
+                    )
                 if outcome["status"] == "unknown":
                     raise RuntimeError(
                         "Unknown write outcome: inspect current record and audit; do not resend"
@@ -214,6 +271,11 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
                         "dictionary_version": entry["dictionary_version"],
                     }
                 )
+        if apply and plans and not applied_this_cycle:
+            raise RuntimeError(
+                "Every reviewed write conflicted; "
+                "resolve the reported reasons before measuring quality"
+            )
         history.append(
             {
                 "cycle": cycle + 1,
@@ -248,6 +310,13 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
                     "recorded": actual,
                     "expected_offline": wanted,
                     "status": final_status.get((key, a), "undetected"),
+                    **final_details.get(
+                        (key, a),
+                        {
+                            "remaining_reason": "undetected_canonical",
+                            "remaining_explanation": REASONS["undetected_canonical"],
+                        },
+                    ),
                     **fixtures.get(key, {"fixture": "Part A generator"}),
                 }
             )
@@ -290,15 +359,15 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
             raise RuntimeError("Undo did not exactly restore every owning projection")
     detected_tp = len(noisy & first_detected)
     detected_fp = len((known - noisy) & first_detected)
-    return {
-        "task": "SETU-0070",
+    result = {
+        "task": task,
         "configuration": {
             "knowledge_version": knowledge["current"]["version"],
             "knowledge_digest": knowledge["current"]["digest"],
             "dictionary_version": knowledge["menu"]["dictionary_version"],
             "dictionary_digest": knowledge["menu"]["dictionary_digest"],
             "active_trees": knowledge["current"]["trees"],
-            "plate_policy": "plate-repair-1",
+            "plate_policy": PLATE_VERSION,
             "image_page_limit": 8,
         },
         "scope": "Full synthetic Part A plus Part B; all three owning registries",
@@ -314,6 +383,10 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
             "detected_anomalies": history[-1]["first_image_page_counts"]["anomaly_count"],
             "truth_residual_fields": len(residuals),
             "undetected_residuals": sum(r["status"] == "undetected" for r in residuals),
+            "noise_flags": history[-1]["first_image_page_counts"]["noise_count"],
+            "missing": history[-1]["first_image_page_counts"]["missing_count"],
+            "unverified": history[-1]["first_image_page_counts"]["unverified_count"],
+            "remaining_reasons": history[-1]["first_image_page_counts"]["remaining_reasons"],
         },
         "detection": {
             "true_positives": detected_tp,
@@ -322,6 +395,14 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
             if detected_tp + detected_fp
             else None,
             "recall": detected_tp / len(noisy) if noisy else None,
+        },
+        "noise_detection": {
+            "true_positives": len(noisy & first_noise_detected),
+            "false_positives": len((known - noisy) & first_noise_detected),
+            "note": (
+                "Excludes missing and unverified; "
+                "legacy detection above includes every review item."
+            ),
         },
         "repair": {
             "source_transactions": len(applied_entries),
@@ -333,6 +414,9 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
             "missed_detection_fields": sum(r["status"] == "undetected" for r in residuals),
             "remaining_truth_fields": len(residuals),
             "outcomes": dict(Counter(o["status"] for o in all_outcomes)),
+            "outcome_reasons": dict(
+                Counter(o.get("message", "") for o in all_outcomes if o["status"] != "applied")
+            ),
             "by_source": {
                 s: {
                     "transactions": sum(e["source"] == s for e in applied_entries),
@@ -354,6 +438,7 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
                 "attribute": attribute,
                 "status": status,
                 "recorded": current.get((key, attribute)),
+                **final_details.get((key, attribute), {}),
             }
             for (key, attribute), status in sorted(final_status.items())
         ],
@@ -371,9 +456,12 @@ def run(base: str, apply: bool, undo: bool, rounds: int) -> dict:
         ],
     }
 
+    return complete_sweep_reasons(result)
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", default="SETU-0070")
     parser.add_argument("--base", default="http://127.0.0.1:7100")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--undo", action="store_true")
@@ -382,7 +470,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.undo and not args.apply:
         parser.error("--undo requires --apply")
-    result = run(args.base, args.apply, args.undo, args.rounds)
+    result = run(args.base, args.apply, args.undo, args.rounds, args.task)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     print(
         json.dumps(

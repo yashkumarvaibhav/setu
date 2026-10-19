@@ -18,3 +18,4 @@
 **/__pycache__
 # Offline cleansing scoring contains expected values; keep it outside role images.
 docs/part-b/cleansing-apply-results.json
+docs/part-b/cleansing-coverage-results.json

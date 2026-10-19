@@ -1,5 +1,10 @@
 # Cleansing, source Apply, audit and Undo — SETU-0069 / SETU-0070
 
+Current vocabulary, conservative coverage rules, evaluator cases and the new measurement
+are documented in [SETU-0074 coverage](cleansing-coverage.md). The v1/v2 rule layouts and
+quality tables below retain the historical baseline; current rule IDs and counts are
+shown by `/cleanse`.
+
 `/cleanse` scans current ANPR, RTO and insurance records, explains anomalies and
 previews source corrections. ANPR holds plates and observed make/model/colour/body;
 RTO holds registration plates and make/model/colour; insurance holds policy plates.
