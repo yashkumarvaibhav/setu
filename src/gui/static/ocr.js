@@ -61,7 +61,8 @@
     byId('ocr-reason').value = ''; byId('ocr-crop').hidden = true;
     edges.forEach(function (e, i) { byId('crop-' + e).value = i < 2 ? 0 : 100; });
     // Clear server-rendered typed results and source preview on the new-search action too.
-    document.querySelectorAll('.anpr-preview, [data-typed-results]').forEach(function (e) { e.remove(); });
+    document.querySelectorAll('.anpr-preview').forEach(function (e) { e.remove(); });
+    document.querySelectorAll('[data-typed-results]').forEach(function (e) { e.replaceChildren(); });
     byId('plate').value = '';
     document.querySelectorAll('[data-query-context] input').forEach(function (input) { input.value = ''; });
     busy(false); window.SetuState.set(status, 'info', 'New search. Image, raw reads and correction cleared.');
