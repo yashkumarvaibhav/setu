@@ -172,8 +172,14 @@
     render(out,result); window.setuMatchMetrics.parseMs = parse;
   });
   var form = document.querySelector('[data-match-form]');
+  var requestVersion = 0;
+  if (form) window.addEventListener('setu:reset-search', function () {
+    requestVersion++;
+    form.querySelector('button[type="submit"]').disabled = false;
+  });
   if (form) form.addEventListener('submit',async function (event) {
     event.preventDefault(); var button = form.querySelector('button[type="submit"]');
+    var version = ++requestVersion;
     var restoreFocus = document.activeElement === button;
     button.disabled = true;
     var out = document.querySelector('[data-match-results]');
@@ -184,12 +190,13 @@
         body:JSON.stringify({csrf:form.dataset.csrf,plate:form.querySelector('[name="plate"]').value,
           reverse:form.dataset.reverse === 'true',context:context()})});
       var raw = await response.text(), received = performance.now();
+      if (version !== requestVersion) return;
       var result = JSON.parse(raw), parsed = performance.now();
       if (!response.ok) throw new Error(result.detail || 'Search unavailable');
       render(out,result);
       Object.assign(window.setuMatchMetrics,{responseBytes:new TextEncoder().encode(raw).length,
         requestMs:received-start,parseMs:parsed-received});
-    } catch (error) { out.replaceChildren(); window.SetuState.node(out,'warning',error.message+'. Coverage is unknown; refresh to try again.'); }
-    finally { button.disabled = false; if (restoreFocus) button.focus(); }
+    } catch (error) { if (version === requestVersion) { out.replaceChildren(); window.SetuState.node(out,'warning',error.message+'. Coverage is unknown; refresh to try again.'); } }
+    finally { if (version === requestVersion) { button.disabled = false; if (restoreFocus) button.focus(); } }
   });
 })();

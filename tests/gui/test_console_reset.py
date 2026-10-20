@@ -24,7 +24,7 @@ function element(id) {
   return nodes.get(id);
 }
 const typed=element('typed'), preview=element('preview');
-global.window = {addEventListener() {}, SetuState:{set() {}}};
+global.window = {addEventListener() {}, dispatchEvent() {}, SetuState:{set() {}}};
 global.document = {getElementById:element,
  querySelector(s) {return s==='[data-ocr]' ? element('root') : typed},
  querySelectorAll(s) {return s.includes('typed-results') ? [typed] :

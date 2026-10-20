@@ -57,6 +57,7 @@
   wrap.addEventListener('pointerup', function () { drag = null; });
   wrap.addEventListener('pointercancel', function () { drag = null; });
   function reset() {
+    window.dispatchEvent(new Event('setu:reset-search'));
     generation++; if (objectURL) URL.revokeObjectURL(objectURL); objectURL = null; runs = []; file = null; stored = null; drag = null;
     byId('ocr-file').value = ''; image.removeAttribute('src'); editor.hidden = true;
     byId('ocr-hypotheses').replaceChildren(); byId('ocr-results').replaceChildren();
