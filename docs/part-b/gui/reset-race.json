@@ -1,0 +1,14 @@
+{
+  "oldRequestFinished": true,
+  "initial": {
+    "enabled": true,
+    "plate": "",
+    "typed": ""
+  },
+  "afterOldResponse": {
+    "enabled": true,
+    "plate": "",
+    "typed": ""
+  },
+  "newSearchGroups": 1
+}

@@ -45,6 +45,9 @@ a claim of a full external accessibility-tool certification.
   a separate manual correction/reason and ranked results. The same synthetic PNG passed
   through Upload photo as well as Use ANPR image. Reset cleared raw inputs/correction
   and the photo, then typed search worked again in the retained output container.
+  A deferred-response regression additionally pins Reset during a typed request: the old
+  real dense response completed without repainting cleared input/output, and a new search
+  succeeded. See `reset-race.json` and the two pending/post-reset captures.
 - Supported colour/model/plate corrections were reviewed and applied to two owning ANPR
   transactions. Undo ran in reverse order, appended linked inverse entries and restored
   every original native value, including **BLU** and **ZZOABA006O**. RDR/dictionary/plate
@@ -111,7 +114,8 @@ uv run mypy src
 ```
 
 The final complete command exits/timings are in `verification.json`. An earlier run stopped
-near 29%; it is explicitly excluded from the passing gate. The final runtime code is frozen
+near 29%, and a later run was deliberately interrupted to add the pending-reset
+regression; both are explicitly excluded from the passing gate. The final runtime code is frozen
 before the complete run; later receipt publication changes documentation/evidence only.
 Native state was protected by an original private runtime archive, file manifest and two
 owning SQL dumps. `restoration.json` records the final exact comparison and original
