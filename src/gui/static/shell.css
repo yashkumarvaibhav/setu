@@ -219,8 +219,7 @@ th code {
   display: inline-flex;
 }
 
-.rail__menu-open,
-.rail__menu-close {
+.rail__menu-open {
   display: inline-flex;
 }
 
@@ -2759,6 +2758,10 @@ html:not(.js) .tabpanel + .tabpanel {
 
 
 /* ── 17. Part B screens ────────────────────────────────────────────────── */
+
+/* Native keys and snapshot digests must wrap inside their surface on phones. */
+.part-b { overflow-wrap: break-word; }
+.part-b > * { min-width: 0; }
 
 /* A screen with a main column and an aside on wide viewports. */
 .workbench {
