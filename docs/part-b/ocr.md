@@ -136,3 +136,34 @@ language data. The container check is a variant smoke, not another 150-image acc
 8. Toggle both themes. Tab through crop fields and press Enter on **Crop and re-run OCR**;
    focus stays visible. **Start new search** clears image, raw reads, correction and
    results. **Read ANPR image** can still start a fresh read after reset.
+
+## Camera capture and a new ANPR read from a photo
+
+**Find vehicles → Camera** starts the device camera with `getUserMedia` (browsers allow it
+on `http://127.0.0.1:7200` or HTTPS only). **Capture and read plate** draws one
+unmirrored frame to a canvas and sends that JPEG to the same transient `/ocr` route as an
+upload; nothing is streamed. The camera stops on **Stop camera**, **Start new search** or
+leaving the page. Where live capture is unavailable, the `capture="environment"` file
+field opens a phone's camera app instead.
+
+Every reading of a transient photo offers **Create ANPR read from …**. It opens the
+ordinary reviewed `anpr.plate_reads` Insert form pre-filled with the raw reading as
+`plate_text`, Tesseract's word confidence scaled to the 0–1 `ocr_confidence` column, the
+current UTC `captured_at`, the next free `read_id` and an existing `camera_id`, plus a
+reason naming the OCR variant and photo SHA-256. The operator checks every value, then
+**Review insert** and **Save record** write it through the audited source path. The photo
+itself is still never stored, so the new read honestly reports no image evidence and the
+synthetic-image field starts blank. Malformed readings are refused, never echoed.
+
+Detection fixes on this branch: plates tilted beyond about 30 degrees were rejected by an
+axis-aligned aspect test (1.25 at 35 degrees) and are now measured on their rotated
+rectangle; corner ordering no longer collapses at 45 degrees or turns the plate sideways
+beyond it. Both only add candidates that were previously rejected. The validation figures
+above were measured on the previous `pipeline.py` (hash in `ocr-validation.json`); rerun
+the reproduction commands before publishing new figures. Shadows across half a plate,
+90/180-degree rotation without EXIF, heavy motion blur and glare remain known limits.
+
+The worker's 4 s analysis budget used to start only after imports that take about 1.5 s
+on a laptop, so a slow image overran the parent's 5 s kill and lost **every** read instead
+of returning partial ones. The budget now counts from worker start and leaves 0.6 s for
+the preview and reply, so a slow image reports **OCR time budget hit** with its partial reads.

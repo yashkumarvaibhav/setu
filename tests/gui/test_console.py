@@ -86,12 +86,15 @@ def test_a_refused_request_is_an_error_not_an_outage() -> None:
     assert "Request refused" in html
 
 
-def test_find_vehicles_offers_three_inputs_and_labels_live_data(offline: TestClient) -> None:
+def test_find_vehicles_offers_four_inputs_and_labels_live_data(offline: TestClient) -> None:
     html = offline.get("/match").text
     tabs = re.findall(r'<button\b[^>]*role="tab"[^>]*>(.*?)</button>', html, re.S)
     labels = [re.sub(r"<[^>]+>", "", tab).strip() for tab in tabs]
-    assert labels == ["Type plate", "Upload photo", "Use ANPR image"]
-    assert 'role="tablist"' in html and html.count('role="tabpanel"') == 3
+    assert labels == ["Type plate", "Upload photo", "Camera", "Use ANPR image"]
+    assert 'role="tablist"' in html and html.count('role="tabpanel"') == 4
+    # Live capture and the device camera-app fallback both feed the same transient OCR.
+    assert 'id="camera-start"' in html and 'id="camera-capture"' in html
+    assert 'capture="environment"' in html
     assert "Current live data" in html
     # The shared context fields and the OCR workspace stay outside the tab panels so
     # switching input never hides evidence the operator already supplied.

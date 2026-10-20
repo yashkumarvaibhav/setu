@@ -130,3 +130,69 @@ def test_review_diff_keeps_each_native_before_value(chain):
                if v is not None)
     assert 'BLU' in diff
     assert 'Expected absence' not in diff
+
+
+def field(page, name):
+    match = re.search(rf'name="{name}"[^>]*?value="([^"]*)"', page)
+    return None if match is None else html.unescape(match.group(1))
+
+
+def ocr_form(chain, **params):
+    query = {"source": "anpr", "relation": "plate_reads", "new": "true", **params}
+    return chain.gui.get("/data", params=query)
+
+
+def test_ocr_reading_prefills_a_reviewed_anpr_insert_without_image_evidence(chain):
+    enroll(chain)
+    page = ocr_form(
+        chain,
+        ocr_text="ZZ0ABA0060",
+        ocr_confidence="87.5",
+        ocr_variant="lines-otsu-7",
+        ocr_sha256="ab" * 32,
+    )
+    assert page.status_code == 200, page.text
+    text = page.text
+    assert field(text, "v__plate_text") == "ZZ0ABA0060"
+    assert field(text, "v__ocr_confidence") == "0.875"
+    assert field(text, "v__read_id") == "2"  # next free read after fixture read 1
+    assert field(text, "v__camera_id") == "SYNTHETIC_CAMERA"
+    assert field(text, "synthetic_image_plate") == ""  # no invented image truth
+    assert "lines-otsu-7 reading ZZ0ABA0060" in field(text, "reason")
+    assert "The photo is not stored, so this read has no image evidence" in text
+
+    form = hidden(text)
+    native = re.findall(r'<input id="v-[^"]+" name="(v__[^"]+)" value="([^"]*)"', text)
+    form.update({name: html.unescape(value) for name, value in native})
+    form.update(
+        action="insert",
+        reason=field(text, "reason"),
+        synthetic_image_plate="",
+        null__lane_no="yes",
+        null__speed_kmph="yes",
+    )
+    review = chain.gui.post("/data/review", data=form)
+    assert review.status_code == 200, review.text
+    save = hidden(review.text)
+    save["confirmed"] = "yes"
+    result = chain.gui.post("/data/save", data=save)
+    assert result.status_code == 200, result.text
+    state = chain.rpc("GET", "/registry/anpr/state/plate_reads/2", None)
+    assert state["record"]["values"]["plate_text"] == "ZZ0ABA0060"
+    assert state["record"]["values"]["ocr_confidence"] == 0.875
+    image = chain.rpc("GET", "/registry/anpr/images/2", None)
+    assert image["state"] == "unavailable"
+
+
+def test_ocr_prefill_refuses_text_ocr_cannot_produce(chain):
+    enroll(chain)
+    for bad in ("<script>alert(1)</script>", "zz0aba0060", "ZZ"):
+        page = ocr_form(chain, ocr_text=bad, ocr_confidence="50")
+        assert "Invalid OCR reading" in page.text
+        assert "<script>alert" not in page.text
+    page = ocr_form(chain, ocr_text="ZZ0ABA0060", ocr_confidence="nan")
+    assert "Invalid OCR confidence" in page.text
+    # Clipped to the native 0-1 column; unknown provenance never echoes raw input.
+    page = ocr_form(chain, ocr_text="ZZ0ABA0060", ocr_confidence="250", ocr_variant="<b>")
+    assert field(page.text, "v__ocr_confidence") == "1.0"
+    assert "unknown variant" in field(page.text, "reason")

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import math
+import re
 import threading
 from datetime import UTC, datetime
 from typing import Any
@@ -33,6 +35,60 @@ NEW_DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "challan": {"paid": False},
 }
+OCR_TEXT = re.compile(r"[A-Z0-9]{4,16}")  # what plate-ocr-v1 can emit after its whitelist
+
+
+def ocr_prefill(
+    text: str, confidence: str, variant: str, sha256: str, snapshot: dict[str, Any] | None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Insert-form values and notices for a new ANPR read taken from one OCR reading.
+
+    Only a suggestion: the operator still reviews every value, and the transient photo
+    is not stored, so the new read honestly has no reconstructible image evidence.
+    """
+    if not OCR_TEXT.fullmatch(text):
+        raise ValueError("Invalid OCR reading: expected 4-16 uppercase letters or digits")
+    try:
+        engine = float(confidence or 0)
+    except ValueError as exc:
+        raise ValueError("Invalid OCR confidence") from exc
+    if not math.isfinite(engine):
+        raise ValueError("Invalid OCR confidence")
+    variant = variant if re.fullmatch(r"[a-z0-9-]{1,40}", variant) else "unknown variant"
+    sha256 = sha256 if re.fullmatch(r"[0-9a-f]{64}", sha256) else ""
+    # Tesseract word confidence is 0-100 and uncalibrated; the native column is 0-1.
+    values: dict[str, Any] = {
+        "plate_text": text,
+        "ocr_confidence": round(min(100.0, max(0.0, engine)) / 100, 4),
+    }
+    cameras: list[str] = []
+    if snapshot:
+        reads = [
+            r["key"].get("read_id")
+            for r in snapshot.get("records", [])
+            if r.get("relation") == "plate_reads"
+        ]
+        numeric = [int(k) for k in reads if isinstance(k, int)]
+        if numeric:
+            values["read_id"] = max(numeric) + 1
+        cameras = sorted(
+            str(r["key"].get("camera_id"))
+            for r in snapshot.get("records", [])
+            if r.get("relation") == "cameras"
+        )
+        if cameras:
+            values["camera_id"] = cameras[0]
+    photo = f" (photo SHA-256 {sha256[:12]}…)" if sha256 else ""
+    extra = {
+        "reason_default": f"New ANPR read from plate-ocr-v1 {variant} reading {text}{photo}",
+        "synthetic_default": "",
+        "message": (
+            f"Pre-filled from OCR reading {text} of a transient photo{photo}. The photo is not "
+            "stored, so this read has no image evidence. Check read_id, camera_id "
+            f"({', '.join(cameras[:8]) or 'no cameras listed'}) and captured_at, then review."
+        ),
+    }
+    return values, extra
 
 
 def nested_values(state: dict[str, Any]) -> dict[str, Any]:
@@ -81,6 +137,10 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
         key: str | None = None,
         new: bool = False,
         page: int = 1,
+        ocr_text: str = "",
+        ocr_confidence: str = "",
+        ocr_variant: str = "",
+        ocr_sha256: str = "",
     ) -> Response:
         try:
             description, spec = schema(source, relation)
@@ -136,9 +196,20 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
                     if a.get("date_format"):
                         values[name] = now.strftime(DATE_PATTERNS[source])
                 values.update(NEW_DEFAULTS.get(relation, {}))
+                extra: dict[str, Any] = {}
+                if ocr_text and (source, relation) == ("anpr", "plate_reads"):
+                    try:
+                        snapshot = rpc("GET", "/registry/anpr/records", None).get("snapshot")
+                    except RegistryError:
+                        snapshot = None  # suggestions only; the form still opens
+                    suggested, extra = ocr_prefill(
+                        ocr_text, ocr_confidence, ocr_variant, ocr_sha256, snapshot
+                    )
+                    values.update(suggested)
                 return show(
                     request,
                     **common,
+                    **extra,
                     values=values,
                     fields=spec["attributes"],
                     action="insert",

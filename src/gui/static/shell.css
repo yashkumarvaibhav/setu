@@ -2897,6 +2897,15 @@ html:not(.js) .tabpanel + .tabpanel {
   border-radius: var(--radius-sm);
 }
 
+.ocr-camera video {
+  display: block;
+  max-width: 100%;
+  max-height: 50vh;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sidebar);
+}
+
 #ocr-boxes,
 #ocr-crop {
   position: absolute;

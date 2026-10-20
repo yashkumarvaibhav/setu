@@ -23,7 +23,7 @@
   <section data-ocr data-csrf="{{ csrf }}" data-read="{{ selected_read or '' }}" data-preview="{{ image.proxy_url if image and image.state == 'available' else '' }}">
     <div class="card input-card">
       <div class="segmented" role="tablist" aria-label="Plate input" data-input-tabs>
-        {% for key, label in [('typed','Type plate'),('upload','Upload photo'),('anpr','Use ANPR image')] %}
+        {% for key, label in [('typed','Type plate'),('upload','Upload photo'),('camera','Camera'),('anpr','Use ANPR image')] %}
         {% set chosen = (key == 'anpr' if selected_read else key == 'typed') %}
         <button type="button" class="segmented__tab" role="tab" id="tab-{{ key }}" aria-controls="panel-{{ key }}" aria-selected="{{ 'true' if chosen else 'false' }}" tabindex="{{ '0' if chosen else '-1' }}">{{ label }}</button>
         {% endfor %}
@@ -37,6 +37,17 @@
       <div class="tabpanel" role="tabpanel" id="panel-upload" aria-labelledby="tab-upload">
     <div class="field"><label for="ocr-file">Upload photo</label><input id="ocr-file" type="file" accept="image/jpeg,image/png"></div>
         <button type="button" class="btn" id="ocr-upload">Read uploaded photo</button>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="panel-camera" aria-labelledby="tab-camera" data-camera>
+    <p>Point a camera at the plate, then capture one frame. The frame is read like an uploaded photo and lasts only in this view; the camera stops on Stop, Start new search or leaving the page.</p>
+    <div class="ocr-camera"><video id="camera-video" playsinline muted hidden aria-label="Live camera preview"></video></div>
+    <div class="toolbar">
+      <button type="button" class="btn btn--ghost" id="camera-start">Start camera</button>
+      <button type="button" class="btn" id="camera-capture" disabled>Capture and read plate</button>
+      <button type="button" class="btn btn--ghost" id="camera-stop" disabled>Stop camera</button>
+    </div>
+    <div class="field"><label for="camera-file">Or take a photo with this device's camera app</label><input id="camera-file" type="file" accept="image/jpeg,image/png" capture="environment"></div>
+    <p role="status" id="camera-status">{{ icon_info() }} Camera off. Browsers allow cameras on http://127.0.0.1 or HTTPS only.</p>
       </div>
       <div class="tabpanel" role="tabpanel" id="panel-anpr" aria-labelledby="tab-anpr">
     <p>View a capture from its owning registry and compare it with the recorded text.</p>
