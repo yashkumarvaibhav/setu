@@ -98,11 +98,21 @@ th code {
 }
 
 :where(main) a:not([class]) {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
   color: var(--accent);
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+main summary {
+  min-height: var(--target-min);
+  padding-block: var(--space-2);
+  cursor: pointer;
 }
 
 :where(main) a:not([class]):hover {
