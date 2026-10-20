@@ -1,0 +1,57 @@
+[
+  {
+    "width": 390,
+    "theme": "light",
+    "typedFocus": {
+      "outline": "rgb(39, 122, 117) solid 2px"
+    },
+    "editor": true,
+    "applyRefs": [
+      4,
+      3
+    ],
+    "undo": true
+  },
+  {
+    "width": 1440,
+    "theme": "dark",
+    "typedFocus": {
+      "label": "Find vehicles",
+      "outline": "rgb(124, 228, 222) solid 2px"
+    },
+    "editor": true,
+    "applyRefs": [
+      10,
+      9
+    ],
+    "undo": true
+  },
+  {
+    "width": 1440,
+    "theme": "light",
+    "typedFocus": {
+      "label": "Find vehicles",
+      "outline": "rgb(39, 122, 117) solid 2px"
+    },
+    "editor": true,
+    "applyRefs": [
+      15,
+      14
+    ],
+    "undo": true
+  },
+  {
+    "width": 390,
+    "theme": "dark",
+    "typedFocus": {
+      "label": "Find vehicles",
+      "outline": "rgb(124, 228, 222) solid 2px"
+    },
+    "editor": true,
+    "applyRefs": [
+      20,
+      19
+    ],
+    "undo": true
+  }
+]

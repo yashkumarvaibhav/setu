@@ -1,0 +1,16 @@
+{
+  "systemProof": {
+    "background": "rgb(16, 25, 27)",
+    "font": true,
+    "manual": null,
+    "reduced": true
+  },
+  "manualProof": {
+    "background": "rgb(255, 255, 255)",
+    "manual": "light"
+  },
+  "finalPhoneFocus": {
+    "label": "Find vehicles",
+    "outline": "rgb(39, 122, 117) solid 2px"
+  }
+}

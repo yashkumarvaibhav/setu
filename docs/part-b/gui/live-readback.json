@@ -1,0 +1,46 @@
+{
+  "forward": {
+    "complete": true,
+    "candidates": 147,
+    "current_900072": true
+  },
+  "reverse": {
+    "complete": true,
+    "candidates": 1627,
+    "current_900072": true
+  },
+  "undo_restore": {
+    "observed_vehicle": {
+      "read_id": 900060,
+      "body_type": "SEDAN",
+      "colour_seen": "BLU",
+      "axle_count": 2,
+      "make_seen": "TESTMAKE",
+      "model_seen": "TST MODEL"
+    },
+    "plate_reads": {
+      "read_id": 900060,
+      "plate_text": "ZZOABA006O",
+      "ocr_confidence": 0.71,
+      "camera_id": "CAM-628F80F256E8F9",
+      "captured_at": "2026-09-03T12:09:00Z",
+      "lane_no": 1,
+      "speed_kmph": 45.0,
+      "image_ref": "ap1_3f732eb2bb2539199a388b8d0fcde63ba1682ced"
+    }
+  },
+  "lost_ack_audit_entries": 1,
+  "observation_stage": "Before deleting synthetic QA read 900072; then verified deletion in both directions below",
+  "after_delete": {
+    "forward": {
+      "complete": true,
+      "qa_read_absent": true
+    },
+    "reverse": {
+      "complete": true,
+      "qa_read_absent": true
+    }
+  },
+  "all_keyboard_cycles_restored_900060": true,
+  "qa_read_900072_deleted": true
+}
