@@ -5,11 +5,13 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import cv2
+import numpy as np
 import pytest
 from PIL import Image
 
 from mediator.resolve import confusion_distance
-from ocr.pipeline import analyse, decode
+from ocr.pipeline import _quad, analyse, decode
 from ocr.variants import synthetic_scene
 from sources.generator.plate_images import render_plate
 
@@ -45,6 +47,34 @@ def test_rotated_blurred_and_stored_image():
     ):
         result = analyse(data)
         assert TARGET in {h.text for h in result.hypotheses}, result.model_dump()
+
+
+@pytest.mark.parametrize("degrees", [25, 35])
+def test_steeply_tilted_plate_is_located_and_read(degrees):
+    # The axis-aligned box of a 35-degree plate is squarer than any plate (about 1.25).
+    result = analyse(synthetic_scene(TARGET, rotate=degrees))
+    assert TARGET in {h.text for h in result.hypotheses}, result.model_dump()
+
+
+def test_worker_budget_finishes_inside_the_parent_kill_window():
+    from ocr.worker import FINISH_S, WALL_S, analysis_budget
+
+    assert analysis_budget(0.0, 0.2, 4.0) == 4.0  # a fast start keeps the full budget
+    # A 1.5 s import must not push analysis past the parent's 5 s kill, which keeps nothing.
+    assert analysis_budget(0.0, 1.5, 4.0) == pytest.approx(WALL_S - FINISH_S - 1.5)
+    assert analysis_budget(0.0, 6.0, 4.0) == 0.0
+
+
+@pytest.mark.parametrize("degrees", [0, 10, 35, 45, 60])
+def test_quad_starts_on_the_long_top_edge_at_any_tilt(degrees):
+    corners = cv2.boxPoints(((500, 400), (360, 80), -degrees))
+    for shift in range(4):
+        q = _quad(np.roll(corners, shift, axis=0))
+        assert len({tuple(p) for p in q.round(1).tolist()}) == 4
+        top, side = q[1] - q[0], q[3] - q[0]
+        assert np.linalg.norm(top) == pytest.approx(360, abs=1)
+        assert np.linalg.norm(side) == pytest.approx(80, abs=1)
+        assert top[0] > 0 and side[1] > 0  # left to right, then downwards
 
 
 def test_no_plate_decode_and_limits():

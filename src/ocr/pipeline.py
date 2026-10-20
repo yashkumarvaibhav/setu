@@ -64,13 +64,25 @@ def decode(data: bytes) -> Image.Image:
 
 
 def _quad(points: Array) -> Array:
+    """Corners as top-left, top-right, bottom-right, bottom-left of the plate's text.
+
+    Ordering by x+y and y-x collapses two corners at 45 degrees and picks a short edge
+    as the top beyond it, which warped a tilted plate sideways. Walk the corners
+    clockwise instead and start on the long edge that runs left to right.
+    """
     points = points.reshape(4, 2).astype(np.float32)
-    ordered = np.empty((4, 2), np.float32)
-    ordered[0] = points[np.argmin(points.sum(axis=1))]
-    ordered[2] = points[np.argmax(points.sum(axis=1))]
-    ordered[1] = points[np.argmin(np.diff(points, axis=1))]
-    ordered[3] = points[np.argmax(np.diff(points, axis=1))]
-    return ordered
+    centre = points.mean(axis=0)
+    clockwise = points[np.argsort(np.arctan2(points[:, 1] - centre[1], points[:, 0] - centre[0]))]
+    edges = [float(np.linalg.norm(clockwise[(i + 1) % 4] - clockwise[i])) for i in range(4)]
+    longest = max(edges)
+    starts = [
+        i for i in range(4) if edges[i] >= 0.999 * longest or edges[i] >= 1.15 * edges[(i + 1) % 4]
+    ]
+    rightward = [i for i in starts if clockwise[(i + 1) % 4][0] > clockwise[i][0]]
+    pool = rightward or starts
+    # Of the left-to-right long edges, the plate's top one has the smaller mean y.
+    start = min(pool, key=lambda i: (float(clockwise[i][1] + clockwise[(i + 1) % 4][1]), i))
+    return np.roll(clockwise, -start, axis=0)
 
 
 def _warp(rgb: Array, q: Array) -> Array:
@@ -115,7 +127,24 @@ def locate(rgb: Array, manual: bool = False) -> tuple[list[tuple[Region, Array]]
         for contour in contours:
             x, y, bw, bh = cv2.boundingRect(contour)
             ratio, area = bw / max(bh, 1), bw * bh
-            if not (1.3 <= ratio <= 7.5 and bw >= 65 and bh >= 18 and area >= w * h * 0.001):
+            # Cheap rejections first: grainy photos yield thousands of tiny contours.
+            if area < w * h * 0.001 or bh < 18:
+                continue
+            shaped = 1.3 <= ratio <= 7.5 and bw >= 65
+            if not shaped and bw >= 18:
+                # A tilted plate's axis-aligned box is squarer than the plate (about 1.25
+                # at 35 degrees), so measure the rotated rectangle before rejecting it.
+                # Only near-perfect rectangles qualify: a tilted plate fills about 0.98 of
+                # it, while noise blobs this admits fill about 0.5 and cost a warp each.
+                side_a, side_b = cv2.minAreaRect(contour)[1]
+                long, short = max(side_a, side_b), min(side_a, side_b)
+                shaped = (
+                    1.3 <= long / max(short, 1) <= 7.5
+                    and long >= 65
+                    and short >= 18
+                    and cv2.contourArea(contour) >= 0.8 * long * short
+                )
+            if not shaped:
                 continue
             if area > w * h * 0.85 and w / h < 2:
                 continue
