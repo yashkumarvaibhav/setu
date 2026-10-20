@@ -6,7 +6,7 @@ Use the [cold team runbook](rehearsal.md) and command cards for
 and [Priyanshu](laptops/priyanshu.md). The [machine receipt](rehearsal/results.json)
 contains individual mutation cells, current native evidence, OCR output, audits,
 cornerstones, conflicts and restart checks. Full-gate, cold-command and exact
-native-restoration receipts are finalized below when those commands finish.
+native-restoration receipts are finalized below.
 
 ## Tested code and boundaries
 
@@ -183,9 +183,28 @@ initialization/image generation under concurrent test load, with cached base ima
 they are not build-time or physical-platform guarantees. Cold delivery image:
 `sha256:30abdbe672db9a2a250849b3f9fa71e989856f759a6db76edb3a50dc5e598927`.
 
-The complete pytest/Ruff/mypy gate, exact ORIGINAL native restoration and final
-push/check results are appended after completion. Physical acceptance remains the
-team's action even when every local check is green.
+The [final complete gate](rehearsal/full-gate.json), on code `6351937`, passed:
+**1702 tests / 902.01 s** (CLI wall 904.044 s), two existing deprecation warnings;
+**Ruff passed** (0.053 s), **mypy passed / 202 source files** (12.285 s).
+All three exits are zero. The 251-file runtime/config digest is
+`c0aa7c472dacad91974213dd9ee2e19066e0a840a265f2c93f69beef7027237e`.
+Subsequent publication changes only documentation/receipts; code is identical to
+the tested revision.
+
+[ORIGINAL native restoration](rehearsal/restoration.json) passed: **4432 runtime
+files/.env exact**, **five PostgreSQL COPY blocks**, **three MariaDB INSERT groups**;
+normalized full project-database dumps also match (comments/dump nonce excluded).
+The original source logins read **500 RTO registrations / 620 insurance policies**.
+The four original private backup artifacts' hashes are unchanged. Existing edits,
+cases, audits, assets, main knowledge and credentials are covered by those file/SQL
+comparisons. Seven original applications remain stopped and the two original owned
+SQL engine services are healthy, as before rehearsal. No original data was reseeded
+as a restoration mechanism. Disposable test containers are stopped, volumes retained.
+
+All authorized local work is complete. Physical four-laptop/OS/architecture/firewall/
+Wi-Fi acceptance, actual peer reachability and evaluation-slot confirmation remain
+with the team under the [literal runbook](rehearsal.md). No physical test or real-photo
+result is claimed. Git delivery and relay close-out are recorded in coordination.
 
 The first concurrent full gate is excluded: 1701 passed, one foreign-container
 preservation test failed in 1106.60 s because the rehearsal driver removed its own

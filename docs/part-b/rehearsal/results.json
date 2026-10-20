@@ -6038,7 +6038,7 @@
     "warnings": 2
   },
   "local_runtime_complete": true,
-  "physical_acceptance": "pending team; no real photograph tested",
+  "physical_acceptance": "not performed during this local run; team acceptance and slot confirmation remain",
   "runtime_revision": "173cd41 (only two CSS containment declarations differ from e7a15fb)",
   "host_versions": {
     "uv": "0.12.15",
@@ -8405,5 +8405,58 @@
     "elapsed_s": 1106.6,
     "failure": "Docker foreign-container inventory changed when the rehearsal script stopped its containers; final gate rerun serially",
     "product_change": false
-  }
+  },
+  "full_gate": {
+    "revision": "63519378b6cefeaef0a9d37d9b0aaabd8e931194",
+    "runtime_sha256": "c0aa7c472dacad91974213dd9ee2e19066e0a840a265f2c93f69beef7027237e",
+    "runtime_files": 251,
+    "started_at": "2026-10-20T16:22:21.945364+00:00",
+    "commands": [
+      {
+        "command": "uv run pytest",
+        "exit_code": 0,
+        "elapsed_s": 904.044
+      },
+      {
+        "command": "uv run ruff check .",
+        "exit_code": 0,
+        "elapsed_s": 0.053
+      },
+      {
+        "command": "uv run mypy src",
+        "exit_code": 0,
+        "elapsed_s": 12.285
+      }
+    ],
+    "complete": true,
+    "finished_at": "2026-10-20T16:37:38.328777+00:00",
+    "pytest_summary": {
+      "passed": 1702,
+      "warnings": 2,
+      "reported_elapsed_s": 902.01
+    },
+    "code_unchanged_after_tested_revision": true
+  },
+  "original_restoration": {
+    "runtime_files_equal": 4432,
+    "env_exact": true,
+    "postgres_copy_blocks_equal": 5,
+    "mariadb_insert_groups_equal": 3,
+    "rto": {
+      "database": "setu_rto",
+      "registrations": 500,
+      "source_credentials_ok": true
+    },
+    "insurance": {
+      "database": "setu_insurance",
+      "policies": 620,
+      "source_credentials_ok": true
+    },
+    "postgres_full_dump_equal_excluding_comments_and_dump_nonce": true,
+    "mariadb_full_dump_equal_excluding_comments": true,
+    "original_backup_hashes_unchanged": true,
+    "original_unconfigured_native_console_paths_still_absent": true
+  },
+  "completed_at": "2026-10-20T16:39:33.508125+00:00",
+  "local_verification_complete": true
 }

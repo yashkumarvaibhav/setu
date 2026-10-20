@@ -1,0 +1,31 @@
+{
+  "revision": "63519378b6cefeaef0a9d37d9b0aaabd8e931194",
+  "runtime_sha256": "c0aa7c472dacad91974213dd9ee2e19066e0a840a265f2c93f69beef7027237e",
+  "runtime_files": 251,
+  "started_at": "2026-10-20T16:22:21.945364+00:00",
+  "commands": [
+    {
+      "command": "uv run pytest",
+      "exit_code": 0,
+      "elapsed_s": 904.044
+    },
+    {
+      "command": "uv run ruff check .",
+      "exit_code": 0,
+      "elapsed_s": 0.053
+    },
+    {
+      "command": "uv run mypy src",
+      "exit_code": 0,
+      "elapsed_s": 12.285
+    }
+  ],
+  "complete": true,
+  "finished_at": "2026-10-20T16:37:38.328777+00:00",
+  "pytest_summary": {
+    "passed": 1702,
+    "warnings": 2,
+    "reported_elapsed_s": 902.01
+  },
+  "code_unchanged_after_tested_revision": true
+}
