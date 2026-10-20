@@ -126,7 +126,51 @@ construction. Source snapshot bytes cross the simulated campus link; GUI respons
 travel over console loopback. The earlier GUI baseline has one sample per query and is
 labelled accordingly, so before/after differences are descriptive, not a statistical claim.
 
-Final measured numbers and verification totals are published below after the final gate.
+### Final observed results
+
+Final runtime `7cff54d` passed **30/30 mutation cells in both directions**, all five source
+upgrade/install retention checks, all five stale-save/direct-edit Undo conflicts, 15 normal
+insert/modify/delete inverses, current cleansing/TF-IDF checks and the full lifecycle gate.
+Ten owning-container direct/API probe runs restored their baselines. All 31 nonempty role
+combinations passed Compose graph checks; representative combinations and cold starts ran
+in real containers. The final image contained 202 Python files identical to the checkout.
+
+Complete verification: **1,675 pytest tests passed in 1,164.06 s**, with two existing
+deprecation warnings; Ruff passed; mypy passed for 202 source files. The full test receipt
+names its exact revision; subsequent edits are documentation/evidence only. Native state
+was restored afterward: **4,428 files/.env exact**, five PostgreSQL COPY blocks and three
+MariaDB INSERT groups equal, source credentials reading 500 registrations and 620 policies.
+
+Full GUI HTTP timings (body receipt/JSON parsing included), same frozen threshold and
+candidate counts. Earlier measurements have **n=1** per query; final measurements have
+**n=3** per query. This is a descriptive before/after comparison:
+
+- `ZZOABA006O`: 2.634 s before → **1.576 s median** after (1.409–2.085 s), 4 candidates retained.
+- `ZZ0AAA0001`: 25.670 s before → **15.373 s median** after (15.090–16.334 s), 153 candidates retained.
+
+The dense final GUI response is 16.255 MB decoded and approximately 1.592 MB gzipped;
+it remains on console loopback and is paged locally. Its 153 candidates, 151 RTO anchors
+and 255,565 evidence links remain complete. No threshold, score weights or result set was
+reduced for these timings. The earlier single dense GUI sample was 16.255 MB / 1.592 MB too.
+
+Fresh-snapshot/scoring medians (n=3 each, actual scans/statistic builds included):
+
+- `ZZOABA006O`: **1.401 s local**, **1.996 s** with the 10 Mbit/s / 40 ms constrained-link model.
+- `ZZ0AAA0001`: **13.792 s local**, **14.237 s** with the 10 Mbit/s / 40 ms constrained-link model.
+
+All five wrapper snapshots total **4,815,414 decoded bytes → 901,304 wire bytes** (81.3% smaller). Each measured search received exactly one complete response per source, all with `Content-Encoding: gzip` and `Vary: Accept-Encoding`. A representative final dense-query sample:
+
+- `anpr`: 8,421 rows; **3,455,626 → 677,047 bytes**; snapshot HTTP 712.5 ms.
+- `insurance`: 754 rows; **343,713 → 55,170 bytes**; snapshot HTTP 210.0 ms.
+- `rto`: 1,830 rows; **796,302 → 131,652 bytes**; snapshot HTTP 267.1 ms.
+- `theft`: 241 rows; **105,498 → 18,304 bytes**; snapshot HTTP 27.6 ms.
+- `morth`: 257 rows; **114,275 → 19,131 bytes**; snapshot HTTP 57.6 ms.
+
+The snapshots are query-independent projections, so the noisy query transfers the same
+source data; timestamp encoding causes only small byte variations, retained in the JSON.
+The frozen combination uses exhaustive verification with exact rejection bounds rather
+than an unproved blocking shortcut. Request-local TF-IDF is rebuilt; index/statistic cost
+is included. These n=3 samples are not a production SLA or physical network acceptance.
 
 ## Physical and platform acceptance
 
