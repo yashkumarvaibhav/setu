@@ -174,6 +174,7 @@
   var form = document.querySelector('[data-match-form]');
   if (form) form.addEventListener('submit',async function (event) {
     event.preventDefault(); var button = form.querySelector('button[type="submit"]');
+    var restoreFocus = document.activeElement === button;
     button.disabled = true;
     var out = document.querySelector('[data-match-results]');
     out.replaceChildren(); window.SetuState.node(out,'progress','Reading current snapshots from all five registries…');
@@ -189,6 +190,6 @@
       Object.assign(window.setuMatchMetrics,{responseBytes:new TextEncoder().encode(raw).length,
         requestMs:received-start,parseMs:parsed-received});
     } catch (error) { out.replaceChildren(); window.SetuState.node(out,'warning',error.message+'. Coverage is unknown; refresh to try again.'); }
-    finally { button.disabled = false; }
+    finally { button.disabled = false; if (restoreFocus) button.focus(); }
   });
 })();

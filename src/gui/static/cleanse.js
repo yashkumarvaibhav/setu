@@ -42,9 +42,9 @@
   var hidden = root.querySelector('[data-inputs-json]');
   var preview = root.querySelector('form[data-preview-form]');
   var readings = [];
-  function clear(message) {
+  function clear(message, tone) {
     readings = []; list.replaceChildren(); hidden.value = '';
-    window.SetuState.set(status, 'info', message);
+    window.SetuState.set(status, tone || 'info', message);
   }
   readId.addEventListener('input', function () {
     if (readings.length) clear('Read ID changed; earlier OCR readings were cleared.');
@@ -52,6 +52,7 @@
   button.addEventListener('click', async function () {
     var id = readId.value.trim();
     if (!/^[0-9]{1,19}$/.test(id)) { window.SetuState.set(status, 'warning', 'Enter an ANPR read ID first.'); return; }
+    var restoreFocus = document.activeElement === button;
     button.disabled = true; clear('Reading the stored ANPR image locally…');
     try {
       var response = await fetch('/ocr?read_id=' + encodeURIComponent(id), {
@@ -72,12 +73,12 @@
         label.appendChild(document.createTextNode(h.text + ' (OCR ' + h.region_id + '/' + h.variant_id + ')'));
         list.appendChild(label);
       });
-      window.SetuState.set(status, 'warning', readings.length
+      window.SetuState.set(status, readings.length ? 'success' : 'warning', readings.length
         ? '' + readings.length + ' distinct OCR reading(s). Selected readings replace the recorded plate for the witness link.'
         : 'No plate text read from the image. The recorded plate will be used.');
     } catch (error) {
-      clear('' + error.message + '. The recorded or typed plate will be used.');
-    } finally { button.disabled = false; }
+      clear(error.message + '. The recorded or typed plate will be used.', 'warning');
+    } finally { button.disabled = false; if (restoreFocus) button.focus(); }
   });
   preview.addEventListener('submit', function () {
     var chosen = Array.from(list.querySelectorAll('input:checked')).map(function (c) {

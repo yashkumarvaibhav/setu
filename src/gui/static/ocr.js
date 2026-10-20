@@ -4,6 +4,7 @@
   if (!root) return;
   var byId = function (id) { return document.getElementById(id); };
   var runs = [], file = null, stored = null, active = false, generation = 0, drag = null, objectURL = null;
+  var requestFocus = null;
   var edges = ['left', 'top', 'right', 'bottom'];
   var status = byId('ocr-status'), editor = byId('ocr-editor'), image = byId('ocr-preview');
   function node(tag, text, parent, cls) {
@@ -22,9 +23,11 @@
     });
   }
   function busy(value) {
+    if (value && !active) requestFocus = document.activeElement;
     active = value;
     root.querySelectorAll('button').forEach(function (b) { b.disabled = value; });
     byId('ocr-reset').disabled = false;
+    if (!value && requestFocus && requestFocus.isConnected && document.activeElement === document.body) requestFocus.focus();
   }
   function drawCrop() {
     var c = edges.map(function (e) { return Number(byId('crop-' + e).value); });
