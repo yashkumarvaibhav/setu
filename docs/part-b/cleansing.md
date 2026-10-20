@@ -223,17 +223,22 @@ values takes about 1 s locally.
 
 4. Preview again: colour is **Unresolved anomaly** (partial: `BLU` + residue `EVAL`;
    witness RTO `BLUE`). Choose **Add rule exception for this case**. It reports that
-   inference stopped at `colour-R7` (else child). Keep `lookup.state equals partial`,
+   inference stopped at the current colour rule's else branch. Read the displayed
+   placement: later dictionary/rule versions add nodes, so old numeric IDs are not
+   instructions. Keep `lookup.state equals partial`,
    add `witness.source equals rto` and `witness.value same_as lookup.candidate`,
    conclusion **Propose the witness's dictionary value**, label and rationale →
    **Add rule exception**.
-5. **Check cornerstone cases** (8 kept) → **Publish rule** (version 2). Preview again:
-   proposed `BLUE`, rule `colour-R8`, recorded value still `BLU_EVAL`. No restart and
+5. **Check cornerstone cases** → all existing cornerstones keep their outcomes →
+   **Publish rule**. The current seed has 13 colour rules; its first added rule is
+   `colour-R14`, and its check covers 14 colour cornerstones. Existing operator
+   knowledge can have later IDs/counts/versions: use the actual displayed result.
+   Preview again: proposed `BLUE`, recorded value still `BLU_EVAL`. No restart and
    no dictionary edit. Re-running step 3 with `UNKNOWN_COLOUR` previews unresolved.
 6. A too-broad rule (`witness.value is_present` → propose witness) fails the check:
    `colour-R1`'s `UNKNOWN_COLOUR` cornerstone would become BLUE, so Publish stays disabled.
 7. Stop RTO and preview: **RTO no response** and witness-dependent corrections are
-   withheld. Restart main: knowledge version 2 remains. Toggle both themes; Tab through
+   withheld. Restart main: the published knowledge version remains. Toggle both themes; Tab through
    the forms (shared focus ring). Restore the original colour `BLU` with step 3.
 
 ## 0070 owner check (source persistence and safe Undo)
