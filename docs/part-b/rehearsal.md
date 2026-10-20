@@ -122,7 +122,8 @@ Wait for the completion/source states; do not keep pressing Submit.
    `BLU→BLUE`, source hashes, image evidence, RTO witnesses and **RDR path**.
    **Review all confident proposals (up to 100 rows)** → review rows → confirm →
    **Apply correction**. Read back both ANPR native relations in
-   **Registry data**. **Audit & Undo** shows actor, before/after, rule and evidence.
+   **Registry data**. Refresh both matching directions and the cleansing preview
+   after Apply and again after Undo. **Audit & Undo** shows actor, before/after, rule and evidence.
    Undo the observed-vehicle change first, then the plate change; the exact noisy
    values return. Do not call a preview a completed correction.
 7. **10:00–11:00, Pinaksh and Yash:** Pinaksh stops insurance using his card; refresh
@@ -248,7 +249,9 @@ uv run ruff check .
 uv run mypy src
 ```
 
-Run stages sequentially; setup refuses a populated work folder. New project/work names
+Run stages sequentially; setup refuses a populated work folder. Finish all Docker
+lifecycle commands before pytest: its teardown guard compares the foreign-container
+inventory and correctly fails if another script removes those containers concurrently. New project/work names
 prevent accidental replacement. Only the existing loopback Setu ports are published;
 SQL stays private. Preserve receipts/volumes for inspection. Benchmark reproduction
 reuses the committed raw OCR by default, excludes timings from deterministic comparison,

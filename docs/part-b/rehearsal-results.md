@@ -130,7 +130,10 @@ Publication left the source row unchanged. Its initial reviewed source edit was 
 Reviewed plate/model/colour Apply actually committed ANPR audits **18 and 19**:
 `ZZOABA006O→ZZ0ABA0060`, `TST MODEL→TEST MODEL`, `BLU→BLUE`. Row/audit readback confirmed
 all three. Undo restored both exact before-images and the complete projection digest,
-including all other rows. Two driver continuation errors were excluded as passing
+including all other rows. A final targeted pass also observed the published R14
+rule on live `BLU_EVAL`, then both search directions and cleansing immediately after
+three-field Apply and again after Undo, with the entire baseline restored.
+Two driver continuation errors were excluded as passing
 stage runs; committed actions were read back and compensated once, never resubmitted.
 These were rehearsal-driver errors, not product write failures.
 
@@ -183,3 +186,8 @@ they are not build-time or physical-platform guarantees. Cold delivery image:
 The complete pytest/Ruff/mypy gate, exact ORIGINAL native restoration and final
 push/check results are appended after completion. Physical acceptance remains the
 team's action even when every local check is green.
+
+The first concurrent full gate is excluded: 1701 passed, one foreign-container
+preservation test failed in 1106.60 s because the rehearsal driver removed its own
+containers during that inventory assertion. No product or guard was weakened.
+The final complete gate is run with Docker lifecycle work stopped.

@@ -6050,5 +6050,2360 @@
     "GUI 108-route matrix and keyboard/reset/unknown-write/completeness receipts",
     "SETU-0071 historical Part A image upgrade and quiet n=3 network measurements",
     "frozen matching/cleansing quality reports"
-  ]
+  ],
+  "apply_undo_live_search_and_published_rule": {
+    "after_apply": {
+      "cleansing_colour": {
+        "attribute": "colour_seen",
+        "case": {
+          "context.agreement": null,
+          "context.make": "TESTMAKE",
+          "field": "colour",
+          "image.state": null,
+          "image.value": null,
+          "lookup.alternatives": null,
+          "lookup.candidate": "BLUE",
+          "lookup.family": "unknown",
+          "lookup.matched": "BLUE",
+          "lookup.parsed_make": null,
+          "lookup.plausible": "no",
+          "lookup.residue": null,
+          "lookup.safe_typo": "no",
+          "lookup.score": null,
+          "lookup.state": "canonical",
+          "relation": "observed_vehicle",
+          "source": "anpr",
+          "value.normalized": "BLUE",
+          "value.raw": "BLUE",
+          "value.tokens": "BLUE",
+          "witness.link": "exact",
+          "witness.link_distance": 0.0,
+          "witness.link_origin": "recorded",
+          "witness.make": "TESTMAKE",
+          "witness.raw": "BLUE",
+          "witness.source": "rto",
+          "witness.state": "linked",
+          "witness.value": "BLUE"
+        },
+        "competing": [
+          {
+            "origin": "dictionary canonical",
+            "score": null,
+            "value": "BLUE"
+          },
+          {
+            "origin": "witness rto registration.colour [registration_mark=ZZ-0A-BA-0060]",
+            "score": null,
+            "value": "BLUE"
+          }
+        ],
+        "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+        "dictionary_digest": "b53514d2abe4fab4a5590f73c33a28d93940eecb8b9f07bd31195989de946d2e",
+        "dictionary_version": "cleanse-dict-4",
+        "explanation": "Dictionary value is clean",
+        "field": "colour",
+        "image_scope": "Plate images and OCR reads supply plate text only. They link a record to its witness and never observe make, model, colour or body.",
+        "key": {
+          "read_id": 900060
+        },
+        "knowledge_digest": "40b580f319287a9bb1fa4fff5d5d68ea49abe120315172793e430ab3e5e7ad0f",
+        "knowledge_version": 2,
+        "lookup": {
+          "alternatives": [],
+          "candidate": "BLUE",
+          "explanation": "'BLUE' is the dictionary colour BLUE.",
+          "matched": "BLUE",
+          "normalized": "BLUE",
+          "residue": [],
+          "score": null,
+          "state": "canonical",
+          "tokens": [
+            "BLUE"
+          ]
+        },
+        "observation_origin": "ANPR roadside classifier observation (observed_vehicle): observed_vehicle.colour_seen",
+        "path": [
+          {
+            "conclusion": {
+              "action": "unresolved",
+              "value": null
+            },
+            "label": "Default: unresolved, no change",
+            "next": "except",
+            "predicates": [],
+            "rule_id": "colour-R1",
+            "satisfied": true
+          },
+          {
+            "conclusion": {
+              "action": "missing",
+              "value": null
+            },
+            "label": "Missing value stays unknown",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "canonical",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "missing"
+                },
+                "result": false,
+                "text": "lookup.state equals 'missing'"
+              }
+            ],
+            "rule_id": "colour-R2",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "keep",
+              "value": null
+            },
+            "label": "Dictionary value is clean",
+            "next": "except",
+            "predicates": [
+              {
+                "actual": "canonical",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "canonical"
+                },
+                "result": true,
+                "text": "lookup.state equals 'canonical'"
+              }
+            ],
+            "rule_id": "colour-R3",
+            "satisfied": true
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Dictionary value contradicts the witness",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "linked",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "witness.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "linked"
+                },
+                "result": true,
+                "text": "witness.state equals 'linked'"
+              },
+              {
+                "actual": "BLUE",
+                "other_actual": "BLUE",
+                "predicate": {
+                  "feature": "witness.value",
+                  "op": "differs_from",
+                  "other": "lookup.candidate",
+                  "value": null
+                },
+                "result": false,
+                "text": "witness.value differs_from lookup.candidate"
+              }
+            ],
+            "rule_id": "colour-R4",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Independent witnesses disagree: retain all alternatives",
+            "next": "stop",
+            "predicates": [
+              {
+                "actual": "linked",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "witness.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "conflict"
+                },
+                "result": false,
+                "text": "witness.state equals 'conflict'"
+              }
+            ],
+            "rule_id": "colour-R11",
+            "satisfied": false
+          }
+        ],
+        "plate_evidence": [
+          {
+            "actor": null,
+            "at": null,
+            "hypothesis": null,
+            "hypothesis_id": null,
+            "image_origin": {},
+            "origin": "recorded",
+            "reason": null,
+            "region_id": null,
+            "text": "ZZ0ABA0060"
+          }
+        ],
+        "plate_link": {
+          "candidates": [
+            {
+              "comparison": "ZZ0ABA0060",
+              "distance": 0.0,
+              "input_origin": "recorded",
+              "input_text": "ZZ0ABA0060",
+              "registration_mark": "ZZ-0A-BA-0060"
+            }
+          ],
+          "distance": 0.0,
+          "explanation": "Nearest RTO registration ZZ-0A-BA-0060 at plate distance 0 (recorded plate ZZ0ABA0060); no other within 1",
+          "input": {
+            "actor": null,
+            "at": null,
+            "hypothesis": null,
+            "hypothesis_id": null,
+            "image_origin": {},
+            "origin": "recorded",
+            "reason": null,
+            "region_id": null,
+            "text": "ZZ0ABA0060"
+          },
+          "runner_up": null,
+          "state": "linked"
+        },
+        "raw": "BLUE",
+        "relation": "observed_vehicle",
+        "rule_id": "colour-R3",
+        "rule_label": "Dictionary value is clean",
+        "source": "anpr",
+        "status": "clean",
+        "status_label": "Clean",
+        "suggested": null,
+        "witness_state": "linked: RTO colour reads BLUE",
+        "witnesses": [
+          {
+            "attribute": "colour",
+            "canonical": "BLUE",
+            "content_hash": "f015bf7870720bfee88cc6a47d001a5fa101be01c613d9bfe031f24aa8957c4a",
+            "key": {
+              "registration_mark": "ZZ-0A-BA-0060"
+            },
+            "link": "exact",
+            "link_distance": 0.0,
+            "link_input": "ZZ0ABA0060",
+            "link_origin": "recorded",
+            "lookup_state": "canonical",
+            "raw": "BLUE",
+            "relation": "registration",
+            "source": "rto"
+          }
+        ]
+      },
+      "cleansing_model": {
+        "attribute": "model_seen",
+        "case": {
+          "context.agreement": null,
+          "context.make": "TESTMAKE",
+          "field": "model",
+          "image.state": null,
+          "image.value": null,
+          "lookup.alternatives": null,
+          "lookup.candidate": "TEST MODEL",
+          "lookup.family": "unknown",
+          "lookup.matched": "TEST MODEL",
+          "lookup.parsed_make": null,
+          "lookup.plausible": "no",
+          "lookup.residue": null,
+          "lookup.safe_typo": "no",
+          "lookup.score": null,
+          "lookup.state": "canonical",
+          "relation": "observed_vehicle",
+          "source": "anpr",
+          "value.normalized": "TEST MODEL",
+          "value.raw": "TEST MODEL",
+          "value.tokens": "TEST MODEL",
+          "witness.link": "exact",
+          "witness.link_distance": 0.0,
+          "witness.link_origin": "recorded",
+          "witness.make": "TESTMAKE",
+          "witness.raw": "TEST MODEL",
+          "witness.source": "rto",
+          "witness.state": "linked",
+          "witness.value": "TEST MODEL"
+        },
+        "competing": [
+          {
+            "origin": "dictionary canonical",
+            "score": null,
+            "value": "TEST MODEL"
+          },
+          {
+            "origin": "witness rto registration.model [registration_mark=ZZ-0A-BA-0060]",
+            "score": null,
+            "value": "TEST MODEL"
+          }
+        ],
+        "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+        "dictionary_digest": "b53514d2abe4fab4a5590f73c33a28d93940eecb8b9f07bd31195989de946d2e",
+        "dictionary_version": "cleanse-dict-4",
+        "explanation": "Dictionary value is clean",
+        "field": "model",
+        "image_scope": "Plate images and OCR reads supply plate text only. They link a record to its witness and never observe make, model, colour or body.",
+        "key": {
+          "read_id": 900060
+        },
+        "knowledge_digest": "40b580f319287a9bb1fa4fff5d5d68ea49abe120315172793e430ab3e5e7ad0f",
+        "knowledge_version": 2,
+        "lookup": {
+          "alternatives": [],
+          "candidate": "TEST MODEL",
+          "explanation": "'TEST MODEL' is the dictionary model TEST MODEL.",
+          "matched": "TEST MODEL",
+          "normalized": "TEST MODEL",
+          "residue": [],
+          "score": null,
+          "state": "canonical",
+          "tokens": [
+            "TEST",
+            "MODEL"
+          ]
+        },
+        "observation_origin": "ANPR roadside classifier observation (observed_vehicle): observed_vehicle.model_seen",
+        "path": [
+          {
+            "conclusion": {
+              "action": "unresolved",
+              "value": null
+            },
+            "label": "Default: unresolved, no change",
+            "next": "except",
+            "predicates": [],
+            "rule_id": "model-R1",
+            "satisfied": true
+          },
+          {
+            "conclusion": {
+              "action": "missing",
+              "value": null
+            },
+            "label": "Missing value stays unknown",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "canonical",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "missing"
+                },
+                "result": false,
+                "text": "lookup.state equals 'missing'"
+              }
+            ],
+            "rule_id": "model-R2",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "keep",
+              "value": null
+            },
+            "label": "Dictionary value is clean",
+            "next": "except",
+            "predicates": [
+              {
+                "actual": "canonical",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "canonical"
+                },
+                "result": true,
+                "text": "lookup.state equals 'canonical'"
+              }
+            ],
+            "rule_id": "model-R3",
+            "satisfied": true
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Dictionary value contradicts the witness",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "linked",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "witness.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "linked"
+                },
+                "result": true,
+                "text": "witness.state equals 'linked'"
+              },
+              {
+                "actual": "TEST MODEL",
+                "other_actual": "TEST MODEL",
+                "predicate": {
+                  "feature": "witness.value",
+                  "op": "differs_from",
+                  "other": "lookup.candidate",
+                  "value": null
+                },
+                "result": false,
+                "text": "witness.value differs_from lookup.candidate"
+              }
+            ],
+            "rule_id": "model-R4",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Known make and model families disagree",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "unknown",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.family",
+                  "op": "equals",
+                  "other": null,
+                  "value": "mismatch"
+                },
+                "result": false,
+                "text": "lookup.family equals 'mismatch'"
+              }
+            ],
+            "rule_id": "model-R13",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Independent witnesses disagree: retain all alternatives",
+            "next": "stop",
+            "predicates": [
+              {
+                "actual": "linked",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "witness.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "conflict"
+                },
+                "result": false,
+                "text": "witness.state equals 'conflict'"
+              }
+            ],
+            "rule_id": "model-R18",
+            "satisfied": false
+          }
+        ],
+        "plate_evidence": [
+          {
+            "actor": null,
+            "at": null,
+            "hypothesis": null,
+            "hypothesis_id": null,
+            "image_origin": {},
+            "origin": "recorded",
+            "reason": null,
+            "region_id": null,
+            "text": "ZZ0ABA0060"
+          }
+        ],
+        "plate_link": {
+          "candidates": [
+            {
+              "comparison": "ZZ0ABA0060",
+              "distance": 0.0,
+              "input_origin": "recorded",
+              "input_text": "ZZ0ABA0060",
+              "registration_mark": "ZZ-0A-BA-0060"
+            }
+          ],
+          "distance": 0.0,
+          "explanation": "Nearest RTO registration ZZ-0A-BA-0060 at plate distance 0 (recorded plate ZZ0ABA0060); no other within 1",
+          "input": {
+            "actor": null,
+            "at": null,
+            "hypothesis": null,
+            "hypothesis_id": null,
+            "image_origin": {},
+            "origin": "recorded",
+            "reason": null,
+            "region_id": null,
+            "text": "ZZ0ABA0060"
+          },
+          "runner_up": null,
+          "state": "linked"
+        },
+        "raw": "TEST MODEL",
+        "relation": "observed_vehicle",
+        "rule_id": "model-R3",
+        "rule_label": "Dictionary value is clean",
+        "source": "anpr",
+        "status": "clean",
+        "status_label": "Clean",
+        "suggested": null,
+        "witness_state": "linked: RTO model reads TEST MODEL",
+        "witnesses": [
+          {
+            "attribute": "model",
+            "canonical": "TEST MODEL",
+            "content_hash": "f015bf7870720bfee88cc6a47d001a5fa101be01c613d9bfe031f24aa8957c4a",
+            "key": {
+              "registration_mark": "ZZ-0A-BA-0060"
+            },
+            "link": "exact",
+            "link_distance": 0.0,
+            "link_input": "ZZ0ABA0060",
+            "link_origin": "recorded",
+            "lookup_state": "canonical",
+            "raw": "TEST MODEL",
+            "relation": "registration",
+            "source": "rto"
+          }
+        ]
+      },
+      "matching": [
+        {
+          "complete": true,
+          "observed": {
+            "context": {
+              "body": {
+                "comparison": "SEDAN",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "SEDAN",
+                "record": {
+                  "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLUE",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TEST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "body_type",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "colour": {
+                "comparison": "BLUE",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "BLUE",
+                "record": {
+                  "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLUE",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TEST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "colour_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "make": {
+                "comparison": "TESTMAKE",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "TESTMAKE",
+                "record": {
+                  "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLUE",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TEST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "make_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "model": {
+                "comparison": "TEST MODEL",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "TEST MODEL",
+                "record": {
+                  "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLUE",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TEST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "model_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              }
+            },
+            "plate": {
+              "comparison": "ZZ0ABA0060",
+              "mapping_rule_id": "PB-PLATE-anpr-1",
+              "origin": "ANPR read",
+              "raw": "ZZ0ABA0060",
+              "record": {
+                "content_hash": "a9bf4446ced011ef0307277ce04bb6087c424b34501ca3b9914d110843214739",
+                "key": {
+                  "read_id": 900060
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "plate_reads",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "camera_id": "CAM-628F80F256E8F9",
+                  "captured_at": "2026-09-03T12:09:00Z",
+                  "image_ref": "ap1_3f732eb2bb2539199a388b8d0fcde63ba1682ced",
+                  "lane_no": 1,
+                  "ocr_confidence": 0.71,
+                  "plate_text": "ZZ0ABA0060",
+                  "read_id": 900060,
+                  "speed_kmph": 45.0
+                }
+              },
+              "retrieved_at": "2026-10-20T16:19:03.974254Z",
+              "snapshot_digest": "83736e2c618195ed02316d3f2da9550b15f8e3d1f50c86a657a5004e8c37a9b7",
+              "source_attribute": "plate_text",
+              "source_complete": true,
+              "transform_chain": [
+                "uppercase",
+                "retain ASCII alphanumeric"
+              ]
+            },
+            "support": [
+              {
+                "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                "key": {
+                  "read_id": 900060
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "observed_vehicle",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "axle_count": 2,
+                  "body_type": "SEDAN",
+                  "colour_seen": "BLUE",
+                  "make_seen": "TESTMAKE",
+                  "model_seen": "TEST MODEL",
+                  "read_id": 900060
+                }
+              },
+              {
+                "content_hash": "363c3f81118c7dae8f4056d38bc4566c481a09e0663b19add8ccdc931e039213",
+                "key": {
+                  "camera_id": "CAM-628F80F256E8F9"
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "cameras",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "camera_id": "CAM-628F80F256E8F9",
+                  "highway_code": "NH-ZZ-B",
+                  "jurisdiction": "ZZ",
+                  "latitude": 21.5,
+                  "location_name": "Synthetic B test road",
+                  "longitude": 78.5
+                }
+              }
+            ]
+          },
+          "reverse": false
+        },
+        {
+          "complete": true,
+          "observed": {
+            "context": {
+              "body": {
+                "comparison": "SEDAN",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "SEDAN",
+                "record": {
+                  "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLUE",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TEST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "body_type",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "colour": {
+                "comparison": "BLUE",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "BLUE",
+                "record": {
+                  "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLUE",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TEST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "colour_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "make": {
+                "comparison": "TESTMAKE",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "TESTMAKE",
+                "record": {
+                  "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLUE",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TEST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "make_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "model": {
+                "comparison": "TEST MODEL",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "TEST MODEL",
+                "record": {
+                  "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLUE",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TEST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "model_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              }
+            },
+            "plate": {
+              "comparison": "ZZ0ABA0060",
+              "mapping_rule_id": "PB-PLATE-anpr-1",
+              "origin": "ANPR read",
+              "raw": "ZZ0ABA0060",
+              "record": {
+                "content_hash": "a9bf4446ced011ef0307277ce04bb6087c424b34501ca3b9914d110843214739",
+                "key": {
+                  "read_id": 900060
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "plate_reads",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "camera_id": "CAM-628F80F256E8F9",
+                  "captured_at": "2026-09-03T12:09:00Z",
+                  "image_ref": "ap1_3f732eb2bb2539199a388b8d0fcde63ba1682ced",
+                  "lane_no": 1,
+                  "ocr_confidence": 0.71,
+                  "plate_text": "ZZ0ABA0060",
+                  "read_id": 900060,
+                  "speed_kmph": 45.0
+                }
+              },
+              "retrieved_at": "2026-10-20T16:19:06.775061Z",
+              "snapshot_digest": "83736e2c618195ed02316d3f2da9550b15f8e3d1f50c86a657a5004e8c37a9b7",
+              "source_attribute": "plate_text",
+              "source_complete": true,
+              "transform_chain": [
+                "uppercase",
+                "retain ASCII alphanumeric"
+              ]
+            },
+            "support": [
+              {
+                "content_hash": "e883796f3cb6f5e0f57552cc3078c9dbddd0a5f7276aa5a8e43ab025bd01a9bf",
+                "key": {
+                  "read_id": 900060
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "observed_vehicle",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "axle_count": 2,
+                  "body_type": "SEDAN",
+                  "colour_seen": "BLUE",
+                  "make_seen": "TESTMAKE",
+                  "model_seen": "TEST MODEL",
+                  "read_id": 900060
+                }
+              },
+              {
+                "content_hash": "363c3f81118c7dae8f4056d38bc4566c481a09e0663b19add8ccdc931e039213",
+                "key": {
+                  "camera_id": "CAM-628F80F256E8F9"
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "cameras",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "camera_id": "CAM-628F80F256E8F9",
+                  "highway_code": "NH-ZZ-B",
+                  "jurisdiction": "ZZ",
+                  "latitude": 21.5,
+                  "location_name": "Synthetic B test road",
+                  "longitude": 78.5
+                }
+              }
+            ]
+          },
+          "reverse": true
+        }
+      ]
+    },
+    "after_undo": {
+      "cleansing_colour": {
+        "attribute": "colour_seen",
+        "case": {
+          "context.agreement": null,
+          "context.make": "TESTMAKE",
+          "field": "colour",
+          "image.state": null,
+          "image.value": null,
+          "lookup.alternatives": null,
+          "lookup.candidate": "BLUE",
+          "lookup.family": "unknown",
+          "lookup.matched": "BLU",
+          "lookup.parsed_make": null,
+          "lookup.plausible": "no",
+          "lookup.residue": null,
+          "lookup.safe_typo": "no",
+          "lookup.score": null,
+          "lookup.state": "alias",
+          "relation": "observed_vehicle",
+          "source": "anpr",
+          "value.normalized": "BLU",
+          "value.raw": "BLU",
+          "value.tokens": "BLU",
+          "witness.link": "approximate",
+          "witness.link_distance": 0.6,
+          "witness.link_origin": "recorded",
+          "witness.make": "TESTMAKE",
+          "witness.raw": "BLUE",
+          "witness.source": "rto",
+          "witness.state": "linked",
+          "witness.value": "BLUE"
+        },
+        "competing": [
+          {
+            "origin": "dictionary alias",
+            "score": null,
+            "value": "BLUE"
+          },
+          {
+            "origin": "witness rto registration.colour [registration_mark=ZZ-0A-BA-0060]",
+            "score": null,
+            "value": "BLUE"
+          }
+        ],
+        "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+        "dictionary_digest": "b53514d2abe4fab4a5590f73c33a28d93940eecb8b9f07bd31195989de946d2e",
+        "dictionary_version": "cleanse-dict-4",
+        "explanation": "Dictionary alias names one value",
+        "field": "colour",
+        "image_scope": "Plate images and OCR reads supply plate text only. They link a record to its witness and never observe make, model, colour or body.",
+        "key": {
+          "read_id": 900060
+        },
+        "knowledge_digest": "40b580f319287a9bb1fa4fff5d5d68ea49abe120315172793e430ab3e5e7ad0f",
+        "knowledge_version": 2,
+        "lookup": {
+          "alternatives": [],
+          "candidate": "BLUE",
+          "explanation": "'BLU' is the dictionary colour BLUE (alias).",
+          "matched": "BLU",
+          "normalized": "BLU",
+          "residue": [],
+          "score": null,
+          "state": "alias",
+          "tokens": [
+            "BLU"
+          ]
+        },
+        "observation_origin": "ANPR roadside classifier observation (observed_vehicle): observed_vehicle.colour_seen",
+        "path": [
+          {
+            "conclusion": {
+              "action": "unresolved",
+              "value": null
+            },
+            "label": "Default: unresolved, no change",
+            "next": "except",
+            "predicates": [],
+            "rule_id": "colour-R1",
+            "satisfied": true
+          },
+          {
+            "conclusion": {
+              "action": "missing",
+              "value": null
+            },
+            "label": "Missing value stays unknown",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "alias",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "missing"
+                },
+                "result": false,
+                "text": "lookup.state equals 'missing'"
+              }
+            ],
+            "rule_id": "colour-R2",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "keep",
+              "value": null
+            },
+            "label": "Dictionary value is clean",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "alias",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "canonical"
+                },
+                "result": false,
+                "text": "lookup.state equals 'canonical'"
+              }
+            ],
+            "rule_id": "colour-R3",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "propose_candidate",
+              "value": null
+            },
+            "label": "Dictionary alias names one value",
+            "next": "except",
+            "predicates": [
+              {
+                "actual": "alias",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "alias"
+                },
+                "result": true,
+                "text": "lookup.state equals 'alias'"
+              }
+            ],
+            "rule_id": "colour-R5",
+            "satisfied": true
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Alias contradicts the witness",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "linked",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "witness.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "linked"
+                },
+                "result": true,
+                "text": "witness.state equals 'linked'"
+              },
+              {
+                "actual": "BLUE",
+                "other_actual": "BLUE",
+                "predicate": {
+                  "feature": "witness.value",
+                  "op": "differs_from",
+                  "other": "lookup.candidate",
+                  "value": null
+                },
+                "result": false,
+                "text": "witness.value differs_from lookup.candidate"
+              }
+            ],
+            "rule_id": "colour-R6",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Independent witnesses disagree: retain all alternatives",
+            "next": "stop",
+            "predicates": [
+              {
+                "actual": "linked",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "witness.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "conflict"
+                },
+                "result": false,
+                "text": "witness.state equals 'conflict'"
+              }
+            ],
+            "rule_id": "colour-R12",
+            "satisfied": false
+          }
+        ],
+        "plate_evidence": [
+          {
+            "actor": null,
+            "at": null,
+            "hypothesis": null,
+            "hypothesis_id": null,
+            "image_origin": {},
+            "origin": "recorded",
+            "reason": null,
+            "region_id": null,
+            "text": "ZZOABA006O"
+          }
+        ],
+        "plate_link": {
+          "candidates": [
+            {
+              "comparison": "ZZ0ABA0060",
+              "distance": 0.6,
+              "input_origin": "recorded",
+              "input_text": "ZZOABA006O",
+              "registration_mark": "ZZ-0A-BA-0060"
+            }
+          ],
+          "distance": 0.6,
+          "explanation": "Nearest RTO registration ZZ-0A-BA-0060 at plate distance 0.6 (recorded plate ZZOABA006O); no other within 1.6",
+          "input": {
+            "actor": null,
+            "at": null,
+            "hypothesis": null,
+            "hypothesis_id": null,
+            "image_origin": {},
+            "origin": "recorded",
+            "reason": null,
+            "region_id": null,
+            "text": "ZZOABA006O"
+          },
+          "runner_up": null,
+          "state": "linked"
+        },
+        "raw": "BLU",
+        "relation": "observed_vehicle",
+        "rule_id": "colour-R5",
+        "rule_label": "Dictionary alias names one value",
+        "source": "anpr",
+        "status": "proposed",
+        "status_label": "Proposed correction",
+        "suggested": "BLUE",
+        "witness_state": "linked: RTO colour reads BLUE",
+        "witnesses": [
+          {
+            "attribute": "colour",
+            "canonical": "BLUE",
+            "content_hash": "f015bf7870720bfee88cc6a47d001a5fa101be01c613d9bfe031f24aa8957c4a",
+            "key": {
+              "registration_mark": "ZZ-0A-BA-0060"
+            },
+            "link": "approximate",
+            "link_distance": 0.6,
+            "link_input": "ZZOABA006O",
+            "link_origin": "recorded",
+            "lookup_state": "canonical",
+            "raw": "BLUE",
+            "relation": "registration",
+            "source": "rto"
+          }
+        ]
+      },
+      "cleansing_model": {
+        "attribute": "model_seen",
+        "case": {
+          "context.agreement": null,
+          "context.make": "TESTMAKE",
+          "field": "model",
+          "image.state": null,
+          "image.value": null,
+          "lookup.alternatives": null,
+          "lookup.candidate": "TEST MODEL",
+          "lookup.family": "unknown",
+          "lookup.matched": "TST MODEL",
+          "lookup.parsed_make": null,
+          "lookup.plausible": "no",
+          "lookup.residue": null,
+          "lookup.safe_typo": "no",
+          "lookup.score": null,
+          "lookup.state": "alias",
+          "relation": "observed_vehicle",
+          "source": "anpr",
+          "value.normalized": "TST MODEL",
+          "value.raw": "TST MODEL",
+          "value.tokens": "TST MODEL",
+          "witness.link": "approximate",
+          "witness.link_distance": 0.6,
+          "witness.link_origin": "recorded",
+          "witness.make": "TESTMAKE",
+          "witness.raw": "TEST MODEL",
+          "witness.source": "rto",
+          "witness.state": "linked",
+          "witness.value": "TEST MODEL"
+        },
+        "competing": [
+          {
+            "origin": "dictionary alias",
+            "score": null,
+            "value": "TEST MODEL"
+          },
+          {
+            "origin": "witness rto registration.model [registration_mark=ZZ-0A-BA-0060]",
+            "score": null,
+            "value": "TEST MODEL"
+          }
+        ],
+        "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+        "dictionary_digest": "b53514d2abe4fab4a5590f73c33a28d93940eecb8b9f07bd31195989de946d2e",
+        "dictionary_version": "cleanse-dict-4",
+        "explanation": "Dictionary alias names one value",
+        "field": "model",
+        "image_scope": "Plate images and OCR reads supply plate text only. They link a record to its witness and never observe make, model, colour or body.",
+        "key": {
+          "read_id": 900060
+        },
+        "knowledge_digest": "40b580f319287a9bb1fa4fff5d5d68ea49abe120315172793e430ab3e5e7ad0f",
+        "knowledge_version": 2,
+        "lookup": {
+          "alternatives": [],
+          "candidate": "TEST MODEL",
+          "explanation": "'TST MODEL' is the dictionary model TEST MODEL (alias).",
+          "matched": "TST MODEL",
+          "normalized": "TST MODEL",
+          "residue": [],
+          "score": null,
+          "state": "alias",
+          "tokens": [
+            "TST",
+            "MODEL"
+          ]
+        },
+        "observation_origin": "ANPR roadside classifier observation (observed_vehicle): observed_vehicle.model_seen",
+        "path": [
+          {
+            "conclusion": {
+              "action": "unresolved",
+              "value": null
+            },
+            "label": "Default: unresolved, no change",
+            "next": "except",
+            "predicates": [],
+            "rule_id": "model-R1",
+            "satisfied": true
+          },
+          {
+            "conclusion": {
+              "action": "missing",
+              "value": null
+            },
+            "label": "Missing value stays unknown",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "alias",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "missing"
+                },
+                "result": false,
+                "text": "lookup.state equals 'missing'"
+              }
+            ],
+            "rule_id": "model-R2",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "keep",
+              "value": null
+            },
+            "label": "Dictionary value is clean",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "alias",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "canonical"
+                },
+                "result": false,
+                "text": "lookup.state equals 'canonical'"
+              }
+            ],
+            "rule_id": "model-R3",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "propose_candidate",
+              "value": null
+            },
+            "label": "Dictionary alias names one value",
+            "next": "except",
+            "predicates": [
+              {
+                "actual": "alias",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "alias"
+                },
+                "result": true,
+                "text": "lookup.state equals 'alias'"
+              }
+            ],
+            "rule_id": "model-R5",
+            "satisfied": true
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Alias contradicts the witness",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "linked",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "witness.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "linked"
+                },
+                "result": true,
+                "text": "witness.state equals 'linked'"
+              },
+              {
+                "actual": "TEST MODEL",
+                "other_actual": "TEST MODEL",
+                "predicate": {
+                  "feature": "witness.value",
+                  "op": "differs_from",
+                  "other": "lookup.candidate",
+                  "value": null
+                },
+                "result": false,
+                "text": "witness.value differs_from lookup.candidate"
+              }
+            ],
+            "rule_id": "model-R6",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Known make and model families disagree",
+            "next": "else",
+            "predicates": [
+              {
+                "actual": "unknown",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "lookup.family",
+                  "op": "equals",
+                  "other": null,
+                  "value": "mismatch"
+                },
+                "result": false,
+                "text": "lookup.family equals 'mismatch'"
+              }
+            ],
+            "rule_id": "model-R14",
+            "satisfied": false
+          },
+          {
+            "conclusion": {
+              "action": "conflict",
+              "value": null
+            },
+            "label": "Independent witnesses disagree: retain all alternatives",
+            "next": "stop",
+            "predicates": [
+              {
+                "actual": "linked",
+                "other_actual": null,
+                "predicate": {
+                  "feature": "witness.state",
+                  "op": "equals",
+                  "other": null,
+                  "value": "conflict"
+                },
+                "result": false,
+                "text": "witness.state equals 'conflict'"
+              }
+            ],
+            "rule_id": "model-R19",
+            "satisfied": false
+          }
+        ],
+        "plate_evidence": [
+          {
+            "actor": null,
+            "at": null,
+            "hypothesis": null,
+            "hypothesis_id": null,
+            "image_origin": {},
+            "origin": "recorded",
+            "reason": null,
+            "region_id": null,
+            "text": "ZZOABA006O"
+          }
+        ],
+        "plate_link": {
+          "candidates": [
+            {
+              "comparison": "ZZ0ABA0060",
+              "distance": 0.6,
+              "input_origin": "recorded",
+              "input_text": "ZZOABA006O",
+              "registration_mark": "ZZ-0A-BA-0060"
+            }
+          ],
+          "distance": 0.6,
+          "explanation": "Nearest RTO registration ZZ-0A-BA-0060 at plate distance 0.6 (recorded plate ZZOABA006O); no other within 1.6",
+          "input": {
+            "actor": null,
+            "at": null,
+            "hypothesis": null,
+            "hypothesis_id": null,
+            "image_origin": {},
+            "origin": "recorded",
+            "reason": null,
+            "region_id": null,
+            "text": "ZZOABA006O"
+          },
+          "runner_up": null,
+          "state": "linked"
+        },
+        "raw": "TST MODEL",
+        "relation": "observed_vehicle",
+        "rule_id": "model-R5",
+        "rule_label": "Dictionary alias names one value",
+        "source": "anpr",
+        "status": "proposed",
+        "status_label": "Proposed correction",
+        "suggested": "TEST MODEL",
+        "witness_state": "linked: RTO model reads TEST MODEL",
+        "witnesses": [
+          {
+            "attribute": "model",
+            "canonical": "TEST MODEL",
+            "content_hash": "f015bf7870720bfee88cc6a47d001a5fa101be01c613d9bfe031f24aa8957c4a",
+            "key": {
+              "registration_mark": "ZZ-0A-BA-0060"
+            },
+            "link": "approximate",
+            "link_distance": 0.6,
+            "link_input": "ZZOABA006O",
+            "link_origin": "recorded",
+            "lookup_state": "canonical",
+            "raw": "TEST MODEL",
+            "relation": "registration",
+            "source": "rto"
+          }
+        ]
+      },
+      "matching": [
+        {
+          "complete": true,
+          "observed": {
+            "context": {
+              "body": {
+                "comparison": "SEDAN",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "SEDAN",
+                "record": {
+                  "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLU",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "body_type",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "colour": {
+                "comparison": "BLU",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "BLU",
+                "record": {
+                  "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLU",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "colour_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "make": {
+                "comparison": "TESTMAKE",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "TESTMAKE",
+                "record": {
+                  "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLU",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "make_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "model": {
+                "comparison": "TST MODEL",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "TST MODEL",
+                "record": {
+                  "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLU",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "model_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              }
+            },
+            "plate": {
+              "comparison": "ZZOABA006O",
+              "mapping_rule_id": "PB-PLATE-anpr-1",
+              "origin": "ANPR read",
+              "raw": "ZZOABA006O",
+              "record": {
+                "content_hash": "88dc9ae6ea27e4fad942f9c1275a7bbaff8609f63244a58246fec3aac77244be",
+                "key": {
+                  "read_id": 900060
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "plate_reads",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "camera_id": "CAM-628F80F256E8F9",
+                  "captured_at": "2026-09-03T12:09:00Z",
+                  "image_ref": "ap1_3f732eb2bb2539199a388b8d0fcde63ba1682ced",
+                  "lane_no": 1,
+                  "ocr_confidence": 0.71,
+                  "plate_text": "ZZOABA006O",
+                  "read_id": 900060,
+                  "speed_kmph": 45.0
+                }
+              },
+              "retrieved_at": "2026-10-20T16:19:10.689989Z",
+              "snapshot_digest": "d9965c394604d1da32b2cdf3021190f72db6e3fdcdf22f9e907106deb838698d",
+              "source_attribute": "plate_text",
+              "source_complete": true,
+              "transform_chain": [
+                "uppercase",
+                "retain ASCII alphanumeric"
+              ]
+            },
+            "support": [
+              {
+                "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                "key": {
+                  "read_id": 900060
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "observed_vehicle",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "axle_count": 2,
+                  "body_type": "SEDAN",
+                  "colour_seen": "BLU",
+                  "make_seen": "TESTMAKE",
+                  "model_seen": "TST MODEL",
+                  "read_id": 900060
+                }
+              },
+              {
+                "content_hash": "363c3f81118c7dae8f4056d38bc4566c481a09e0663b19add8ccdc931e039213",
+                "key": {
+                  "camera_id": "CAM-628F80F256E8F9"
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "cameras",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "camera_id": "CAM-628F80F256E8F9",
+                  "highway_code": "NH-ZZ-B",
+                  "jurisdiction": "ZZ",
+                  "latitude": 21.5,
+                  "location_name": "Synthetic B test road",
+                  "longitude": 78.5
+                }
+              }
+            ]
+          },
+          "reverse": false
+        },
+        {
+          "complete": true,
+          "observed": {
+            "context": {
+              "body": {
+                "comparison": "SEDAN",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "SEDAN",
+                "record": {
+                  "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLU",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "body_type",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "colour": {
+                "comparison": "BLU",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "BLU",
+                "record": {
+                  "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLU",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "colour_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "make": {
+                "comparison": "TESTMAKE",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "TESTMAKE",
+                "record": {
+                  "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLU",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "make_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              },
+              "model": {
+                "comparison": "TST MODEL",
+                "mapping_rule_id": "PB-CONTEXT-1",
+                "origin": "native observed context",
+                "raw": "TST MODEL",
+                "record": {
+                  "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                  "key": {
+                    "read_id": 900060
+                  },
+                  "mapping_rule_id": "PB-NATIVE-1",
+                  "relation": "observed_vehicle",
+                  "source_id": "anpr",
+                  "transform_chain": [
+                    "identity (native projection)"
+                  ],
+                  "values": {
+                    "axle_count": 2,
+                    "body_type": "SEDAN",
+                    "colour_seen": "BLU",
+                    "make_seen": "TESTMAKE",
+                    "model_seen": "TST MODEL",
+                    "read_id": 900060
+                  }
+                },
+                "source_attribute": "model_seen",
+                "transform_chain": [
+                  "uppercase",
+                  "collapse whitespace"
+                ]
+              }
+            },
+            "plate": {
+              "comparison": "ZZOABA006O",
+              "mapping_rule_id": "PB-PLATE-anpr-1",
+              "origin": "ANPR read",
+              "raw": "ZZOABA006O",
+              "record": {
+                "content_hash": "88dc9ae6ea27e4fad942f9c1275a7bbaff8609f63244a58246fec3aac77244be",
+                "key": {
+                  "read_id": 900060
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "plate_reads",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "camera_id": "CAM-628F80F256E8F9",
+                  "captured_at": "2026-09-03T12:09:00Z",
+                  "image_ref": "ap1_3f732eb2bb2539199a388b8d0fcde63ba1682ced",
+                  "lane_no": 1,
+                  "ocr_confidence": 0.71,
+                  "plate_text": "ZZOABA006O",
+                  "read_id": 900060,
+                  "speed_kmph": 45.0
+                }
+              },
+              "retrieved_at": "2026-10-20T16:19:12.725437Z",
+              "snapshot_digest": "d9965c394604d1da32b2cdf3021190f72db6e3fdcdf22f9e907106deb838698d",
+              "source_attribute": "plate_text",
+              "source_complete": true,
+              "transform_chain": [
+                "uppercase",
+                "retain ASCII alphanumeric"
+              ]
+            },
+            "support": [
+              {
+                "content_hash": "405fc394c831359937f4f808bbda02c5b8d50d3c7162ea23b7621f6317438bb8",
+                "key": {
+                  "read_id": 900060
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "observed_vehicle",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "axle_count": 2,
+                  "body_type": "SEDAN",
+                  "colour_seen": "BLU",
+                  "make_seen": "TESTMAKE",
+                  "model_seen": "TST MODEL",
+                  "read_id": 900060
+                }
+              },
+              {
+                "content_hash": "363c3f81118c7dae8f4056d38bc4566c481a09e0663b19add8ccdc931e039213",
+                "key": {
+                  "camera_id": "CAM-628F80F256E8F9"
+                },
+                "mapping_rule_id": "PB-NATIVE-1",
+                "relation": "cameras",
+                "source_id": "anpr",
+                "transform_chain": [
+                  "identity (native projection)"
+                ],
+                "values": {
+                  "camera_id": "CAM-628F80F256E8F9",
+                  "highway_code": "NH-ZZ-B",
+                  "jurisdiction": "ZZ",
+                  "latitude": 21.5,
+                  "location_name": "Synthetic B test road",
+                  "longitude": 78.5
+                }
+              }
+            ]
+          },
+          "reverse": true
+        }
+      ]
+    },
+    "baseline_restored": true,
+    "published_live_rule": {
+      "attribute": "colour_seen",
+      "case": {
+        "context.agreement": null,
+        "context.make": "TESTMAKE",
+        "field": "colour",
+        "image.state": null,
+        "image.value": null,
+        "lookup.alternatives": null,
+        "lookup.candidate": "BLUE",
+        "lookup.family": "unknown",
+        "lookup.matched": "BLU",
+        "lookup.parsed_make": null,
+        "lookup.plausible": "no",
+        "lookup.residue": "EVAL",
+        "lookup.safe_typo": "no",
+        "lookup.score": 0.691667,
+        "lookup.state": "partial",
+        "relation": "observed_vehicle",
+        "source": "anpr",
+        "value.normalized": "BLU EVAL",
+        "value.raw": "BLU_EVAL",
+        "value.tokens": "BLU EVAL",
+        "witness.link": "approximate",
+        "witness.link_distance": 0.6,
+        "witness.link_origin": "recorded",
+        "witness.make": "TESTMAKE",
+        "witness.raw": "BLUE",
+        "witness.source": "rto",
+        "witness.state": "linked",
+        "witness.value": "BLUE"
+      },
+      "competing": [
+        {
+          "origin": "dictionary partial",
+          "score": null,
+          "value": "BLUE"
+        },
+        {
+          "origin": "dictionary fuzzy",
+          "score": 0.691667,
+          "value": "BLUE"
+        },
+        {
+          "origin": "dictionary fuzzy",
+          "score": 0.444444,
+          "value": "BLACK"
+        },
+        {
+          "origin": "dictionary fuzzy",
+          "score": 0.444444,
+          "value": "SILVER"
+        },
+        {
+          "origin": "witness rto registration.colour [registration_mark=ZZ-0A-BA-0060]",
+          "score": null,
+          "value": "BLUE"
+        }
+      ],
+      "content_hash": "c5723135ea9ad64d81be3298dc2b0a4c051f3ba176673de1bd9ada2150641f5b",
+      "dictionary_digest": "b53514d2abe4fab4a5590f73c33a28d93940eecb8b9f07bd31195989de946d2e",
+      "dictionary_version": "cleanse-dict-4",
+      "explanation": "Rehearsal unseen colour exception",
+      "field": "colour",
+      "image_scope": "Plate images and OCR reads supply plate text only. They link a record to its witness and never observe make, model, colour or body.",
+      "key": {
+        "read_id": 900060
+      },
+      "knowledge_digest": "40b580f319287a9bb1fa4fff5d5d68ea49abe120315172793e430ab3e5e7ad0f",
+      "knowledge_version": 2,
+      "lookup": {
+        "alternatives": [],
+        "candidate": "BLUE",
+        "explanation": "'BLU' names BLUE, but EVAL is unexplained.",
+        "matched": "BLU",
+        "normalized": "BLU EVAL",
+        "residue": [
+          "EVAL"
+        ],
+        "score": 0.6916666666666667,
+        "state": "partial",
+        "tokens": [
+          "BLU",
+          "EVAL"
+        ]
+      },
+      "observation_origin": "ANPR roadside classifier observation (observed_vehicle): observed_vehicle.colour_seen",
+      "path": [
+        {
+          "conclusion": {
+            "action": "unresolved",
+            "value": null
+          },
+          "label": "Default: unresolved, no change",
+          "next": "except",
+          "predicates": [],
+          "rule_id": "colour-R1",
+          "satisfied": true
+        },
+        {
+          "conclusion": {
+            "action": "missing",
+            "value": null
+          },
+          "label": "Missing value stays unknown",
+          "next": "else",
+          "predicates": [
+            {
+              "actual": "partial",
+              "other_actual": null,
+              "predicate": {
+                "feature": "lookup.state",
+                "op": "equals",
+                "other": null,
+                "value": "missing"
+              },
+              "result": false,
+              "text": "lookup.state equals 'missing'"
+            }
+          ],
+          "rule_id": "colour-R2",
+          "satisfied": false
+        },
+        {
+          "conclusion": {
+            "action": "keep",
+            "value": null
+          },
+          "label": "Dictionary value is clean",
+          "next": "else",
+          "predicates": [
+            {
+              "actual": "partial",
+              "other_actual": null,
+              "predicate": {
+                "feature": "lookup.state",
+                "op": "equals",
+                "other": null,
+                "value": "canonical"
+              },
+              "result": false,
+              "text": "lookup.state equals 'canonical'"
+            }
+          ],
+          "rule_id": "colour-R3",
+          "satisfied": false
+        },
+        {
+          "conclusion": {
+            "action": "propose_candidate",
+            "value": null
+          },
+          "label": "Dictionary alias names one value",
+          "next": "else",
+          "predicates": [
+            {
+              "actual": "partial",
+              "other_actual": null,
+              "predicate": {
+                "feature": "lookup.state",
+                "op": "equals",
+                "other": null,
+                "value": "alias"
+              },
+              "result": false,
+              "text": "lookup.state equals 'alias'"
+            }
+          ],
+          "rule_id": "colour-R5",
+          "satisfied": false
+        },
+        {
+          "conclusion": {
+            "action": "propose_candidate",
+            "value": null
+          },
+          "label": "Near spelling corroborated by the witness",
+          "next": "else",
+          "predicates": [
+            {
+              "actual": "partial",
+              "other_actual": null,
+              "predicate": {
+                "feature": "lookup.state",
+                "op": "equals",
+                "other": null,
+                "value": "fuzzy"
+              },
+              "result": false,
+              "text": "lookup.state equals 'fuzzy'"
+            },
+            {
+              "actual": "BLUE",
+              "other_actual": "BLUE",
+              "predicate": {
+                "feature": "witness.value",
+                "op": "same_as",
+                "other": "lookup.candidate",
+                "value": null
+              },
+              "result": true,
+              "text": "witness.value same_as lookup.candidate"
+            }
+          ],
+          "rule_id": "colour-R7",
+          "satisfied": false
+        },
+        {
+          "conclusion": {
+            "action": "propose_candidate",
+            "value": null
+          },
+          "label": "Unique bounded spelling in published vocabulary",
+          "next": "else",
+          "predicates": [
+            {
+              "actual": "partial",
+              "other_actual": null,
+              "predicate": {
+                "feature": "lookup.state",
+                "op": "equals",
+                "other": null,
+                "value": "fuzzy"
+              },
+              "result": false,
+              "text": "lookup.state equals 'fuzzy'"
+            },
+            {
+              "actual": "no",
+              "other_actual": null,
+              "predicate": {
+                "feature": "lookup.safe_typo",
+                "op": "equals",
+                "other": null,
+                "value": "yes"
+              },
+              "result": false,
+              "text": "lookup.safe_typo equals 'yes'"
+            }
+          ],
+          "rule_id": "colour-R8",
+          "satisfied": false
+        },
+        {
+          "conclusion": {
+            "action": "unverified",
+            "value": null
+          },
+          "label": "Unknown alphabetic value is unverified, not proven noise",
+          "next": "else",
+          "predicates": [
+            {
+              "actual": "no",
+              "other_actual": null,
+              "predicate": {
+                "feature": "lookup.plausible",
+                "op": "equals",
+                "other": null,
+                "value": "yes"
+              },
+              "result": false,
+              "text": "lookup.plausible equals 'yes'"
+            }
+          ],
+          "rule_id": "colour-R10",
+          "satisfied": false
+        },
+        {
+          "conclusion": {
+            "action": "propose_value",
+            "value": "BLUE"
+          },
+          "label": "Rehearsal unseen colour exception",
+          "next": "stop",
+          "predicates": [
+            {
+              "actual": "BLU_EVAL",
+              "other_actual": null,
+              "predicate": {
+                "feature": "value.raw",
+                "op": "equals",
+                "other": null,
+                "value": "BLU_EVAL"
+              },
+              "result": true,
+              "text": "value.raw equals 'BLU_EVAL'"
+            },
+            {
+              "actual": "TESTMAKE",
+              "other_actual": null,
+              "predicate": {
+                "feature": "context.make",
+                "op": "equals",
+                "other": null,
+                "value": "TESTMAKE"
+              },
+              "result": true,
+              "text": "context.make equals 'TESTMAKE'"
+            }
+          ],
+          "rule_id": "colour-R14",
+          "satisfied": true
+        }
+      ],
+      "plate_evidence": [
+        {
+          "actor": null,
+          "at": null,
+          "hypothesis": null,
+          "hypothesis_id": null,
+          "image_origin": {},
+          "origin": "recorded",
+          "reason": null,
+          "region_id": null,
+          "text": "ZZOABA006O"
+        }
+      ],
+      "plate_link": {
+        "candidates": [
+          {
+            "comparison": "ZZ0ABA0060",
+            "distance": 0.6,
+            "input_origin": "recorded",
+            "input_text": "ZZOABA006O",
+            "registration_mark": "ZZ-0A-BA-0060"
+          }
+        ],
+        "distance": 0.6,
+        "explanation": "Nearest RTO registration ZZ-0A-BA-0060 at plate distance 0.6 (recorded plate ZZOABA006O); no other within 1.6",
+        "input": {
+          "actor": null,
+          "at": null,
+          "hypothesis": null,
+          "hypothesis_id": null,
+          "image_origin": {},
+          "origin": "recorded",
+          "reason": null,
+          "region_id": null,
+          "text": "ZZOABA006O"
+        },
+        "runner_up": null,
+        "state": "linked"
+      },
+      "raw": "BLU_EVAL",
+      "relation": "observed_vehicle",
+      "rule_id": "colour-R14",
+      "rule_label": "Rehearsal unseen colour exception",
+      "source": "anpr",
+      "status": "proposed",
+      "status_label": "Proposed correction",
+      "suggested": "BLUE",
+      "witness_state": "linked: RTO colour reads BLUE",
+      "witnesses": [
+        {
+          "attribute": "colour",
+          "canonical": "BLUE",
+          "content_hash": "f015bf7870720bfee88cc6a47d001a5fa101be01c613d9bfe031f24aa8957c4a",
+          "key": {
+            "registration_mark": "ZZ-0A-BA-0060"
+          },
+          "link": "approximate",
+          "link_distance": 0.6,
+          "link_input": "ZZOABA006O",
+          "link_origin": "recorded",
+          "lookup_state": "canonical",
+          "raw": "BLUE",
+          "relation": "registration",
+          "source": "rto"
+        }
+      ]
+    }
+  },
+  "excluded_concurrent_full_gate": {
+    "passed": 1701,
+    "failed": 1,
+    "elapsed_s": 1106.6,
+    "failure": "Docker foreign-container inventory changed when the rehearsal script stopped its containers; final gate rerun serially",
+    "product_change": false
+  }
 }
