@@ -270,7 +270,7 @@ def rules_and_repairs() -> None:
         assert draft["status"] == 200, draft
         draft = draft["body"]
         checked = rpc("POST", f"/cleanse/drafts/{draft['id']}/check")
-        assert checked["status"] == 200 and checked["body"]["passed"], checked
+        assert checked["status"] == 200 and checked["body"]["check"]["passed"], checked
         published = rpc(
             "POST",
             f"/cleanse/drafts/{draft['id']}/publish",
