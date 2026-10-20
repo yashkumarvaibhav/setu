@@ -102,9 +102,9 @@
       <input type="hidden" name="inputs_json" value="{{ (request_inputs or [])|tojson|forceescape }}" data-inputs-json>
       <fieldset class="cleanse-scope"><legend>Records</legend>
         {% set scope = (form or {}).get('scope', 'all') %}
-        <label class="part-b-confirm"><input type="radio" name="scope" value="read"{% if scope == 'read' %} checked{% endif %}> One ANPR read</label>
-        <label class="part-b-confirm"><input type="radio" name="scope" value="registration"{% if scope == 'registration' %} checked{% endif %}> One RTO registration</label>
-        <label class="part-b-confirm"><input type="radio" name="scope" value="all"{% if scope == 'all' %} checked{% endif %}> Scan all five registries (theft and MoRTH plates too)</label>
+        <label class="part-b-confirm radio-card"><input type="radio" name="scope" value="read"{% if scope == 'read' %} checked{% endif %}> One ANPR read</label>
+        <label class="part-b-confirm radio-card"><input type="radio" name="scope" value="registration"{% if scope == 'registration' %} checked{% endif %}> One RTO registration</label>
+        <label class="part-b-confirm radio-card"><input type="radio" name="scope" value="all"{% if scope == 'all' %} checked{% endif %}> Scan all five registries (theft and MoRTH plates too)</label>
       </fieldset>
       <div class="context-fields">
         <div class="field"><label for="cleanse-read">ANPR read ID</label><input id="cleanse-read" name="read_id" type="number" min="1" max="9223372036854775806" value="{{ (form or {}).get('read_id', '900060') }}" data-read-id></div>
