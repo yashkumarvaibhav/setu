@@ -1,0 +1,150 @@
+{
+  "document": 590,
+  "overflowing": [
+    {
+      "cls": "",
+      "id": "",
+      "right": 590,
+      "tag": "H2",
+      "text": "Read a plate from an image",
+      "w": 557
+    },
+    {
+      "cls": "",
+      "id": "",
+      "right": 590,
+      "tag": "P",
+      "text": "JPEG or PNG · up to 10 MiB / 20 million pixels. Lo",
+      "w": 557
+    },
+    {
+      "cls": "toolbar",
+      "id": "",
+      "right": 590,
+      "tag": "DIV",
+      "text": "\n\n    Start new search",
+      "w": 557
+    },
+    {
+      "cls": "",
+      "id": "ocr-status",
+      "right": 590,
+      "tag": "P",
+      "text": "Current search returned. Review source coverage an",
+      "w": 557
+    },
+    {
+      "cls": "chip__label",
+      "id": "",
+      "right": 575.859375,
+      "tag": "SPAN",
+      "text": "Current search returned. Review source coverage an",
+      "w": 531.859375
+    },
+    {
+      "cls": "",
+      "id": "ocr-editor",
+      "right": 590,
+      "tag": "DIV",
+      "text": "\n      Drag a rectangle over the plate, or enter c",
+      "w": 557
+    },
+    {
+      "cls": "",
+      "id": "",
+      "right": 590,
+      "tag": "P",
+      "text": "Drag a rectangle over the plate, or enter crop edg",
+      "w": 557
+    },
+    {
+      "cls": "ocr-image",
+      "id": "ocr-image-wrap",
+      "right": 590,
+      "tag": "DIV",
+      "text": "",
+      "w": 557
+    },
+    {
+      "cls": "",
+      "id": "ocr-preview",
+      "right": 588.984375,
+      "tag": "IMG",
+      "text": "",
+      "w": 554.984375
+    },
+    {
+      "cls": "",
+      "id": "ocr-boxes",
+      "right": 589,
+      "tag": "DIV",
+      "text": "",
+      "w": 555
+    },
+    {
+      "cls": "ocr-edges",
+      "id": "",
+      "right": 590,
+      "tag": "DIV",
+      "text": "Crop left (%)Crop top (%)Crop right (%)Crop bottom",
+      "w": 557
+    },
+    {
+      "cls": "field",
+      "id": "",
+      "right": 590,
+      "tag": "DIV",
+      "text": "Crop top (%)",
+      "w": 272.5
+    },
+    {
+      "cls": "",
+      "id": "",
+      "right": 590,
+      "tag": "LABEL",
+      "text": "Crop top (%)",
+      "w": 272.5
+    },
+    {
+      "cls": "",
+      "id": "crop-top",
+      "right": 590,
+      "tag": "INPUT",
+      "text": "",
+      "w": 272.5
+    },
+    {
+      "cls": "field",
+      "id": "",
+      "right": 590,
+      "tag": "DIV",
+      "text": "Crop bottom (%)",
+      "w": 272.5
+    },
+    {
+      "cls": "",
+      "id": "",
+      "right": 590,
+      "tag": "LABEL",
+      "text": "Crop bottom (%)",
+      "w": 272.5
+    },
+    {
+      "cls": "",
+      "id": "crop-bottom",
+      "right": 590,
+      "tag": "INPUT",
+      "text": "",
+      "w": 272.5
+    },
+    {
+      "cls": "",
+      "id": "ocr-hypotheses",
+      "right": 590,
+      "tag": "DIV",
+      "text": "Read 1 · automatic regionsRaw hypotheses, boxes an",
+      "w": 557
+    }
+  ],
+  "viewport": 390
+}

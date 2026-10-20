@@ -1,0 +1,36 @@
+[
+  {
+    "candidates": "Matching vehicles\n\n9 candidates · 2 registered vehicles · 1583 evidence links · 2706 ms · setu-0068-mix3-1\n\nSimilarity and rank are uncalibrated. Ties",
+    "document": 375,
+    "grid": "309px",
+    "status": "Current search returned. Review source coverage and candidate evidence.",
+    "theme": "dark",
+    "viewport": 390
+  },
+  {
+    "document": 375,
+    "focus": "Find vehicles from selected reads",
+    "outline": "rgb(39, 122, 117) solid 2px",
+    "status": "Current search returned. Review source coverage and candidate evidence.",
+    "theme": "light",
+    "viewport": 390
+  },
+  {
+    "case": "expanded trace",
+    "document": 375,
+    "theme": "light",
+    "viewport": 390
+  },
+  {
+    "document": 375,
+    "focus": "Find vehicles from selected reads",
+    "outline": "rgb(124, 228, 222) solid 2px",
+    "theme": "dark",
+    "viewport": 390
+  },
+  {
+    "document": 1817,
+    "theme": "dark",
+    "viewport": 1832
+  }
+]
