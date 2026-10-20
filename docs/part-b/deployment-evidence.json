@@ -1349,22 +1349,6 @@
     "record_changed": true,
     "status": 503
   },
-  "native_restoration": {
-    "env_exact": true,
-    "insurance": {
-      "database": "setu_insurance",
-      "policies": 620,
-      "source_credentials_ok": true
-    },
-    "mariadb_insert_groups_equal": 3,
-    "postgres_copy_blocks_equal": 5,
-    "rto": {
-      "database": "setu_rto",
-      "registrations": 500,
-      "source_credentials_ok": true
-    },
-    "runtime_files_equal": 4428
-  },
   "normal_undo": {
     "anpr": {
       "baseline_restored": true,

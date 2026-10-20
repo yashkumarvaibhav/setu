@@ -129,6 +129,9 @@ def test_no_coordination_file_is_copied_into_docs() -> None:
     names = {path.name for path in DOCS.rglob("*") if path.is_file()}
     leaked = names & FORBIDDEN_NAMES
     assert not leaked, leaked
+    assert not (DOCS / "part-b" / "laptops").exists(), "Personal setup cards belong outside app"
+    handoffs = {name for name in names if name.upper().endswith("HANDOFF.MD")}
+    assert not handoffs, f"Session handoffs belong outside app: {handoffs}"
     for path in DOCS.rglob("*.md"):
         text = path.read_text(encoding="utf-8")
         assert "Co-Authored-By" not in text

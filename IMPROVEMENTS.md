@@ -65,13 +65,10 @@ re-targeting an existing proposal, a step documented nowhere.
 **Improvement.** A new management command, `bin/setu baseline`, restores the
 correspondence baseline in approximately four seconds.
 
-While this work was in progress a parallel change on `main` (SETU-0056) introduced
-`restore_demo_mapping_baseline` in [`src/mediator/demo.py`](src/mediator/demo.py),
-which solves the same problem behind the GUI's demo control. That implementation is
-retained as the single implementation and the command delegates to it; the
-independent one written here was discarded. The command remains necessary because the
-GUI control is reachable only after `up` has succeeded and an operator has signed in,
-whereas the documented installation sequence must work before either is true.
+The command delegates to `restore_demo_mapping_baseline` in
+[`src/mediator/demo.py`](src/mediator/demo.py), the same implementation used by the GUI
+Demo controls. It is available before the GUI has started, so the documented cold
+installation can establish the required correspondences.
 
 **Justification.** The command must not become a means of circumventing the review
 gate that `§8.3` exists to enforce. Three properties constrain it:

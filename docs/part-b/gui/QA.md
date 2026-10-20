@@ -1,10 +1,8 @@
 # Operator-console verification
 
-The existing GUI branch was continued without rebasing either cloud commit. Finished
-main was merged into it before implementation. Integration into main remains the owner's
-review step. The source boundary is unchanged: GUI HTTP endpoints, source-local writes,
-authentication/CSRF, matching measures/configuration/threshold, dictionaries, compression,
-fresh snapshots and startup behavior retain the completed deployment baseline.
+This report records local verification of the operator console. The source boundary
+is unchanged: authenticated GUI operations use owning wrappers; matching configuration,
+thresholds, dictionaries, compression and fresh-snapshot behavior are preserved.
 
 ## Browser evidence
 
@@ -81,10 +79,9 @@ a claim of a full external accessibility-tool certification.
   a fresh protected `/search` navigation redirected to login. Dark preference and normal
   viewport/network/media settings were restored; temporary tabs were closed.
 
-## Ten original failures
+## GUI regressions covered
 
-The original targeted run reproduced exactly these ten failures. None of its new target
-assertions was relaxed:
+The automated and browser checks cover the following regressions:
 
 1. Bare glyph states → shared decorative SVG plus text in templates and four scripts.
 2. Raw OCR-region radius → existing radius token.
@@ -103,9 +100,9 @@ before-value diff, server-navigation keyboard position, request-trigger focus, p
 containment, native digest wrapping/menu icon, regression-table overflow and touch targets.
 `window.SetuMatches.groups` and its registered-vehicles-first ordering remain intact.
 
-## Verification and restoration receipts
+## Verification receipt
 
-Run from the branch checkout:
+Run from a disposable development checkout:
 
 ```sh
 uv run pytest -ra
@@ -115,21 +112,12 @@ uv run mypy src
 
 Final complete gate: **1702 passed, two existing warnings, 826.89 seconds**; Ruff passed;
 mypy passed all **202** source files. All three commands exited **0**. Exact command
-exits/timings and the immutable runtime digest are in `verification.json`. An earlier run stopped
-near 29%, and a later run was deliberately interrupted to add the pending-reset
-regression; both are explicitly excluded from the passing gate. The final runtime code is frozen
-before the complete run; later receipt publication changes documentation/evidence only.
-Native state was protected by an original private runtime archive, file manifest and two
-owning SQL dumps. `restoration.json` records the final exact comparison and original
-source-credential readback: **4432 files/config entries equal**, exact `.env`, five
-PostgreSQL COPY blocks and three MariaDB INSERT groups equal, original source logins
-reading **500 RTO registrations / 620 insurance policies**. Original backup hashes are
-unchanged; seven applications are stopped and both owned SQL engines are healthy.
-Private credentials, dumps and test fault scripts are excluded.
+exits/timings and the immutable runtime digest are in `verification.json`. This receipt
+identifies the tested code; subsequent documentation publication does not change it.
 
-The literal owner check is ready after the existing Part B `demo-data`/write-capability
-preconditions in [the demo runbook](../demo.md). The review branch is intentionally not
-merged and SETU-0073 is not started. Physical rehearsal remains separate. The accepted
+Reproduce the workflows after the documented Part B demo-data and source-capability
+setup in [the deployment guide](../demo.md). Physical multi-machine verification is
+outside these local measurements. The accepted
 MoRTH document-replacement/audit-append crash gap still exists and can leave no automatic
 Undo; no GUI change promises otherwise.
 

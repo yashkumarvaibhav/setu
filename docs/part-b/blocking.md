@@ -230,6 +230,7 @@ Raw individual timings, counts, config/source/result hashes and source trace tot
 are published in [blocking-latency.json](blocking-latency.json). The full per-query
 stage traces were inspected during validation. No corpus/index is persisted.
 
-No SETU-0066 acceptance item was cut. Five-source record orchestration, OCR/image
-input, contextual reranking and benchmark selection remain their scheduled tasks.
-No UI redesign, new dependency or Part A schema matcher change is included here.
+This report describes the blocking measurements. Current five-source behavior and
+contextual reranking are documented in [matching.md](matching.md), image input in
+[ocr.md](ocr.md), and the frozen method selection in [benchmark.md](benchmark.md).
+The Part A schema matcher uses its separate published configuration.

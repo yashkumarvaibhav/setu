@@ -8,18 +8,21 @@ and insurance/RTO have their own private engine containers. The commands below
 describe the alternative native installation; do not mix native and Docker
 deployments on the same ports.
 
-All four members clone the same repository and use the same main revision. Each
+All hosts clone the same repository and use the same main revision. Each
 machine keeps its own database credentials and source data. Only wrapper HTTP
 requests cross the network; no database password or database port is shared.
 
-| Member / role | Local services | Local store | Wrapper ports |
+| Host / example native profile | Local services | Local store | Wrapper ports |
 |---|---|---|---|
-| Yash Kumar Vaibhav / `yash` | GUI, mediator, ANPR, theft | Two separate SQLite files | 7101, 7104 |
-| Pinaksh / `pinaksh` | Insurance wrapper | MariaDB container | 7102 |
-| Harsha / `harsha` | RTO wrapper | PostgreSQL container | 7103 |
-| Priyanshu / `priyanshu` | MoRTH wrapper | JSON filesystem | 7105 |
+| Console host / `yash` | GUI, mediator, ANPR, theft | Two separate SQLite files | 7101, 7104 |
+| Insurance host / `pinaksh` | Insurance wrapper | MariaDB container | 7102 |
+| RTO host / `harsha` | RTO wrapper | PostgreSQL container | 7103 |
+| MoRTH host / `priyanshu` | MoRTH wrapper | JSON filesystem | 7105 |
 
-GUI stays at `http://127.0.0.1:7200` on Yash's machine; mediator stays on
+The existing native profile IDs (`yash`, `pinaksh`, `harsha`, `priyanshu`) are example
+aliases for these service combinations. They do not assign a physical machine to a person.
+
+GUI stays at `http://127.0.0.1:7200` on the console host's machine; mediator stays on
 `127.0.0.1:7100`. PostgreSQL 7106 and MariaDB 7107 also stay on loopback.
 The source wrappers bind to the owner's specified private interface IP.
 
@@ -67,13 +70,13 @@ localhost and wildcard addresses are rejected. See Tailscale's
 Setu neither installs a VPN nor authenticates anyone to it.
 
 Run native Setu from Linux, macOS, or Ubuntu inside WSL2 on Windows. Install `git` and
-`uv`; Pinaksh and Harsha also need working Docker Compose. The native launcher uses
+`uv`; the insurance and RTO hosts also need working Docker Compose. The native launcher uses
 Linux ss/proc inspection or macOS ps/lsof. On WSL2 the private IP must belong to the **Linux environment
 running the wrapper**. Follow the [official WSL2 network setup](https://tailscale.com/docs/install/windows/wsl2)
 if using Tailscale there, including its simultaneous Windows/WSL client limitations.
 
-Allow Yash's private IP to reach Pinaksh:7102, Harsha:7103 and Priyanshu:7105.
-Allow the team to reach Yash:7101/7104 when testing wrapper health. Wrappers are
+Allow the console host's private IP to reach the insurance host on 7102, the RTO host on 7103 and the MoRTH host on 7105.
+Allow the participating hosts to reach the console host:7101/7104 when testing wrapper health. Wrappers are
 intended for the trusted team network; MoRTH's write API must stay private.
 Do not expose 7100–7107 publicly or disable a whole firewall. Allow only the needed
 wrapper traffic on the private interface. HTTP checks below prove application
@@ -89,7 +92,7 @@ bin/setu configure
 ```
 
 The private repository requires your GitHub access. Configure creates an independent
-private `.env` and asks for an operator username/password. Only Yash's login is
+private `.env` and asks for an operator username/password. Only the console host's login is
 used by the website; each member keeps their own generated secrets. Never copy
 `.env` between members. On an existing clone skip configure if `.env` already exists.
 
@@ -109,7 +112,7 @@ volumes to switch deployments.
 
 ## 3. Each person runs their own commands
 
-### Pinaksh — insurance
+### Insurance host — insurance
 
 ```bash
 bin/setu join pinaksh --yash "$SETU_YASH_IP" --pinaksh "$SETU_PINAKSH_IP" --harsha "$SETU_HARSHA_IP" --priyanshu "$SETU_PRIYANSHU_IP"
@@ -122,7 +125,7 @@ Expected: only MariaDB and the insurance wrapper start. Insurance reports health
 at port 7102 with its policy/insurer/claim row counts. GUI and mediator say
 `NOT_HOSTED`. Remote wrappers may say no response until their owners start them.
 
-### Harsha — RTO
+### RTO host — RTO
 
 ```bash
 bin/setu join harsha --yash "$SETU_YASH_IP" --pinaksh "$SETU_PINAKSH_IP" --harsha "$SETU_HARSHA_IP" --priyanshu "$SETU_PRIYANSHU_IP"
@@ -134,7 +137,7 @@ bin/setu status
 Expected: only PostgreSQL and the RTO wrapper start. RTO reports healthy at port
 7103 with registration/owner/fitness/hypothecation counts; GUI/mediator are NOT_HOSTED.
 
-### Priyanshu — MoRTH
+### MoRTH host — MoRTH
 
 ```bash
 bin/setu join priyanshu --yash "$SETU_YASH_IP" --pinaksh "$SETU_PINAKSH_IP" --harsha "$SETU_HARSHA_IP" --priyanshu "$SETU_PRIYANSHU_IP"
@@ -146,7 +149,7 @@ bin/setu status
 Expected: only the MoRTH wrapper starts, on 7105 using its local JSON store.
 Docker is unnecessary on this role. GUI/mediator are NOT_HOSTED.
 
-### Yash — main website, ANPR and theft
+### Console host — main website, ANPR and theft
 
 Start after the three source owners have initialized their stores:
 
@@ -172,7 +175,7 @@ five sources. The Sources screen reports the peer engines and row counts.
 
 ## 4. Reachability and failure proof
 
-From Yash's terminal:
+From the console host's terminal:
 
 ```bash
 curl --fail --max-time 5 "http://$SETU_PINAKSH_IP:7102/health"
@@ -186,15 +189,15 @@ Health payloads use each wrapper's own wire format (insurance is XML, theft CSV)
 `status` labels remote endpoints and does not demand a local PID for them.
 No missing or failing endpoint ever falls back to a local database copy.
 
-1. Pinaksh runs `bin/setu stop insurance` on his machine.
-2. Yash repeats the `ZZ0AAA0001` lookup. Expect Insufficient evidence and the
+1. The insurance host runs `bin/setu stop insurance` on its machine.
+2. The console operator repeats the `ZZ0AAA0001` lookup. Expect Insufficient evidence and the
    insurance source labelled no response; the system does not file an uninsured case.
-3. Pinaksh runs `bin/setu start insurance`; repeating the lookup returns Insured.
-4. Harsha and Priyanshu can stop their own wrappers similarly. RTO outage also
+3. The insurance host runs `bin/setu start insurance`; repeating the lookup returns Insured.
+4. The RTO and MoRTH hosts can stop their own wrappers similarly. RTO outage also
    means Insufficient evidence; MoRTH outage blocks filing while retaining the verdict.
 
 Keep all four machines awake and connected during the demo. A sleeping machine
-is an unavailable source; there is no mirrored replacement database on Yash's host.
+is an unavailable source; there is no mirrored replacement database on the console host.
 
 ## 5. Daily use, reseeding and recovery
 
@@ -210,16 +213,15 @@ bin/setu status
 bin/setu down
 ```
 
-Stop Setu before updating code (`bin/setu down`), then pull/sync/start. On Yash's
-host, `bin/setu rebuild-counts` refreshes the Dashboard after source changes.
-Each member controls only their owned processes/engines. `start`/`stop` of a remote
+Stop Setu before updating code (`bin/setu down`), then pull/sync/start. On the console host, `bin/setu rebuild-counts` refreshes the Dashboard after source changes.
+Each host controls only their owned processes/engines. `start`/`stop` of a remote
 wrapper is refused. `down` preserves stores, correspondence decisions and cases.
 
 `seed-local --yes` is for initial setup or a deliberate synthetic reset. It replaces
-only this host's source data; on Priyanshu's machine this **destroys filed MoRTH demo
+only this host's source data; on the MoRTH host this **destroys filed MoRTH demo
 cases**. Stop local wrappers before reseeding, then restart them. All four hosts
 must use the same revision and committed generator seed for aligned vehicle IDs.
-Yash then runs `baseline` (if needed) and `rebuild-counts`.
+The console operator then runs `baseline` (if needed) and `rebuild-counts`.
 
 Whole-install `seed`, `provision`, `teardown`, `inspect`, `coverage`, `heterogeneity`
 and `diagrams` refuse a distributed deployment because they access all five stores
@@ -240,7 +242,7 @@ No credentials belong in `services.local.toml`; it is gitignored.
 
 ## 6. Local laptop versus VM domain
 
-Yash can host the main role on either his laptop or the VM. Use that host's actual
+The console operator can host the main role on either a laptop or the VM. Use that host's actual
 private IP for SETU_YASH_IP on **all four machines**. Run one main role at a time;
 its mapping/review/count state is local to that installation.
 
@@ -256,7 +258,7 @@ curl --fail --max-time 15 https://setu.yashkumarvaibhav.me/health
 ```
 
 Both return healthy on the configured VM. The public hostname points to the VM's
-GUI, not Yash's laptop; moving the main role to a laptop does not move DNS.
+GUI, not the console host's laptop; moving the main role to a laptop does not move DNS.
 No changes to other tunnel hostnames are needed.
 
 ## 7. Anyone can take one or several roles
@@ -273,10 +275,10 @@ uv and private network reachability are still required. A machine taking `main`
 uses its own configured operator login. If taking only `main`, skip `seed-local`;
 run `baseline`, `up`, and `rebuild-counts` after configuring the source addresses.
 
-Example: Pinaksh is absent and **Priyanshu takes insurance while retaining MoRTH**.
-If Pinaksh is reachable, first stop his insurance wrapper with `bin/setu stop insurance`.
+Example: Insurance host is absent and **MoRTH host takes insurance while retaining MoRTH**.
+If Insurance host is reachable, first stop his insurance wrapper with `bin/setu stop insurance`.
 Have only one active owner endpoint for each source during the demonstration.
-On Priyanshu's machine, with the same address variables from section 2:
+On MoRTH host's machine, with the same address variables from section 2:
 
 ```bash
 bin/setu down
@@ -286,10 +288,10 @@ bin/setu up
 ```
 
 `--sources insurance` initializes only the newly hosted registry. It preserves
-Priyanshu's existing MoRTH cases. **Do not omit `--sources` during this handover**:
+MoRTH host's existing MoRTH cases. **Do not omit `--sources` during this handover**:
 the default reseeds all hosted registries and would reset MoRTH too.
 
-On Yash's main host, update the insurance destination:
+On the console host's main host, update the insurance destination:
 
 ```bash
 bin/setu down
@@ -299,8 +301,8 @@ bin/setu sources
 bin/setu rebuild-counts
 ```
 
-The main catalog now asks Priyanshu:7102 for insurance, and continues asking
-Priyanshu:7105 for MoRTH. Query `ZZ0AAA0001` to confirm Insured. Other teammates can
+The main catalog now asks MoRTH host:7102 for insurance, and continues asking
+MoRTH host:7105 for MoRTH. Query `ZZ0AAA0001` to confirm Insured. Other teammates can
 update their address lists similarly for accurate status probes. Never re-run an
 old named `join` preset after a takeover without checking the assignment: it would
 restore the original owner destinations.

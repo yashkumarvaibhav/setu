@@ -110,9 +110,10 @@ may take several minutes; its health check allows four minutes before counting f
 Main allows three minutes for initial health, with up to 60 seconds for each main service
 to finish cold imports.
 
-### 2. Literal commands per laptop, including Part A volume upgrades
+### 2. Commands by host role, including Part A volume upgrades
 
-The assignments are movable. These commands use the team's existing four-laptop layout.
+The example deployment uses one console host and three additional registry hosts.
+Move or combine roles as needed; each registry remains isolated.
 All command blocks in this section work unchanged in PowerShell, Linux and macOS.
 For **new volumes**, just run the first `up` command: Part B fixtures install automatically.
 For **existing Part A volumes**, run the complete block once: `up` migrates, `stop` pauses
@@ -121,7 +122,7 @@ only the owning wrapper, `run --rm ... demo-data` adds synthetic Part B rows, an
 an untouched install inserts zero rows. If a demo key was edited, installation refuses
 the collision and preserves it; inspect that record rather than resetting the volume.
 
-**Yash — main, ANPR and theft.** Keep the existing `.demo/runtime.env`. On a new console
+**Console host — main, ANPR and theft.** Keep the existing `.demo/runtime.env`. On a new console
 only, create it with section 3 first.
 
 ```sh
@@ -132,7 +133,7 @@ docker compose -f compose.demo.yaml run --rm theft demo-data theft
 docker compose --env-file .demo/runtime.env -f compose.demo.yaml up -d --wait main anpr theft
 ```
 
-**Pinaksh — insurance.**
+**Insurance host.**
 
 ```sh
 docker compose -f compose.demo.yaml up -d --wait insurance
@@ -141,7 +142,7 @@ docker compose -f compose.demo.yaml run --rm insurance demo-data insurance
 docker compose -f compose.demo.yaml up -d --wait insurance
 ```
 
-**Harsha — RTO.**
+**RTO host.**
 
 ```sh
 docker compose -f compose.demo.yaml up -d --wait rto
@@ -150,7 +151,7 @@ docker compose -f compose.demo.yaml run --rm rto demo-data rto
 docker compose -f compose.demo.yaml up -d --wait rto
 ```
 
-**Priyanshu — MoRTH.**
+**MoRTH host.**
 
 ```sh
 docker compose -f compose.demo.yaml up -d --wait morth
@@ -183,7 +184,7 @@ mkdir -p .demo
 docker run --rm -it --user "$(id -u):$(id -g)" -v "${PWD}/.demo:/output" setu-demo:local configure
 ```
 
-Now use Yash's `up` command in section 2. Open <http://127.0.0.1:7200>, log in and open
+Now use the console host's `up` command in section 2. Open <http://127.0.0.1:7200>, log in and open
 **Find vehicles → Sources**. A new main starts with five **no response** states and can
 open before the other laptops start. Part B `/match` works independently of Part A schema
 review: before attachment it says **Results incomplete**, not an insured/uninsured verdict.
@@ -205,7 +206,7 @@ Read the host's Wi-Fi IPv4: Windows `ipconfig` (**Wireless LAN adapter Wi-Fi**),
 `ip -4 address` (`wlan…`/`wlp…`), macOS `ipconfig getifaddr en0` (try `en1` if empty).
 Ignore Docker/WSL/loopback addresses. On the console's Sources page, select the registry,
 enter that private IP and its key in the optional **Write key** password field, then
-**Attach source**. Repeat for all five, including ANPR/theft at Yash's own Wi-Fi IP.
+**Attach source**. Repeat for all five, including ANPR/theft at the console host's own Wi-Fi IP.
 Wrapper ports are chosen automatically: 7101–7105. GUI stays on loopback 7200;
 mediator and SQL ports are unpublished in this Compose deployment.
 
@@ -219,10 +220,9 @@ Wi-Fi can block peers. Do not disable the whole firewall or assume a ping proves
 
 ### 5. Run the Part B demonstration
 
-The final cold team checklist, timed script, exact per-host command cards and local
-versus physical acceptance are in [the final rehearsal runbook](docs/part-b/rehearsal.md).
-Use it for the live sequence after the setup below. The measured final-main results
-are in [rehearsal-results.md](docs/part-b/rehearsal-results.md).
+The [Part B walkthrough](docs/part-b/rehearsal.md) covers inputs, matching, source
+mutations, cleansing and verification. Recorded results and limits are in
+[rehearsal-results.md](docs/part-b/rehearsal-results.md).
 
 At **Find vehicles**, type `ZZOABA006O` and inspect raw alternatives and completeness.
 Use ANPR read `900060` for stored-image OCR, or upload a transient JPEG/PNG, retain raw
@@ -276,7 +276,7 @@ pages. [Measurements and physical-acceptance status](docs/part-b/demo.md) state 
 
 Part A schema review, Vehicle 360, counts and case filing remain available. On a new main,
 after all five GUI attachments, this one-time command installs its initial mappings/counts
-(replace the example with Yash's Wi-Fi IP). It preserves the already attached write key:
+(replace the example with the console host's Wi-Fi IP). It preserves the already attached write key:
 
 ```sh
 docker compose -f compose.demo.yaml exec main python -m manage.container connect anpr 10.20.30.11
@@ -437,8 +437,8 @@ baseline the later parts are measured against.
 
 ## Alternative native distributed deployment
 
-For Yash (GUI/mediator + ANPR/theft), Pinaksh (insurance), Harsha (RTO) and
-Priyanshu (MoRTH), follow [the per-person commands](docs/distributed-hosting.md).
+For a console/ANPR/theft host and separate insurance, RTO and MoRTH hosts,
+follow [the native host-role guide](docs/distributed-hosting.md).
 `bin/setu join <role> --yash <IP> --pinaksh <IP> --harsha <IP> --priyanshu <IP>`
 records the address list in gitignored `config/services.local.toml`; all-local remains
 the default. `bin/setu seed-local --yes` initializes only owned stores;

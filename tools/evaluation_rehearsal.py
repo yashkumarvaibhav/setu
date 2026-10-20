@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local SETU-0073 integration; physical acceptance is docs/part-b/rehearsal.md.
+"""Local integration checks; usage and workflows are in docs/part-b/rehearsal.md.
 
 Uses NEW named Compose state, never native stores. Setup refuses existing state.
 Run stages sequentially. Keep --work private (disposable login verifier).

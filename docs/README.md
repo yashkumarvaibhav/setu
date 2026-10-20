@@ -1,4 +1,4 @@
-# Setu — Part A report
+# Setu — project documentation
 
 | Name | Roll number | Role |
 |---|---|---|
@@ -8,8 +8,8 @@
 | Pinaksh Kumar Jha | MT25075 | Member |
 
 CSE656 Information Integration and Applications · Project 1 · Part A (15 marks).
-Eight files, one per rubric item. A TA grading item 5 should open item 5's file
-and stop.
+The Part A report has eight files, one per rubric item. The Part B technical
+documentation is indexed separately below.
 
 | # | Rubric item | Marks | File |
 |---|---|---|---|
@@ -22,10 +22,26 @@ and stop.
 | 7 | Communication between the data sources | 2 | [`07-communication.md`](07-communication.md) |
 | 8 | Query-result integration + GUI | 3 | [`08-gui-demo.md`](08-gui-demo.md) |
 
-Not a rubric item, but written for us rather than the TA:
-[`09-verification.md`](09-verification.md) is how to check the contributor changes made on
-2026-09-16 after a stress test of Part A, and what to say about each one. It also
-carries the five-minute pre-demo checklist.
+## Part B — matching and cleansing
+
+- [Walkthrough and verification](part-b/rehearsal.md): image/text inputs, candidate evidence,
+  source editing, reviewed cleansing, audit/Undo and failure states.
+- [Matching contract](part-b/matching.md), [course measures](part-b/measures.md) and
+  [lossless blocking](part-b/blocking.md).
+- [Frozen benchmark and justification](part-b/benchmark.md): validation selection,
+  held-out results, OCR/context ablations and reproduction commands.
+- [Synthetic data](part-b/data.md), [plate images](part-b/images.md) and
+  [local OCR](part-b/ocr.md).
+- [Registry editing](part-b/editing.md), [direct source-owned edits](part-b/direct-edits.md),
+  [cleansing/RDR](part-b/cleansing.md) and [measured cleansing coverage](part-b/cleansing-coverage.md).
+- [Distributed integration and transport measurements](part-b/demo.md),
+  [final local verification results](part-b/rehearsal-results.md) and
+  [GUI verification](part-b/gui/QA.md).
+- [Native distributed hosting](distributed-hosting.md) and [state transfer](part-b/state-transfer.md).
+
+[The verification guide](09-verification.md) explains how to run the automated checks
+and reproduce the principal product behaviors. The [README](../README.md) owns current
+installation and populated-volume upgrade commands.
 
 ## Diagrams
 

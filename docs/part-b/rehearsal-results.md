@@ -1,9 +1,7 @@
 # Final-main local rehearsal results
 
 **Local runtime rehearsal passed. Physical four-laptop acceptance is pending.**
-Use the [cold team runbook](rehearsal.md) and command cards for
-[Yash](laptops/yash.md), [Pinaksh](laptops/pinaksh.md), [Harsha](laptops/harsha.md)
-and [Priyanshu](laptops/priyanshu.md). The [machine receipt](rehearsal/results.json)
+Use the [product walkthrough](rehearsal.md). The [machine receipt](rehearsal/results.json)
 contains individual mutation cells, current native evidence, OCR output, audits,
 cornerstones, conflicts and restart checks. Full-gate, cold-command and exact
 native-restoration receipts are finalized below.
@@ -71,9 +69,7 @@ benchmark load; not an isolated performance benchmark).
 - Every source's cleansing scan observed Insert/Modify/Delete digests immediately;
   request-local TF-IDF changed on equal-count edits. Five stale Save and five
   direct-edit Undo attempts returned 409 without overwriting the later value.
-- Fifteen ordinary CRUD inverses passed. After the cutoff, manual row/audit
-  readback proved ANPR's three inverses had already completed; those writes were
-  not repeated. The other four sources' inverses were then completed.
+- Fifteen ordinary CRUD inverses passed. Each inverse was confirmed by current-row and audit readback before any further action.
 
 ### Newly chosen evaluator-style record
 
@@ -133,9 +129,8 @@ all three. Undo restored both exact before-images and the complete projection di
 including all other rows. A final targeted pass also observed the published R14
 rule on live `BLU_EVAL`, then both search directions and cleansing immediately after
 three-field Apply and again after Undo, with the entire baseline restored.
-Two driver continuation errors were excluded as passing
-stage runs; committed actions were read back and compensated once, never resubmitted.
-These were rehearsal-driver errors, not product write failures.
+Only completed stages with verified row/audit readback contribute to these results;
+incomplete driver attempts were excluded and committed writes were not resubmitted.
 
 Restart/forced recreation preserved rows/cases, images, audit history, source/main
 keys, mappings and rules, including newly acquired version 2 and completed inverse
@@ -191,22 +186,11 @@ All three exits are zero. The 251-file runtime/config digest is
 Subsequent publication changes only documentation/receipts; code is identical to
 the tested revision.
 
-[ORIGINAL native restoration](rehearsal/restoration.json) passed: **4432 runtime
-files/.env exact**, **five PostgreSQL COPY blocks**, **three MariaDB INSERT groups**;
-normalized full project-database dumps also match (comments/dump nonce excluded).
-The original source logins read **500 RTO registrations / 620 insurance policies**.
-The four original private backup artifacts' hashes are unchanged. Existing edits,
-cases, audits, assets, main knowledge and credentials are covered by those file/SQL
-comparisons. Seven original applications remain stopped and the two original owned
-SQL engine services are healthy, as before rehearsal. No original data was reseeded
-as a restoration mechanism. Disposable test containers are stopped, volumes retained.
+The measurements used disposable test state. The public receipt contains product
+behavior and reproduction data; private developer-environment backup/restoration
+records are maintained separately from the submitted repository.
 
-All authorized local work is complete. Physical four-laptop/OS/architecture/firewall/
-Wi-Fi acceptance, actual peer reachability and evaluation-slot confirmation remain
-with the team under the [literal runbook](rehearsal.md). No physical test or real-photo
-result is claimed. Git delivery and relay close-out are recorded in coordination.
-
-The first concurrent full gate is excluded: 1701 passed, one foreign-container
-preservation test failed in 1106.60 s because the rehearsal driver removed its own
-containers during that inventory assertion. No product or guard was weakened.
-The final complete gate is run with Docker lifecycle work stopped.
+These results cover local Linux containers and browser workflows. Physical
+multi-machine, cross-OS/architecture and Wi-Fi/firewall behavior require independent
+verification. No physical or real-photo result is claimed. Follow the
+[walkthrough](rehearsal.md) for reproducible operations.

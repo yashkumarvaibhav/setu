@@ -74,7 +74,8 @@ are not monotonic: Tesseract can read a resampled edge better, and scene mix and
 small sample size matter. Do not relabel these measurements as increasing
 recognition difficulty or as SETU-0062 localisation success. Severe images still
 retain substantial character evidence but defeat exact whole-plate reads in this
-sample, leaving honest correction/matching/failure work for the next tasks.
+sample. The implemented localisation, correction and failure paths are described in
+[ocr.md](ocr.md); this calibration is not the final matching benchmark.
 Font/layout calibration used validation only. These are synthetic observations,
 not real-photo accuracy guarantees or the final SETU-0068 benchmark.
 

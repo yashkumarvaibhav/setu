@@ -137,9 +137,8 @@ in real containers. The final image contained 202 Python files identical to the 
 
 Complete verification: **1,675 pytest tests passed in 1,164.06 s**, with two existing
 deprecation warnings; Ruff passed; mypy passed for 202 source files. The full test receipt
-names its exact revision; subsequent edits are documentation/evidence only. Native state
-was restored afterward: **4,428 files/.env exact**, five PostgreSQL COPY blocks and three
-MariaDB INSERT groups equal, source credentials reading 500 registrations and 620 policies.
+names its exact revision; subsequent edits are documentation/evidence only. The test deployment used isolated disposable state; developer-environment restoration
+records are maintained outside the submitted repository.
 
 Full GUI HTTP timings (body receipt/JSON parsing included), same frozen threshold and
 candidate counts. Earlier measurements have **n=1** per query; final measurements have
