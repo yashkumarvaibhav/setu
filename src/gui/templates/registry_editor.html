@@ -47,7 +47,7 @@
 {% endif %}
 {% if review %}<section class="card"><h2>Review {{ action }} · {{ source }} / {{ relation }}</h2>
 <h3>Before and affected child records</h3><pre class="evidence-json">{{ state|tojson(indent=2) if state else 'Expected absence' }}</pre>
-{{ diff_table(state['values'] if state else none, body['values'] if action != 'delete' else none) }}
+{{ diff_table(state['record']['values'] if state else none, body['values'] if action != 'delete' else none) }}
 <h3>{{ 'Delete scope' if action == 'delete' else 'After values' }}</h3><pre class="evidence-json">{{ body['values']|tojson(indent=2) }}</pre>
 {% if action == 'delete' %}<p>{% if source == 'morth' %}Delete this one JSON document; the audit keeps its full before-image for conditional Undo.{% else %}Delete this row and the listed children for ANPR reads, RTO registrations or insurance policies. Parents with other dependencies are refused.{% endif %} No other registry is changed.</p>{% endif %}
 {% if source == 'rto' and relation == 'registration' and action == 'update' %}<p>A plate-key change updates the listed fitness and hypothecation references in this same RTO transaction. Independent registries keep their evidence.</p>{% endif %}
