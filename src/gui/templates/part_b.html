@@ -2,7 +2,7 @@
 {% from "macros.html" import page_head, scope_chip, registry_problem, notice, icon_info, icon_check, icon_alert, source_chip, diff_table %}
 {% block extra_scripts %}<script src="{{ static_url('part_b.js') }}" defer></script><script src="{{ static_url('match_results.js') }}" defer></script><script src="{{ static_url('ocr.js') }}" defer></script>{% endblock %}
 {% block content %}
-<div class="container part-b">
+<div class="container part-b"{% if page == 'data' %} data-focus-workflow="data"{% endif %}>
   {% call page_head('Step 1 of 5' if page == 'match' else 'Step 2 of 5' if page == 'records' else 'Step 4 of 5' if page == 'data' else 'System', title.split(' — ')[0]) %}{{ scope_chip('live') }}{% endcall %}
   {% if error %}{{ registry_problem(error, status_code) }}{% endif %}
   {% if message %}{{ notice('info', message) }}{% endif %}
