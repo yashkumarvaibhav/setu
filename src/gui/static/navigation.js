@@ -114,9 +114,11 @@
      button that opened it. */
   var menu = document.querySelector(".rail__menu");
   var rail = menu && menu.closest(".rail");
+  var main = document.getElementById("main-content");
   function setMenu(open, restoreFocus) {
     if (!menu || !rail) return;
     rail.classList.toggle("is-open", open);
+    if (main) main.inert = open;
     document.documentElement.classList.toggle("nav-open", open);
     menu.setAttribute("aria-expanded", open ? "true" : "false");
     if (!open && restoreFocus) menu.focus();
@@ -133,7 +135,14 @@
       if (event.target.closest && event.target.closest(".rail__link")) setMenu(false, false);
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") setMenu(false, true);
+      if (menu.getAttribute("aria-expanded") !== "true") return;
+      if (event.key === "Escape") setMenu(false, true);
+      if (event.key === "Tab") {
+        var targets = Array.from(rail.querySelectorAll('a[href],button:not([disabled])')).filter(function (e) { return e.getClientRects().length; });
+        var first = targets[0], last = targets[targets.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
     });
     window.matchMedia("(min-width: 961px)").addEventListener("change", function (query) {
       if (query.matches) setMenu(false, false);
