@@ -1,0 +1,674 @@
+{
+  "conflicts_and_cleansing": {
+    "anpr": {
+      "baseline_restored": true,
+      "cleansing_fresh_insert_modify_delete": [
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "anpr"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "anpr"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "anpr"
+        }
+      ],
+      "stale_save": 409,
+      "tfidf_refit_after_equal_count_edit": true,
+      "undo_after_direct_edit": 409
+    },
+    "insurance": {
+      "baseline_restored": true,
+      "cleansing_fresh_insert_modify_delete": [
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "insurance"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "insurance"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "insurance"
+        }
+      ],
+      "stale_save": 409,
+      "tfidf_refit_after_equal_count_edit": true,
+      "undo_after_direct_edit": 409
+    },
+    "morth": {
+      "baseline_restored": true,
+      "cleansing_fresh_insert_modify_delete": [
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "morth"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "morth"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "morth"
+        }
+      ],
+      "stale_save": 409,
+      "tfidf_refit_after_equal_count_edit": true,
+      "undo_after_direct_edit": 409
+    },
+    "rto": {
+      "baseline_restored": true,
+      "cleansing_fresh_insert_modify_delete": [
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "rto"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "rto"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "rto"
+        }
+      ],
+      "stale_save": 409,
+      "tfidf_refit_after_equal_count_edit": true,
+      "undo_after_direct_edit": 409
+    },
+    "theft": {
+      "baseline_restored": true,
+      "cleansing_fresh_insert_modify_delete": [
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "theft"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "theft"
+        },
+        {
+          "complete": true,
+          "digest_current": true,
+          "source": "theft"
+        }
+      ],
+      "stale_save": 409,
+      "tfidf_refit_after_equal_count_edit": true,
+      "undo_after_direct_edit": 409
+    }
+  },
+  "matrix": [
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 10058.61,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "anpr"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 11262.39,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "anpr"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 10795.21,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "anpr"
+    },
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 11732.53,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "anpr"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 11955.43,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "anpr"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 5494.52,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "anpr"
+    },
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 7180.11,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "insurance"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 6376.47,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "insurance"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 8235.22,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "insurance"
+    },
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 10015.01,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "insurance"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 10455.36,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "insurance"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 6993.8,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "insurance"
+    },
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 6983.5,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "rto"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 6411.3,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "rto"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 9086.09,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "rto"
+    },
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 7209.88,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "rto"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 5756.2,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "rto"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 6333.58,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "rto"
+    },
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 6491.44,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "theft"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 5390.88,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "theft"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 5792.7,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "theft"
+    },
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 4940.88,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "theft"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 5197.95,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "theft"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 6243.53,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "theft"
+    },
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 8697.05,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "morth"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 7276.59,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "morth"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 6992.99,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "gui",
+      "same_size_json": null,
+      "source": "morth"
+    },
+    {
+      "action": "insert",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 4885.64,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "morth"
+    },
+    {
+      "action": "modify",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 4355.18,
+      "equal_count_edit": true,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": true,
+      "source": "morth"
+    },
+    {
+      "action": "delete",
+      "both_directions": true,
+      "current_hash": true,
+      "elapsed_ms": 4407.63,
+      "equal_count_edit": false,
+      "passed": true,
+      "path": "direct",
+      "same_size_json": null,
+      "source": "morth"
+    }
+  ],
+  "matrix_baselines_restored": true,
+  "outage": {
+    "no_response_distinct": true,
+    "recovery_without_attach": true
+  },
+  "role_combinations": {
+    "executed": [
+      [
+        "insurance",
+        "morth"
+      ],
+      [
+        "anpr",
+        "theft",
+        "rto"
+      ],
+      [
+        "main"
+      ]
+    ],
+    "structural": [
+      [
+        "anpr"
+      ],
+      [
+        "insurance"
+      ],
+      [
+        "rto"
+      ],
+      [
+        "theft"
+      ],
+      [
+        "morth"
+      ],
+      [
+        "anpr",
+        "insurance"
+      ],
+      [
+        "anpr",
+        "rto"
+      ],
+      [
+        "anpr",
+        "theft"
+      ],
+      [
+        "anpr",
+        "morth"
+      ],
+      [
+        "insurance",
+        "rto"
+      ],
+      [
+        "insurance",
+        "theft"
+      ],
+      [
+        "insurance",
+        "morth"
+      ],
+      [
+        "rto",
+        "theft"
+      ],
+      [
+        "rto",
+        "morth"
+      ],
+      [
+        "theft",
+        "morth"
+      ],
+      [
+        "anpr",
+        "insurance",
+        "rto"
+      ],
+      [
+        "anpr",
+        "insurance",
+        "theft"
+      ],
+      [
+        "anpr",
+        "insurance",
+        "morth"
+      ],
+      [
+        "anpr",
+        "rto",
+        "theft"
+      ],
+      [
+        "anpr",
+        "rto",
+        "morth"
+      ],
+      [
+        "anpr",
+        "theft",
+        "morth"
+      ],
+      [
+        "insurance",
+        "rto",
+        "theft"
+      ],
+      [
+        "insurance",
+        "rto",
+        "morth"
+      ],
+      [
+        "insurance",
+        "theft",
+        "morth"
+      ],
+      [
+        "rto",
+        "theft",
+        "morth"
+      ],
+      [
+        "anpr",
+        "insurance",
+        "rto",
+        "theft"
+      ],
+      [
+        "anpr",
+        "insurance",
+        "rto",
+        "morth"
+      ],
+      [
+        "anpr",
+        "insurance",
+        "theft",
+        "morth"
+      ],
+      [
+        "anpr",
+        "rto",
+        "theft",
+        "morth"
+      ],
+      [
+        "insurance",
+        "rto",
+        "theft",
+        "morth"
+      ],
+      [
+        "anpr",
+        "insurance",
+        "rto",
+        "theft",
+        "morth"
+      ]
+    ]
+  },
+  "startup": {
+    "attach": {
+      "anpr": {
+        "bad_key": true,
+        "blank_preserves": true,
+        "no_key_echo": true,
+        "read_only": true,
+        "valid_key": true
+      },
+      "insurance": {
+        "bad_key": true,
+        "blank_preserves": true,
+        "no_key_echo": true,
+        "read_only": true,
+        "valid_key": true
+      },
+      "morth": {
+        "bad_key": true,
+        "blank_preserves": true,
+        "no_key_echo": true,
+        "read_only": true,
+        "valid_key": true
+      },
+      "rto": {
+        "bad_key": true,
+        "blank_preserves": true,
+        "no_key_echo": true,
+        "read_only": true,
+        "valid_key": true
+      },
+      "theft": {
+        "bad_key": true,
+        "blank_preserves": true,
+        "no_key_echo": true,
+        "read_only": true,
+        "valid_key": true
+      }
+    },
+    "empty_main": true,
+    "independent_volumes": true,
+    "legacy_image": null,
+    "private_sql_networks": true
+  },
+  "frozen_reproduction": {
+    "out": "/tmp/setu0073-match-repro",
+    "ocr": "reused committed raw OCR hypotheses",
+    "validation.json": "identical (timings excluded)",
+    "selection.json": "identical (timings excluded)",
+    "test.json": "identical (timings excluded)",
+    "dense.json": "identical (timings excluded)",
+    "match": true
+  },
+  "focused_gui_tests": {
+    "passed": 45,
+    "elapsed_s": 23.98,
+    "warnings": 2
+  },
+  "status": "local rehearsal in progress; physical acceptance pending"
+}

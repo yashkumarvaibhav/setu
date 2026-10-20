@@ -219,6 +219,11 @@ Wi-Fi can block peers. Do not disable the whole firewall or assume a ping proves
 
 ### 5. Run the Part B demonstration
 
+The final cold team checklist, timed script, exact per-host command cards and local
+versus physical acceptance are in [the final rehearsal runbook](docs/part-b/rehearsal.md).
+Use it for the live sequence after the setup below. The measured final-main results
+are in [rehearsal-results.md](docs/part-b/rehearsal-results.md).
+
 At **Find vehicles**, type `ZZOABA006O` and inspect raw alternatives and completeness.
 Use ANPR read `900060` for stored-image OCR, or upload a transient JPEG/PNG, retain raw
 hypotheses and optionally enter a manual correction with its reason. Image evidence
