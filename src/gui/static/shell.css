@@ -2894,7 +2894,7 @@ html:not(.js) .tabpanel + .tabpanel {
 .ocr-region {
   position: absolute;
   border: 2px solid var(--accent);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }

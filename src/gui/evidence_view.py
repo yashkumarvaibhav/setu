@@ -31,7 +31,7 @@ def install(app: FastAPI, templates: Jinja2Templates, root: Path) -> None:
         response = templates.TemplateResponse(
             request,
             "match_evidence.html",
-            {"title": "Matching evidence — Setu", "e": summary},
+            {"title": "Matching evidence — Setu", "page": "evidence", "e": summary},
             status_code=200 if summary else 503,
         )
         response.headers["Cache-Control"] = "no-store"

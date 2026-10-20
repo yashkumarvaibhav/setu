@@ -93,6 +93,7 @@ def install(
                 }[page]
                 + " — Setu",
                 "csrf": csrf(request),
+                "status_code": status,
                 **context,
             },
             status_code=status,

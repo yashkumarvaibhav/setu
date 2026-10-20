@@ -8,11 +8,11 @@
   if (image) {
     var imageStatus = document.querySelector('[data-image-status]');
     function ready() {
-      imageStatus.textContent = '✓ Original synthetic image loaded from ANPR';
+      window.SetuState.set(imageStatus, 'success', 'Original synthetic image loaded from ANPR');
     }
     function failed() {
       image.hidden = true;
-      imageStatus.textContent = '⚠ Image unavailable. ANPR may be offline or its evidence changed. Reload the preview to check.';
+      window.SetuState.set(imageStatus, 'warning', 'Image unavailable. ANPR may be offline or its evidence changed. Reload the preview to check.');
     }
     image.addEventListener('load', ready);
     image.addEventListener('error', failed);
@@ -27,7 +27,7 @@
     var status = attach.querySelector('[data-attach-status]');
     button.disabled = true;
     status.hidden = false;
-    status.textContent = 'Attaching source…';
+    window.SetuState.set(status, 'info', 'Attaching source…');
     try {
       var response = await fetch('/sources', {method: 'POST', body: body,
                                              headers: {'Accept': 'application/json'}});
@@ -35,7 +35,7 @@
       var result = await response.json();
       window.location.assign(result.redirect);
     } catch (error) {
-      status.textContent = '⚠ Attach did not return success. Reload Sources to inspect access before trying again.';
+      window.SetuState.set(status, 'warning', 'Attach did not return success. Reload Sources to inspect access before trying again.');
       document.getElementById('navigation-busy').hidden = true;
     }
   });
@@ -83,4 +83,27 @@
     field.addEventListener('input', supplied);
     field.addEventListener('change', supplied);
   });
+})();
+
+(function () {
+  var tabs = Array.from(document.querySelectorAll('[data-input-tabs] [role="tab"]'));
+  function select(tab, focus) {
+    tabs.forEach(function (item) {
+      var chosen = item === tab;
+      item.setAttribute('aria-selected', String(chosen)); item.tabIndex = chosen ? 0 : -1;
+      document.getElementById(item.getAttribute('aria-controls')).hidden = !chosen;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach(function (tab, index) {
+    tab.addEventListener('click', function () { select(tab, false); });
+    tab.addEventListener('keydown', function (event) {
+      var next = event.key === 'ArrowRight' ? (index+1)%tabs.length :
+        event.key === 'ArrowLeft' ? (index+tabs.length-1)%tabs.length :
+        event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length-1 : null;
+      if (next === null) return; event.preventDefault(); select(tabs[next], true);
+    });
+  });
+  var current = tabs.find(function (t) { return t.getAttribute('aria-selected') === 'true'; });
+  if (current) select(current, false);
 })();

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
+{% from "macros.html" import page_head, definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
 
 {% macro pair_fields(row) -%}
 <input type="hidden" name="source_id" value="{{ row.source_id }}">
@@ -103,11 +103,7 @@
 
 {% block content %}
 <div class="container view-review">
-  <header class="review-head">
-    <p class="eyebrow">Schema matching · Human review</p>
-    <h1>Correspondence review</h1>
-    <p class="lede">Setu suggests how registry fields correspond. Review each suggestion before it can affect results.</p>
-  </header>
+  {{ page_head('Federation · Schema matching · Human review', 'Correspondence review', 'Setu suggests how registry fields correspond. Review each suggestion before it can affect results.') }}
 
   {% if notice %}
   <p class="review-notice" aria-live="polite">{{ notice }}</p>

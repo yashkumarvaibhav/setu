@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% from "macros.html" import icon_check, icon_alert, icon_info %}
+{% from "macros.html" import icon_check, icon_alert, icon_info, page_head, scope_chip %}
 {% macro num(x) -%}{{ '%.2f'|format(0.0 if x|abs < 0.005 else x) }}{%- endmacro %}
 {% macro ci(pair) -%}<span class="match-meta">[{{ num(pair[0]) }}, {{ num(pair[1]) }}]</span>{%- endmacro %}
 {% macro pct(x) -%}{{ '%.3f'|format(x) }}{%- endmacro %}
+{% block main_attrs %} data-density="compact"{% endblock %}
 {% block content %}
 <div class="container part-b evidence">
-  <nav class="toolbar" aria-label="Part B"><a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/match/evidence" aria-current="page">Matching evidence</a> <a class="btn btn--ghost" href="/data">Registry data</a> <a class="btn btn--ghost" href="/sources">Sources</a> <a class="btn btn--ghost" href="/cleanse">Cleanse</a></nav>
-  <h1>Which plate matcher, and why</h1>
+  {% call page_head('System · Matching evidence', 'Which plate matcher, and why') %}{{ scope_chip('historical') }}{% endcall %}
+  <p>This is a frozen historical benchmark, not current live data. Mutable demonstration results have their own source coverage and observation times.</p>
   {% if not e %}
   <div class="state-panel" role="alert"><h2>{{ icon_alert() }} Benchmark evidence is not published</h2>
     <p>Run <code>uv run python tools/match_benchmark.py publish</code> from the checkout to write <code>docs/part-b/match-evidence.json</code>.</p></div>
@@ -30,7 +31,7 @@
           <td data-label="Forward F1" class="tnum"><span>{{ pct(r.forward_f1) }} {{ ci(r.forward_f1_ci) }}</span></td>
           <td data-label="Reverse F1" class="tnum"><span>{{ pct(r.reverse_f1) }} {{ ci(r.reverse_f1_ci) }}</span></td>
           <td data-label="vs chosen" class="tnum">{% if r.vs_chosen %}<span>{{ '%+.3f'|format(-r.vs_chosen.difference) }} {{ ci([-r.vs_chosen.ci[1], -r.vs_chosen.ci[0]]) }}
-            {% if r.vs_chosen.separable %}<span class="chip chip--status" data-status="degraded"><span class="chip__label">separably worse</span></span>{% else %}<span class="chip chip--status" data-status="neutral"><span class="chip__label">tie</span></span>{% endif %}</span>{% else %}—{% endif %}</td>
+            {% if r.vs_chosen.separable %}<span class="chip chip--status" data-status="degraded">{{ icon_alert() }}<span class="chip__label">separably worse</span></span>{% else %}<span class="chip chip--status" data-status="neutral">{{ icon_info() }}<span class="chip__label">tie</span></span>{% endif %}</span>{% else %}—{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>

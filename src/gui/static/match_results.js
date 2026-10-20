@@ -31,10 +31,10 @@
     sources.forEach(function (source) {
       var report = result.sources.find(function (s) { return s.source_id === source; });
       var state = report ? report.state : 'no-response';
-      var icon = state === 'no-response' ? '✕' : state === 'incomplete' ? '⚠' : state === 'empty' ? '○' : '✓';
-      var text = source.toUpperCase()+' · '+state.replaceAll('-', ' ');
+      var tone = state === 'no-response' ? 'danger' : state === 'incomplete' ? 'warning' : state === 'empty' ? 'empty' : 'success';
+      var text = source.toUpperCase()+' · '+(state === 'empty' ? 'answered, nothing found' : state === 'incomplete' ? 'row cap exceeded' : state.replaceAll('-', ' '));
       if (counts) text += state === 'no-response' ? ' · count unknown' : ' · '+(counts[source] || 0)+' matching records'+(state === 'incomplete' ? ' (partial)' : '');
-      var chip = node('span', icon+' '+text, row, 'chip chip--status');
+      var chip = window.SetuState.node(row, tone, text, 'span', 'chip chip--status');
       chip.dataset.status = state === 'no-response' ? 'offline' : state === 'incomplete' ? 'degraded' : state === 'empty' ? 'neutral' : 'healthy';
     });
   }
@@ -93,7 +93,7 @@
     var metric = {direction:result.direction, candidates:result.candidates.length, page:1};
     window.setuMatchMetrics = metric;
     out.replaceChildren();
-    node('h2', (result.complete ? '✓ ' : '⚠ ')+result.message, out);
+    window.SetuState.node(out, result.complete ? 'success' : 'warning', result.message, 'h2');
     var vehicles = result.candidates.filter(function (c) { return c.identity_kind === 'vehicle'; }).length;
     var links = result.record_sets.reduce(function (n, s) { return n+s.total; }, 0);
     node('p', (result.direction === 'reverse' ? result.candidates.length+' matching native records' : result.candidates.length+' candidates · '+vehicles+' registered vehicles · '+links+' evidence links')+' · '+Math.round(result.elapsed_ms)+' ms · '+result.config.version, out, 'tnum');
@@ -109,13 +109,13 @@
     result.sources.forEach(function (s) {
       if (s.snapshot) node('p', s.source_id.toUpperCase()+' · '+s.snapshot.rows_returned+'/'+s.snapshot.cap+
         ' rows · observed '+s.snapshot.observed_at+' · digest '+s.snapshot.digest, out, 'tnum match-meta');
-      if (s.state === 'incomplete') node('p', '⚠ Results incomplete: source row cap exceeded · '+s.source_id+
-        ' · cap '+s.snapshot.cap+' · returned '+s.snapshot.rows_returned, out);
+      if (s.state === 'incomplete') window.SetuState.node(out, 'warning', 'Results incomplete: source row cap exceeded · '+s.source_id+
+        ' · cap '+s.snapshot.cap+' · returned '+s.snapshot.rows_returned);
     });
     (result.input_groups || []).filter(function (g) { return g.inputs.some(function (i) { return i.origin === 'ocr'; }); }).forEach(function (g) {
       node('p', g.count+' of '+g.total+' selected OCR variants read '+g.text, out, 'tnum');
     });
-    if (!result.candidates.length) node('p', result.complete ? '○ No threshold matches in the answered snapshots.' : '⚠ No threshold matches in returned data; source coverage is incomplete.', out);
+    if (!result.candidates.length) window.SetuState.node(out, result.complete ? 'empty' : 'warning', result.complete ? 'No threshold matches in the answered snapshots.' : 'No threshold matches in returned data; source coverage is incomplete.');
     groups(result).forEach(function (group) {
     var section = node('section', null, out, 'match-group');
     section.dataset.group = group.kind;
@@ -132,10 +132,10 @@
       node('h3',c.plate.comparison,head,'tnum');
       var body = node('div',null,card,'rcard__body');
       node('p', c.plate.record.source_id.toUpperCase()+' / '+c.plate.record.relation+' · '+JSON.stringify(c.plate.record.key),body,'tnum');
-      node('p', c.identity_kind === 'vehicle' ? 'Registered vehicle · RTO anchor' : '⚠ Unresolved native record · identity not established',body);
+      window.SetuState.node(body, c.identity_kind === 'vehicle' ? 'registered' : 'unresolved', c.identity_kind === 'vehicle' ? 'Registered vehicle · RTO anchor' : 'Unresolved native record · identity not established');
       node('p','Raw '+c.plate.raw+' · plate '+c.similarity.toFixed(3)+' · rank '+c.rank_score.toFixed(3),body,'tnum');
       var tied = group.candidates.some(function (other) { return other !== c && Math.abs(other.rank_score-c.rank_score) < 1e-12; });
-      if (tied) node('p','⚠ Ambiguous: tied rank; review alternatives',body);
+      if (tied) window.SetuState.node(body,'tied','Ambiguous: tied rank; review alternatives');
       node('p','Context: '+(c.context_agreements.join(', ') || 'no agreements')+' · conflicts: '+
         (c.context_conflicts.join(', ') || 'none observed')+' · missing: '+c.context_missing.join(', '),body);
       details(body,'Plate and context components, origins, conflicts and native evidence',c);
@@ -176,7 +176,7 @@
     event.preventDefault(); var button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     var out = document.querySelector('[data-match-results]');
-    out.replaceChildren(); node('p','ⓘ Reading current snapshots from all five registries…',out);
+    out.replaceChildren(); window.SetuState.node(out,'progress','Reading current snapshots from all five registries…');
     try {
       var start = performance.now();
       var response = await fetch('/match/query',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -188,7 +188,7 @@
       render(out,result);
       Object.assign(window.setuMatchMetrics,{responseBytes:new TextEncoder().encode(raw).length,
         requestMs:received-start,parseMs:parsed-received});
-    } catch (error) { out.replaceChildren(); node('p','⚠ '+error.message+'. Coverage is unknown; refresh to try again.',out); }
+    } catch (error) { out.replaceChildren(); window.SetuState.node(out,'warning',error.message+'. Coverage is unknown; refresh to try again.'); }
     finally { button.disabled = false; }
   });
 })();

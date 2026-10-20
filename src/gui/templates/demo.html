@@ -1,15 +1,11 @@
 {% extends "base.html" %}
-{% from "macros.html" import unavailable_state, error_state %}
+{% from "macros.html" import page_head, unavailable_state, error_state %}
 
 {% block main_attrs %} data-density="compact"{% endblock %}
 
 {% block content %}
 <div class="container view-demo">
-  <header class="demo-head">
-    <p class="eyebrow">Demo controls</p>
-    <h1>Restore the demonstration</h1>
-    <p class="lede">The dashboard warning reports the age of its stored count summary. A page reload does not recompute those counts; resetting the demo rebuilds them from fresh synthetic data.</p>
-  </header>
+  {{ page_head('System · Demo controls', 'Restore the demonstration', 'The dashboard warning reports the age of its stored count summary. A page reload does not recompute those counts; resetting the demo rebuilds them from fresh synthetic data.') }}
 
   {% if action_kind == "unavailable" %}
     {{ unavailable_state("Count refresh", action_message, retry_href="/demo") }}

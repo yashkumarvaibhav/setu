@@ -1,15 +1,13 @@
 {% extends "base.html" %}
-{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
+{% from "macros.html" import page_head, definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
 
 {% block main_attrs %} data-density="compact"{% endblock %}
 
 {% block content %}
 <div class="container view-trace">
-  <header class="trace-head">
-    <p class="eyebrow">Federation trace</p>
-    <h1>{% if canonical %}<span class="tnum">{{ canonical }}</span>{% else %}Federation trace{% endif %}</h1>
+  {% call page_head('Federation · Trace', canonical or 'Federation trace', title_class='tnum' if canonical else '') %}
     {% if query_label %}<p class="hint">Query {{ query_label }} — one request across five isolated registries. Setu sends API requests, never database queries.</p>{% endif %}
-  </header>
+  {% endcall %}
 
   <nav class="tabset" aria-label="Available queries">
     {% for item in query_links %}

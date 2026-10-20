@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import empty_state, unavailable_state, error_state, loading_state, status_chip, source_chip %}
+{% from "macros.html" import page_head, empty_state, unavailable_state, error_state, loading_state, status_chip, source_chip %}
 
 {% macro queue_fields(item) -%}
 <input type="hidden" name="vrn" value="{{ item.vrn }}">
@@ -19,11 +19,7 @@
   </div>
   {% endif %}
 
-  <header class="dash-head">
-    <p class="eyebrow">Enforcement dashboard</p>
-    <h1>Sightings and cases needing review</h1>
-    <p class="lede">Summary counts help spot patterns. File or dismiss a case only after reviewing the current evidence in the queue below.</p>
-  </header>
+  {{ page_head('Federation · Enforcement dashboard', 'Sightings and cases needing review', 'Summary counts help spot patterns. File or dismiss a case only after reviewing the current evidence in the queue below.') }}
 
   {% if notice %}
   <p class="review-notice" aria-live="polite">{{ notice }}</p>

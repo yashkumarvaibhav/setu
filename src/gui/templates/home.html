@@ -1,13 +1,9 @@
 {% extends "base.html" %}
-{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
+{% from "macros.html" import page_head, definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
 
 {% block content %}
 <div class="container">
-  <header class="hero">
-    <p class="eyebrow">Vehicle search</p>
-    <h1>Is this vehicle insured right now?</h1>
-    <p class="lede">Check one vehicle across five isolated registries.</p>
-  </header>
+  {{ page_head('Federation · Vehicle search', 'Is this vehicle insured right now?', 'Check one vehicle across five isolated registries.') }}
 
   <form id="search-form" class="search" role="search" action="/search" method="get" novalidate>
     <div class="field">

@@ -1,6 +1,6 @@
 {% if result %}
-<h2>{{ '✓' if result.complete else '⚠' }} {{ result.message }}</h2>
+{{ notice('success' if result.complete else 'warning', result.message) }}
 <p>{{ result.candidates|length }} candidates. Enable JavaScript for display pages and evidence expansion.</p>
-{% for s in result.sources %}<p>{{ '⚠' if s.state in ['no-response','incomplete'] else '✓' }} {{ s.source_id|upper }} · {{ s.state|replace('-', ' ') }}</p>{% endfor %}
+{% for s in result.sources %}{{ source_chip(s.source_id|upper, s.state) }}{% endfor %}
 <script type="application/json" data-match-payload>{{ result|tojson }}</script>
-{% else %}<p>ⓘ No search yet. Enter a noisy plate to find vehicles and unresolved records across all five registries.</p>{% endif %}
+{% else %}{{ notice('info', 'No search yet. Enter a noisy plate to find vehicles and unresolved records across all five registries.') }}{% endif %}

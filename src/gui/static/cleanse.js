@@ -44,15 +44,15 @@
   var readings = [];
   function clear(message) {
     readings = []; list.replaceChildren(); hidden.value = '';
-    status.textContent = message;
+    window.SetuState.set(status, 'info', message);
   }
   readId.addEventListener('input', function () {
-    if (readings.length) clear('ⓘ Read ID changed; earlier OCR readings were cleared.');
+    if (readings.length) clear('Read ID changed; earlier OCR readings were cleared.');
   });
   button.addEventListener('click', async function () {
     var id = readId.value.trim();
-    if (!/^[0-9]{1,19}$/.test(id)) { status.textContent = '⚠ Enter an ANPR read ID first.'; return; }
-    button.disabled = true; clear('ⓘ Reading the stored ANPR image locally…');
+    if (!/^[0-9]{1,19}$/.test(id)) { window.SetuState.set(status, 'warning', 'Enter an ANPR read ID first.'); return; }
+    button.disabled = true; clear('Reading the stored ANPR image locally…');
     try {
       var response = await fetch('/ocr?read_id=' + encodeURIComponent(id), {
         method: 'POST', headers: {'X-CSRF-Token': root.dataset.csrf}});
@@ -72,11 +72,11 @@
         label.appendChild(document.createTextNode(h.text + ' (OCR ' + h.region_id + '/' + h.variant_id + ')'));
         list.appendChild(label);
       });
-      status.textContent = readings.length
-        ? '✓ ' + readings.length + ' distinct OCR reading(s). Selected readings replace the recorded plate for the witness link.'
-        : '⚠ No plate text read from the image. The recorded plate will be used.';
+      window.SetuState.set(status, 'warning', readings.length
+        ? '' + readings.length + ' distinct OCR reading(s). Selected readings replace the recorded plate for the witness link.'
+        : 'No plate text read from the image. The recorded plate will be used.');
     } catch (error) {
-      clear('⚠ ' + error.message + '. The recorded or typed plate will be used.');
+      clear('' + error.message + '. The recorded or typed plate will be used.');
     } finally { button.disabled = false; }
   });
   preview.addEventListener('submit', function () {

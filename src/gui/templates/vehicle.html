@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field, provenance_value %}
+{% from "macros.html" import page_head, definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field, provenance_value %}
 
 {% macro evidence_table(table, rows, label) -%}
 <div class="tbl-wrap">
@@ -56,8 +56,7 @@
     </p>
   {% elif kind == "found" %}
     <header class="banner" data-verdict="{{ banner.status }}" aria-live="polite">
-      <p class="eyebrow">Vehicle 360</p>
-      <h1 class="tnum">{{ canonical }}</h1>
+      {{ page_head('Federation · Vehicle 360', canonical, title_class='tnum') }}
       {% if banner.status %}
       <div class="status-with-help definition-term">
         {{ status_chip(banner.status, banner.label) }}

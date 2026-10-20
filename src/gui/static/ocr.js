@@ -64,7 +64,7 @@
     document.querySelectorAll('.anpr-preview, [data-typed-results]').forEach(function (e) { e.remove(); });
     byId('plate').value = '';
     document.querySelectorAll('[data-query-context] input').forEach(function (input) { input.value = ''; });
-    busy(false); status.textContent = 'ⓘ New search. Image, raw reads and correction cleared.';
+    busy(false); window.SetuState.set(status, 'info', 'New search. Image, raw reads and correction cleared.');
   }
   byId('ocr-reset').addEventListener('click', reset);
   function show(result) {
@@ -76,12 +76,12 @@
       // Avoid retaining a second copy of the photo in the OCR history.
       delete result.preview_base64; editor.hidden = false;
     }
-    var states = {ok:'✓ OCR hypotheses ready', no_region:'⚠ No plate located. Crop by hand and re-run OCR.',
-      no_text:'⚠ Region found but no text read. Adjust the crop or enter Correct read.',
-      budget:'⚠ OCR time budget hit. Results may be partial; crop tightly and re-run OCR.',
-      engine_error:'⚠ OCR engine unavailable or failed. Enter Correct read or retry.'};
-    status.textContent = states[result.state] + ' · ' + Math.round(result.elapsed_ms) + ' ms · ' +
-      result.calls + ' OCR calls · ' + result.version + (result.truncations.length ? ' · ' + result.truncations.join('; ') : '');
+    var states = {ok:'OCR hypotheses ready', no_region:'No plate located. Crop by hand and re-run OCR.',
+      no_text:'Region found but no text read. Adjust the crop or enter Correct read.',
+      budget:'OCR time budget hit. Results may be partial; crop tightly and re-run OCR.',
+      engine_error:'OCR engine unavailable or failed. Enter Correct read or retry.'};
+    window.SetuState.set(status, result.state === 'ok' ? 'success' : 'warning', states[result.state] + ' · ' + Math.round(result.elapsed_ms) + ' ms · ' +
+      result.calls + ' OCR calls · ' + result.version + (result.truncations.length ? ' · ' + result.truncations.join('; ') : ''));
     byId('ocr-boxes').replaceChildren();
     result.regions.forEach(function (r) {
       var mark = node('div', null, byId('ocr-boxes'), 'ocr-region');
@@ -122,9 +122,9 @@
   }
   async function read(crop) {
     if (active) return;
-    if (!file && !stored) { status.textContent = '⚠ Choose a photo or stored ANPR image first.'; return; }
+    if (!file && !stored) { window.SetuState.set(status, 'warning', 'Choose a photo or stored ANPR image first.'); return; }
     byId('ocr-results').replaceChildren();
-    var current = generation; busy(true); status.textContent = 'ⓘ Locating plates and reading text…';
+    var current = generation; busy(true); window.SetuState.set(status, 'info', 'Locating plates and reading text…');
     var params = new URLSearchParams();
     if (stored) params.set('read_id', stored);
     if (crop) params.set('crop', crop.join(','));
@@ -137,13 +137,13 @@
       if (!response.ok) throw new Error(result.detail || 'OCR unavailable');
       show(result);
     } catch (error) {
-      if (current === generation) status.textContent = '⚠ ' + error.message + '. Adjust the crop, retry or use Correct read.';
+      if (current === generation) window.SetuState.set(status, 'warning', '' + error.message + '. Adjust the crop, retry or use Correct read.');
     } finally { if (current === generation) busy(false); }
   }
   byId('ocr-upload').addEventListener('click', function () {
     var selected = byId('ocr-file').files[0];
-    if (!selected) { status.textContent = '⚠ Choose a JPEG or PNG photo.'; return; }
-    if (selected.size > 10*1024*1024) { status.textContent = '⚠ Image exceeds 10 MiB.'; return; }
+    if (!selected) { window.SetuState.set(status, 'warning', 'Choose a JPEG or PNG photo.'); return; }
+    if (selected.size > 10*1024*1024) { window.SetuState.set(status, 'warning', 'Image exceeds 10 MiB.'); return; }
     // A new input clears older raw reads; crop re-runs retain all earlier reads.
     runs = []; byId('ocr-hypotheses').replaceChildren(); byId('ocr-results').replaceChildren();
     byId('ocr-correction').value = ''; byId('ocr-reason').value = '';
@@ -170,9 +170,9 @@
                 hypothesis:h, image_origin:r.origin};
       });
     });
-    if (queries.length > 32) { status.textContent = '⚠ Select at most 32 raw hypotheses.'; return; }
+    if (queries.length > 32) { window.SetuState.set(status, 'warning', 'Select at most 32 raw hypotheses.'); return; }
     byId('ocr-results').replaceChildren();
-    var current = generation; busy(true); status.textContent = 'ⓘ Reading current snapshots from all five registries and ranking vehicles…';
+    var current = generation; busy(true); window.SetuState.set(status, 'info', 'Reading current snapshots from all five registries and ranking vehicles…');
     var context = window.SetuMatches.context();
     if (stored) context.read_id = Number(stored);
     try {
@@ -183,8 +183,8 @@
       if (current !== generation) return;
       if (!response.ok) throw new Error(result.detail || 'Search unavailable');
       window.SetuMatches.render(byId('ocr-results'), result);
-      status.textContent = '✓ Current search returned. Review source coverage and candidate evidence.';
-    } catch (error) { if (current === generation) status.textContent = '⚠ '+error.message; }
+      window.SetuState.set(status, 'success', 'Current search returned. Review source coverage and candidate evidence.');
+    } catch (error) { if (current === generation) window.SetuState.set(status, 'warning', ''+error.message); }
     finally { if (current === generation) busy(false); }
   });
   // Do not let back/forward cache preserve a transient photo after navigation.

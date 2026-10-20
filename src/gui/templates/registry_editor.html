@@ -15,21 +15,21 @@
   <div class="field"><label for="registry-source">Registry</label><select id="registry-source" name="source">{% for s in ['anpr','rto','insurance','theft','morth'] %}<option value="{{ s }}" {{ 'selected' if source == s else '' }}>{{ s }}</option>{% endfor %}</select></div>
   <div class="field"><label for="registry-relation">Native relation</label><select id="registry-relation" name="relation">
     {% for s, relations in [('anpr',['plate_reads','observed_vehicle','cameras']),('rto',['registration','owner','fitness','hypothecation']),('insurance',['policy','insurer','claim']),('theft',['theft_report','scrappage']),('morth',['enforcement_case','challan'])] %}{% for r in relations %}<option value="{{ r }}" data-source="{{ s }}" {{ 'selected' if relation == r else '' }}>{{ s }} / {{ r }}</option>{% endfor %}{% endfor %}
-  </select></div><button class="btn btn--ghost" type="submit">Load records</button><p data-editor-loading hidden role="status">ⓘ Loading current registry data…</p>
+  </select></div><button class="btn btn--ghost" type="submit">Load records</button><p data-editor-loading hidden role="status">{{ icon_info() }} Loading current registry data…</p>
 </form>
 {% if list_url %}<form method="get" action="/data" class="search-form" data-editor-load>
 <input type="hidden" name="source" value="{{ source }}"><input type="hidden" name="relation" value="{{ relation }}">
 <div class="field"><label for="open-native-key">Open native key</label><input id="open-native-key" name="key" required autocomplete="off"></div><button class="btn btn--ghost" type="submit">Open record</button></form><div class="toolbar"><a class="btn btn--ghost" href="{{ list_url }}">Refresh records</a>{% if new_url and configured %}<a class="btn" href="{{ new_url }}">Insert record</a>{% endif %}</div>{% endif %}
-{% if configured is defined and not configured %}<p>ⓘ Read-only: no write key. Configure {{ source }} in <a href="/sources">Sources</a>.</p>{% endif %}
-{% if request.query_params.get('saved') %}<p role="status">✓ Saved; current record or absence and audit reloaded.</p>{% endif %}
+{% if configured is defined and not configured %}<p>{{ icon_info() }} Read-only: no write key. Configure {{ source }} in <a href="/sources">Sources</a>.</p>{% endif %}
+{% if request.query_params.get('saved') %}<p role="status">{{ icon_check() }} Saved; current record or absence and audit reloaded.</p>{% endif %}
 {% if reload_url %}<p><a class="btn btn--ghost" href="{{ reload_url }}">Reload current record and audit</a></p>{% endif %}
 {% if retained %}<p>Save is disabled. Retained draft:</p><pre class="evidence-json">{{ retained|tojson(indent=2) }}</pre>{% endif %}
 {% if listing %}
-<p role="status">{{ '⚠ ' + source + ' no response; current records unavailable' if listing.state == 'no-response' else '⚠ Results incomplete: source row cap exceeded' if listing.state == 'incomplete' else '✓ Current source snapshot' }}</p>
+<p role="status">{{ source_chip(source, listing.state) }}{% if listing.state == 'no-response' %} {{ source }} no response; current records unavailable{% elif listing.state == 'incomplete' %} Results incomplete: source row cap exceeded{% else %} Current source snapshot{% endif %}</p>
 {% if listing.snapshot %}<p class="tnum">{{ listing.snapshot.rows_returned }} rows · {{ listing.snapshot.observed_at }} · {{ listing.snapshot.digest }}</p>
 <p class="tnum">{{ total }} records in this relation · page {{ list_page }} · 30 per page</p>
 <div class="toolbar">{% if previous_url %}<a class="btn btn--ghost" href="{{ previous_url }}">Previous records</a>{% endif %}{% if next_url %}<a class="btn btn--ghost" href="{{ next_url }}">Next records</a>{% endif %}</div>
-<div class="rcards">{% for r in rows %}<article class="card"><p class="tnum"><strong>{{ r.record.key }}</strong></p><pre class="evidence-json">{{ r.record['values']|tojson(indent=2) }}</pre><a class="btn btn--ghost" href="{{ r.url }}">Edit record</a></article>{% else %}<p>ⓘ No records in this native relation. Insert a synthetic record to begin.</p>{% endfor %}</div>{% endif %}
+<div class="rcards">{% for r in rows %}<article class="card"><p class="tnum"><strong>{{ r.record.key }}</strong></p><pre class="evidence-json">{{ r.record['values']|tojson(indent=2) }}</pre><a class="btn btn--ghost" href="{{ r.url }}">Edit record</a></article>{% else %}<p>{{ icon_info() }} No records in this native relation. Insert a synthetic record to begin.</p>{% endfor %}</div>{% endif %}
 {% endif %}
 {% if fields %}
 <section class="card"><h2>{{ source }} / {{ relation }} · {{ 'Insert record' if action == 'insert' else key }}</h2>
@@ -42,17 +42,18 @@
 {% for g, members in groups.items() %}<fieldset class="native-group"><legend>{{ g }}</legend><p class="match-meta">Nested object in the stored document; each part is saved as its own field.</p><div class="context-fields">{% for a in members %}{{ native_field(a) }}{% endfor %}</div></fieldset>{% endfor %}
 {% if source == 'anpr' and relation == 'plate_reads' and action == 'insert' %}<div class="field"><label for="synthetic-image">Synthetic plate for generated image (optional, reserved ZZ block)</label><input id="synthetic-image" name="synthetic_image_plate" value="ZZ0AAA0001"><small>Separate creation evidence. Recorded plate_text stays raw. Leave blank for no reconstructible image.</small></div>{% endif %}
 <div class="field"><label for="native-reason">Reason</label><input id="native-reason" name="reason" required maxlength="500"></div>
-<div class="toolbar"><button class="btn" type="submit" name="action" value="{{ action }}">Review {{ 'insert' if action == 'insert' else 'changes' }}</button>{% if action != 'insert' %}<button class="btn btn--danger" type="submit" name="action" value="delete">Review deletion</button>{% endif %}</div><p data-editor-loading hidden role="status">ⓘ Reading current values for review…</p>
+<div class="toolbar"><button class="btn" type="submit" name="action" value="{{ action }}">Review {{ 'insert' if action == 'insert' else 'changes' }}</button>{% if action != 'insert' %}<button class="btn btn--danger" type="submit" name="action" value="delete">Review deletion</button>{% endif %}</div><p data-editor-loading hidden role="status">{{ icon_info() }} Reading current values for review…</p>
 </form>{% endif %}</section>
 {% endif %}
 {% if review %}<section class="card"><h2>Review {{ action }} · {{ source }} / {{ relation }}</h2>
 <h3>Before and affected child records</h3><pre class="evidence-json">{{ state|tojson(indent=2) if state else 'Expected absence' }}</pre>
+{{ diff_table(state['values'] if state else none, body['values'] if action != 'delete' else none) }}
 <h3>{{ 'Delete scope' if action == 'delete' else 'After values' }}</h3><pre class="evidence-json">{{ body['values']|tojson(indent=2) }}</pre>
 {% if action == 'delete' %}<p>{% if source == 'morth' %}Delete this one JSON document; the audit keeps its full before-image for conditional Undo.{% else %}Delete this row and the listed children for ANPR reads, RTO registrations or insurance policies. Parents with other dependencies are refused.{% endif %} No other registry is changed.</p>{% endif %}
 {% if source == 'rto' and relation == 'registration' and action == 'update' %}<p>A plate-key change updates the listed fitness and hypothecation references in this same RTO transaction. Independent registries keep their evidence.</p>{% endif %}
 <p>Reason: {{ body.reason }}</p>
 <form method="post" action="/data/save" data-editor-save><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="source" value="{{ source }}"><input type="hidden" name="relation" value="{{ relation }}"><input type="hidden" name="key" value="{{ key }}"><input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="draft" value="{{ draft }}">
 <label class="part-b-confirm"><input type="checkbox" name="confirmed" value="yes" required> I confirm these synthetic values and the affected child records.</label>
-<button type="submit" class="btn">{{ 'Delete record' if action == 'delete' else 'Save record' }}</button><p data-editor-loading hidden role="status">ⓘ Saving once; waiting for the owning registry…</p></form></section>{% endif %}
+<button type="submit" class="btn">{{ 'Delete record' if action == 'delete' else 'Save record' }}</button><p data-editor-loading hidden role="status">{{ icon_info() }} Saving once; waiting for the owning registry…</p></form></section>{% endif %}
 {% if audit %}<h2>Change history</h2>{% for a in audit.entries %}<details><summary class="tnum">Audit {{ a.audit_ref }} · {{ a.at }} · {{ a.actor }} · {{ a.reason }}</summary><pre class="evidence-json">{{ a|tojson(indent=2) }}</pre></details>{% else %}<p>No application changes for this native locator.</p>{% endfor %}{% endif %}
 </section>

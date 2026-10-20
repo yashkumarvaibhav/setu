@@ -36,7 +36,7 @@ def _unused_reset() -> str:
 def test_demo_is_a_distinct_primary_navigation_destination() -> None:
     html = _client(refresh=_unused_refresh, reset=_unused_reset).get("/demo").text
     assert 'href="/demo"' in html
-    assert 'aria-label="Demo controls"' in html
+    assert 'href="/demo" class="rail__link is-active" aria-current="page"' in html
     assert 'aria-current="page"' in html
     assert "Reset synthetic demo data" in html
     assert "page reload" in html.lower()

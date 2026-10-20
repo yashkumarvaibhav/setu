@@ -1,11 +1,11 @@
 {% extends "base.html" %}
+{% from "macros.html" import page_head, scope_chip, registry_problem, notice, icon_info, icon_check, icon_alert, source_chip, diff_table %}
 {% block extra_scripts %}<script src="{{ static_url('part_b.js') }}" defer></script><script src="{{ static_url('match_results.js') }}" defer></script><script src="{{ static_url('ocr.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div class="container part-b">
-  <nav class="toolbar" aria-label="Part B"><a class="btn btn--ghost" href="/match">Find vehicles</a> <a class="btn btn--ghost" href="/match/evidence">Matching evidence</a> <a class="btn btn--ghost" href="/data">Registry data</a> <a class="btn btn--ghost" href="/sources">Sources</a> <a class="btn btn--ghost" href="/cleanse">Cleanse</a></nav>
-  <h1>{{ title.split(' — ')[0] }}</h1>
-  {% if error %}<div class="state-panel" role="alert"><h2>⚠ {{ error }}</h2></div>{% endif %}
-  {% if message %}<p role="status">ⓘ {{ message }}</p>{% endif %}
+  {% call page_head('Step 1 of 5' if page == 'match' else 'Step 2 of 5' if page == 'records' else 'Step 4 of 5' if page == 'data' else 'System', title.split(' — ')[0]) %}{{ scope_chip('live') }}{% endcall %}
+  {% if error %}{{ registry_problem(error, status_code) }}{% endif %}
+  {% if message %}{{ notice('info', message) }}{% endif %}
 
   {% if page == 'sources' %}
   <p>Attach registries using their private laptop IP. A blank Write key keeps reads available. All five registries support audited native editing; each needs its own write key.</p>
@@ -20,35 +20,61 @@
   {% if source_list %}<ul>{% for source in source_list.sources %}<li><strong>{{ source.source_id }}</strong>: {{ source.address or 'Unattached' }} — {{ 'Write access configured' if source.write_configured else 'Read-only: no write key' }}</li>{% endfor %}</ul>{% endif %}
   {% elif page == 'match' %}
   <p>Plate image or text · current coverage: <strong>all five registries</strong>. Ranked similarities offer candidates for review; they do not establish identity or file cases.</p>
-  <details class="card anpr-picker"{% if selected_read %} open{% endif %}>
-    <summary class="btn btn--ghost">Use ANPR image</summary>
+  <section data-ocr data-csrf="{{ csrf }}" data-read="{{ selected_read or '' }}" data-preview="{{ image.proxy_url if image and image.state == 'available' else '' }}">
+    <div class="card input-card">
+      <div class="segmented" role="tablist" aria-label="Plate input" data-input-tabs>
+        {% for key, label in [('typed','Type plate'),('upload','Upload photo'),('anpr','Use ANPR image')] %}
+        {% set chosen = (key == 'anpr' if selected_read else key == 'typed') %}
+        <button type="button" class="segmented__tab" role="tab" id="tab-{{ key }}" aria-controls="panel-{{ key }}" aria-selected="{{ 'true' if chosen else 'false' }}" tabindex="{{ '0' if chosen else '-1' }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+      <div class="tabpanel" role="tabpanel" id="panel-typed" aria-labelledby="tab-typed">  <form id="typed-search" method="post" action="/match" class="search-form" data-match-form data-csrf="{{ csrf }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field"><label for="plate">Type plate</label><input id="plate" name="plate" maxlength="128" value="{{ query|default('') }}" required></div>
+    <button type="submit" class="btn">Find vehicles</button>
+  </form>
+</div>
+      <div class="tabpanel" role="tabpanel" id="panel-upload" aria-labelledby="tab-upload">
+    <div class="field"><label for="ocr-file">Upload photo</label><input id="ocr-file" type="file" accept="image/jpeg,image/png"></div>
+        <button type="button" class="btn" id="ocr-upload">Read uploaded photo</button>
+      </div>
+      <div class="tabpanel" role="tabpanel" id="panel-anpr" aria-labelledby="tab-anpr">
     <p>View a capture from its owning registry and compare it with the recorded text.</p>
     <form method="get" action="/match" data-image-picker>
       <div class="field"><label for="image-read">ANPR read ID</label><input id="image-read" name="read_id" type="number" min="1" max="9223372036854775807" value="{{ selected_read or 900060 }}" required></div>
       <button class="btn" type="submit">Preview ANPR image</button>
-      <p role="status" data-image-loading hidden>ⓘ Loading ANPR image…</p>
+      <p role="status" data-image-loading hidden>{{ icon_info() }} Loading ANPR image…</p>
     </form>
     {% if image %}
     <section class="anpr-preview" aria-label="ANPR image evidence">
       <h2 class="tnum">ANPR read {{ image.read_id }}</h2>
       <p>Recorded text: <code>{{ image_record['values'].plate_text }}</code></p>
       {% if image.state == 'available' %}
-      <p role="status" data-image-status>ⓘ Loading image…</p>
+      <p role="status" data-image-status>{{ icon_info() }} Loading image…</p>
       <img data-anpr-image src="{{ image.proxy_url }}" width="{{ image.width }}" height="{{ image.height }}" alt="Synthetic plate capture owned by ANPR for read {{ image.read_id }}">
       <p class="tnum">Captured {{ image.captured_at }} · {{ image.width }} × {{ image.height }} · {{ image.byte_size }} bytes · {{ image.degradation }}</p>
       <details><summary>Image provenance and content hash</summary><pre class="evidence-json">{{ image|tojson(indent=2) }}</pre></details>
-      {% else %}<p role="status">⚠ Image unavailable. {{ image.reason }}.</p>{% endif %}
+      {% else %}<p role="status">{{ icon_alert() }} Image unavailable. {{ image.reason }}.</p>{% endif %}
     </section>
-    {% elif not selected_read %}<p>ⓘ No image selected. Enter a read ID to preview its source evidence.</p>{% endif %}
-  </details>
-  <section class="card" data-ocr data-csrf="{{ csrf }}" data-read="{{ selected_read or '' }}" data-preview="{{ image.proxy_url if image and image.state == 'available' else '' }}" data-density="compact">
+    {% elif not selected_read %}<p>{{ icon_info() }} No image selected. Enter a read ID to preview its source evidence.</p>{% endif %}
+    {% if image and image.state == 'available' %}<button type="button" class="btn btn--ghost" id="ocr-stored">Read ANPR image {{ image.read_id }}</button>{% endif %}
+      </div>
+    </div>
+  <fieldset class="card" data-query-context>
+    <legend>Context you can see (optional)</legend>
+    <p>Supply make, model, colour or body visible in the photo. Only supply registration jurisdiction if independently known. Near-agreements are scored; conflicts and missing values remain visible. Context changes ordering, never plate eligibility. Stored ANPR searches also use that read's observed context.</p>
+    <div class="context-fields">{% for field in ['make','model','colour','body','jurisdiction'] %}
+      <div class="field"><label for="context-{{ field }}">{{ field|capitalize }}</label><input id="context-{{ field }}" name="{{ field }}" maxlength="128" form="typed-search" autocomplete="off"></div>
+    {% endfor %}</div>
+  </fieldset>
+    <section class="card ocr-workspace" data-density="compact">
     <h2>Read a plate from an image</h2>
     <p>JPEG or PNG · up to 10 MiB / 20 million pixels. Local OCR keeps several possible reads. Confidence is uncalibrated; review the image. Photos and reads last only in this view.</p>
-    <div class="field"><label for="ocr-file">Upload photo</label><input id="ocr-file" type="file" accept="image/jpeg,image/png"></div>
-    <div class="toolbar"><button type="button" class="btn" id="ocr-upload">Read uploaded photo</button>
-    {% if image and image.state == 'available' %}<button type="button" class="btn btn--ghost" id="ocr-stored">Read ANPR image {{ image.read_id }}</button>{% endif %}
+
+    <div class="toolbar">
+
     <button type="button" class="btn btn--ghost" id="ocr-reset">Start new search</button></div>
-    <p role="status" id="ocr-status">ⓘ No image processed. Upload a photo or read the selected ANPR image.</p>
+    <p role="status" id="ocr-status">{{ icon_info() }} No image processed. Upload a photo or read the selected ANPR image.</p>
     <div id="ocr-editor" hidden>
       <p>Drag a rectangle over the plate, or enter crop edges below as percentages of the reoriented image. Include every line; omit the IND strip and hologram when possible.</p>
       <div class="ocr-image" id="ocr-image-wrap"><img id="ocr-preview" alt="Active transient plate input for visual review" draggable="false"><div id="ocr-boxes" aria-hidden="true"></div><div id="ocr-crop" hidden></div></div>
@@ -63,19 +89,8 @@
       <button type="submit" class="btn">Find vehicles from selected reads</button>
     </form>
     <div id="ocr-results" aria-live="polite"></div>
+    </section>
   </section>
-  <fieldset class="card" data-query-context>
-    <legend>Context you can see (optional)</legend>
-    <p>Supply make, model, colour or body visible in the photo. Only supply registration jurisdiction if independently known. Near-agreements are scored; conflicts and missing values remain visible. Context changes ordering, never plate eligibility. Stored ANPR searches also use that read's observed context.</p>
-    <div class="context-fields">{% for field in ['make','model','colour','body','jurisdiction'] %}
-      <div class="field"><label for="context-{{ field }}">{{ field|capitalize }}</label><input id="context-{{ field }}" name="{{ field }}" maxlength="128" form="typed-search" autocomplete="off"></div>
-    {% endfor %}</div>
-  </fieldset>
-  <form id="typed-search" method="post" action="/match" class="search-form" data-match-form data-csrf="{{ csrf }}">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <div class="field"><label for="plate">Type plate</label><input id="plate" name="plate" maxlength="128" value="{{ query|default('') }}" required></div>
-    <button type="submit" class="btn">Find vehicles</button>
-  </form>
   <section data-match-results data-typed-results data-density="compact" aria-live="polite">
     {% include 'match_summary.html' %}
   </section>
@@ -90,11 +105,11 @@
   {% elif page == 'data' %}
   {% if native_editor %}{% include 'registry_editor.html' %}{% else %}
   <p>ANPR / plate_reads · edit one existing plate_text. Other fields remain native evidence. Read history before acting on an uncertain write.</p>
-  {% if request.query_params.get('saved') %}<p role="status">✓ Saved ANPR read {{ record.key.read_id if record else '' }}; current record and audit reloaded.</p>{% endif %}
+  {% if request.query_params.get('saved') %}<p role="status">{{ icon_check() }} Saved ANPR read {{ record.key.read_id if record else '' }}; current record and audit reloaded.</p>{% endif %}
   {% if reload_id %}<p><a class="btn btn--ghost" href="/data/{{ reload_id }}">Reload current record and audit</a></p>{% endif %}
   {% if blocked %}<p>Save is disabled until the current record and audit have been read.</p>{% if draft is defined %}<p>Retained draft plate_text: <code>{{ draft }}</code></p>{% endif %}{% endif %}
   {% if listing %}
-    <p>{{ '⚠ ANPR no response' if listing.state == 'no-response' else '⚠ Results incomplete: source row cap exceeded' if listing.state == 'incomplete' else '✓ Current ANPR snapshot' }}</p>
+    <p>{{ source_chip('ANPR', listing.state) }}{% if listing.state == 'incomplete' %} Results incomplete: source row cap exceeded{% endif %}</p>
     {% if listing.snapshot %}<p class="tnum">{{ listing.snapshot.rows_returned }} rows · {{ listing.snapshot.observed_at }} · {{ listing.snapshot.digest }}</p>
     <ul>{% for r in listing.snapshot.records if r.relation == 'plate_reads' %}<li class="tnum"><a class="btn btn--ghost" href="/data/{{ r.key.read_id }}">Edit record {{ r.key.read_id }}</a> — {{ r['values'].plate_text }}</li>{% else %}<li>No existing ANPR reads in this snapshot.</li>{% endfor %}</ul>{% endif %}
   {% endif %}
@@ -111,7 +126,7 @@
     <label class="part-b-confirm"><input type="checkbox" name="confirmed" value="yes" required> I confirm this before and after change to the synthetic ANPR read.</label>
     <button type="submit" class="btn">Save plate_text</button>
   </form>
-  {% else %}<p>ⓘ Read-only: no write key. Configure ANPR access in <a href="/sources">Sources</a>.</p>{% endif %}
+  {% else %}<p>{{ icon_info() }} Read-only: no write key. Configure ANPR access in <a href="/sources">Sources</a>.</p>{% endif %}
   </section>
   <h2>Change history</h2><p>Application edits are audited. Direct SQLite edits have no fabricated application audit.</p>
   {% for a in audit.entries %}<details><summary class="tnum">Audit {{ a.audit_ref }} · {{ a.at }} · {{ a.actor }} · {{ a.reason }}</summary><pre class="evidence-json">{{ a|tojson(indent=2) }}</pre></details>{% else %}<p>No application edits for this read.</p>{% endfor %}
