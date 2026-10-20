@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from pathlib import Path
 
 import httpx
@@ -73,13 +74,20 @@ def match_vehicles(
         raise ValueError("Type a plate containing letters or digits (up to 128 characters)")
     held = catalog if catalog is not None else SourceCatalog.from_app(root)
     cfg = config if config is not None else load_config(root)
-    with ThreadPoolExecutor(max_workers=5) as executor:
-        reports = tuple(
-            executor.map(
-                lambda source: fetch_snapshot(held, source),
-                ("rto", "anpr", "insurance", "theft", "morth"),
+    with ExitStack() as stack:
+        if held.client is None:
+            # One disposable pool per search avoids five independent trust-store loads.
+            # Every source still receives one fresh GET; no client/cache survives this call.
+            held = SourceCatalog(
+                held.registrations, client=stack.enter_context(httpx.Client()), app_root=root
             )
-        )
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            reports = tuple(
+                executor.map(
+                    lambda source: fetch_snapshot(held, source),
+                    ("rto", "anpr", "insurance", "theft", "morth"),
+                )
+            )
     ranked = rank_all(
         queries,
         tuple(r.snapshot for r in reports if r.snapshot is not None),

@@ -15,7 +15,7 @@ agreed on a column name; this is the bridge, and it is built to show its working
 ## The assignment
 
 **CSE656 — Information Integration and Applications · Project 1 (identification of uninsured
-vehicles) · Part A.**
+vehicles) · Parts A and B.**
 
 | Name | Roll number | Role |
 |---|---|---|
@@ -54,129 +54,37 @@ than a claim in a report.
 The single-machine setup binds to `127.0.0.1`. In the four-laptop Docker demo a registry
 publishes its wrapper port so its peers can reach it over the Wi-Fi; the operator console
 stays on `localhost`, and the databases stay inside Docker with no published ports at all.
-Part A wrapper reads expose synthetic data; ANPR now also supports an authenticated,
-audited plate-text edit (see [Part B first slice](docs/part-b-first-slice.md)). Read access is a
-registry's public API and nothing else.
+All wrapper reads expose synthetic data. All five registries support authenticated native
+editing, cleansing Apply, audit and conditional Undo; main reaches them only over HTTP.
 
 | | |
 |---|---|
 | GUI | 7200 |
 | Mediator | 7100 |
 | Wrappers | 7101 `anpr` · 7102 `insurance` · 7103 `rto` · 7104 `theft` · 7105 `morth` |
-| PostgreSQL (container) | 7106 |
-| MariaDB (container) | 7107 |
+| PostgreSQL (native development host port) | 7106 |
+| MariaDB (native development host port) | 7107 |
 
-The two database containers use Setu's own port band rather than 5432 and 3306 so they cannot
-collide with anything else on the host.
+Native development publishes the two SQL engines on loopback 7106/7107. The portable
+Compose demo leaves SQL unpublished; 5432/3306 are internal container ports only.
 
 ---
 
 ## Four-laptop demo — Windows, Linux or macOS with Docker
 
-For the new two-source typed search and audited ANPR edit, follow the
-[Part B first-slice demo](docs/part-b-first-slice.md) after starting main/RTO/ANPR.
-It includes the Sources form, source-host key display, direct SQLite edit and outage checks.
-
-[Live native editors](docs/part-b/editing.md) at `/data` now cover ANPR, RTO and
-insurance, including reviewed RTO plate-key/child changes, source-local audits and
-stale-save rejection. [Direct host SQL/SQLite examples](docs/part-b/direct-edits.md)
-include insert, modify, restore, delete and rollback without typing credentials.
-
-Current [five-source matching in both directions](docs/part-b/matching.md) extends
-that first slice with OCR agreement groups, independent fuzzy context, all native
-alternatives and compact local display pages. The [performance report](docs/part-b/matching-performance.json)
-publishes dense-query size and timing.
-
-The pure Part B [similarity measures](docs/part-b/measures.md) document the lecture
-examples, exact conventions and discrepancies. The [matching benchmark](docs/part-b/benchmark.md)
-(SETU-0068) compares every measure and four hand-set combinations on entity-disjoint
-validation/test splits and freezes the live method; `/match/evidence` explains it in two
-minutes, and `uv run python tools/match_benchmark.py reproduce --out var/match-repro`
-re-runs it.
-[Lossless course blocking](docs/part-b/blocking.md) now indexes both vehicle retrieval
-and ANPR evidence, with exhaustive equality tests, typed traces and latency evidence.
-[Cleansing preview and Ripple Down Rules](docs/part-b/cleansing.md) (`/cleanse`) previews
-make/model/colour/body corrections with plate-linked witnesses and acquires versioned
-rule exceptions on main; it never writes to a registry.
-
-
-Everyone runs the same Linux image, so every command below is identical in Windows
-PowerShell, a Linux terminal and macOS Terminal. Python and uv run inside the image;
-you install neither.
-
-The demo deliberately **starts empty**. The console comes up reporting five registries
-that did not answer, and you attach them one at a time while it stays open. That opening
-is the argument the project is making: a source that did not answer is not a source that
-answered nothing (`§14.2`), and a system that was already complete when the examiner
-arrived cannot show the difference.
-
-Who hosts what is yours to choose — the commands take registry names, so one laptop can
-host one registry or several.
-
-| Laptop | Hosts | Tells the console laptop |
-|---|---|---|
-| Yash | the console (`main`), `anpr`, `theft` | — |
-| Pinaksh | `insurance` | their Wi-Fi IP |
-| Harsha | `rto` | their Wi-Fi IP |
-| Priyanshu | `morth` | their Wi-Fi IP |
-
-### 1. Install Docker, once per laptop
-
-Docker Desktop runs Linux containers on Windows and macOS; Linux uses Docker Engine with
-Compose. These commands are verified on Compose v2.27 — install the current Docker release
-rather than reusing an old one. No Ubuntu terminal is needed on Windows.
-Installers: [Windows](https://docs.docker.com/desktop/setup/install/windows-install/) ·
-[macOS](https://docs.docker.com/desktop/setup/install/mac-install/) ·
+This is the **Part B runbook**. Each laptop needs the Git and Docker/Compose already
+used for Part A, plus a browser on the console laptop. Python 3.12, uv, Tesseract,
+OpenCV, Pillow and the SQL clients run inside the one image; install none on the host.
+Windows uses PowerShell and Docker Desktop in Linux-container mode; macOS uses Terminal
+and Docker Desktop; Linux uses its terminal and Docker Engine with Compose. Start Docker
+first. `git --version` and `docker compose version` must work. Setup links if needed:
+[Windows](https://docs.docker.com/desktop/setup/install/windows-install/),
+[macOS](https://docs.docker.com/desktop/setup/install/mac-install/),
 [Linux](https://docs.docker.com/engine/install/).
 
-**Windows — PowerShell.** If it offers to install or update WSL, or to reboot, finish that
-first and reopen PowerShell.
+### 1. Everyone clones or updates, then builds the same image
 
-```powershell
-winget install --exact --id Git.Git
-winget install --exact --id Docker.DockerDesktop
-docker compose version
-```
-
-**Ubuntu Linux — terminal.** Skip the Docker block if `docker compose version` already
-works; other distributions use their own steps from the Linux link above.
-
-```bash
-sudo apt-get update && sudo apt-get install -y git curl ca-certificates
-sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
-Types: deb
-URIs: https://download.docker.com/linux/ubuntu
-Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
-Components: stable
-Architectures: $(dpkg --print-architecture)
-Signed-By: /etc/apt/keyrings/docker.asc
-EOF
-sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-sudo systemctl start docker
-sudo usermod -aG docker "$USER" && newgrp docker
-```
-
-Docker must work as your own login. Follow
-[Docker's post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/)
-if it does not, rather than running Setu as root.
-
-**macOS — Terminal.** Install Docker Desktop from the link above (Apple silicon or Intel)
-and open it.
-
-```bash
-xcode-select --install
-open -a Docker
-docker compose version
-```
-
-### 2. Everyone: clone and build
-
-The repository is private, so use your own GitHub access when asked. On an existing
-checkout, stop it first (section 8) and `git pull --ff-only` instead of cloning.
+Fresh checkout, using your existing GitHub access:
 
 ```sh
 git clone https://github.com/yashkumarvaibhav/setu.git
@@ -184,196 +92,212 @@ cd setu
 docker build -t setu-demo:local .
 ```
 
-If a native Setu installation is running on this laptop, stop it with `bin/setu down`
-first — the same ports cannot serve two installations.
+Existing Part A checkout: **keep the same directory, project name, `.demo/` and Docker
+volumes**. Stop, pull and rebuild. Never add `-v`, run `seed`, delete a marker, or run
+`configure` again during an upgrade. Native users stop `bin/setu down` before Docker
+uses these ports; native and Docker stores are separate installations.
 
-### 3. Registry laptops: one command
+```sh
+docker compose -f compose.demo.yaml --profile "*" down
+git pull --ff-only
+docker build -t setu-demo:local .
+```
 
-Name the registries this laptop hosts. Nothing else: no addresses, no passwords, no
-configuration file, and no waiting for the rest of the team. The first start generates
-that registry's own synthetic store and its own database password inside its own volume;
-later starts keep both.
+One image serves every role and any nonempty registry combination. First start creates
+only the named sources, their private keys/audits and synthetic images. A populated
+volume is migrated in place, never automatically reseeded. Cold ANPR image generation
+may take several minutes; its health check allows four minutes before counting failures.
+Main allows three minutes for initial health, with up to 60 seconds for each main service
+to finish cold imports.
+
+### 2. Literal commands per laptop, including Part A volume upgrades
+
+The assignments are movable. These commands use the team's existing four-laptop layout.
+All command blocks in this section work unchanged in PowerShell, Linux and macOS.
+For **new volumes**, just run the first `up` command: Part B fixtures install automatically.
+For **existing Part A volumes**, run the complete block once: `up` migrates, `stop` pauses
+only the owning wrapper, `run --rm ... demo-data` adds synthetic Part B rows, and the last
+`up` resumes it. SQL engines remain available during the insert-only install. Repeating
+an untouched install inserts zero rows. If a demo key was edited, installation refuses
+the collision and preserves it; inspect that record rather than resetting the volume.
+
+**Yash — main, ANPR and theft.** Keep the existing `.demo/runtime.env`. On a new console
+only, create it with section 3 first.
+
+```sh
+docker compose --env-file .demo/runtime.env -f compose.demo.yaml up -d --wait main anpr theft
+docker compose -f compose.demo.yaml stop anpr theft
+docker compose -f compose.demo.yaml run --rm anpr demo-data anpr
+docker compose -f compose.demo.yaml run --rm theft demo-data theft
+docker compose --env-file .demo/runtime.env -f compose.demo.yaml up -d --wait main anpr theft
+```
+
+**Pinaksh — insurance.**
 
 ```sh
 docker compose -f compose.demo.yaml up -d --wait insurance
+docker compose -f compose.demo.yaml stop insurance
+docker compose -f compose.demo.yaml run --rm insurance demo-data insurance
+docker compose -f compose.demo.yaml up -d --wait insurance
 ```
 
-Harsha runs the same line with `rto`, Priyanshu with `morth`. Hosting two registries is
-the same command with two names — they stay separate stores on separate ports:
+**Harsha — RTO.**
 
 ```sh
-docker compose -f compose.demo.yaml up -d --wait insurance morth
+docker compose -f compose.demo.yaml up -d --wait rto
+docker compose -f compose.demo.yaml stop rto
+docker compose -f compose.demo.yaml run --rm rto demo-data rto
+docker compose -f compose.demo.yaml up -d --wait rto
 ```
 
-Then read this laptop's Wi-Fi IP and send it to whoever runs the console:
+**Priyanshu — MoRTH.**
 
-| | |
-|---|---|
-| Windows | `ipconfig` — IPv4 Address under **Wireless LAN adapter Wi-Fi** |
-| Linux | `ip -4 address` — the `inet` on `wlan0`/`wlp…`, without the `/24` |
-| macOS | `ipconfig getifaddr en0` (try `en1` if that is empty) |
+```sh
+docker compose -f compose.demo.yaml up -d --wait morth
+docker compose -f compose.demo.yaml stop morth
+docker compose -f compose.demo.yaml run --rm morth demo-data morth
+docker compose -f compose.demo.yaml up -d --wait morth
+```
 
-Ignore Docker, WSL and loopback addresses. Allow the connection if the OS firewall asks.
+To host a different combination, name it in the same command, for example
+`docker compose -f compose.demo.yaml up -d --wait insurance morth`. They retain separate
+stores, processes, keys and ports. A source host needs no peer address or operator login.
 
-### 4. Console laptop: choose a login, then start
+### 3. New console only: choose the existing operator login mechanism
 
-Once, to set the operator username and a password of at least 14 characters (typed twice,
-hidden). This laptop's login is the one the demo uses.
+Skip this on a console that already has `.demo/runtime.env`. The password is typed twice,
+hidden, and must have at least 14 characters. The resulting file contains only the GUI
+login verifier and main's signing secret, never a registry database credential.
 
-**Windows — PowerShell:**
+**Windows PowerShell:**
 
 ```powershell
 mkdir .demo
 docker run --rm -it -v "${PWD}/.demo:/output" setu-demo:local configure
 ```
 
-**Linux/macOS — Terminal** (your own user id, so the file belongs to you):
+**Linux/macOS:**
 
-```bash
-mkdir .demo
+```sh
+mkdir -p .demo
 docker run --rm -it --user "$(id -u):$(id -g)" -v "${PWD}/.demo:/output" setu-demo:local configure
 ```
 
-Start any registries this laptop hosts, then the console:
+Now use Yash's `up` command in section 2. Open <http://127.0.0.1:7200>, log in and open
+**Find vehicles → Sources**. A new main starts with five **no response** states and can
+open before the other laptops start. Part B `/match` works independently of Part A schema
+review: before attachment it says **Results incomplete**, not an insured/uninsured verdict.
+
+### 4. Each registry host displays its own write key and Wi-Fi address
+
+Run only the lines for registries this laptop owns. Share keys privately with the console
+operator; do not paste them into URLs, shell arguments, screenshots, source files or logs.
 
 ```sh
-docker compose -f compose.demo.yaml up -d --wait anpr theft
-docker compose --env-file .demo/runtime.env -f compose.demo.yaml up -d --wait main
+docker compose -f compose.demo.yaml exec anpr python -m manage.container write-token anpr
+docker compose -f compose.demo.yaml exec theft python -m manage.container write-token theft
+docker compose -f compose.demo.yaml exec insurance python -m manage.container write-token insurance
+docker compose -f compose.demo.yaml exec rto python -m manage.container write-token rto
+docker compose -f compose.demo.yaml exec morth python -m manage.container write-token morth
 ```
 
-`.demo/runtime.env` holds the operator login and this install's API secret. It never holds
-a database password — the console is not allowed to reach a registry's store (`§4.7`), only
-its wrapper. Keep it private; it is gitignored, and every laptop generates its own.
+Read the host's Wi-Fi IPv4: Windows `ipconfig` (**Wireless LAN adapter Wi-Fi**), Linux
+`ip -4 address` (`wlan…`/`wlp…`), macOS `ipconfig getifaddr en0` (try `en1` if empty).
+Ignore Docker/WSL/loopback addresses. On the console's Sources page, select the registry,
+enter that private IP and its key in the optional **Write key** password field, then
+**Attach source**. Repeat for all five, including ANPR/theft at Yash's own Wi-Fi IP.
+Wrapper ports are chosen automatically: 7101–7105. GUI stays on loopback 7200;
+mediator and SQL ports are unpublished in this Compose deployment.
 
-**Open <http://localhost:7200> and log in now, before attaching anything.** Go to
-**Sources**: all five registries are listed, and every one reads **no response**. That is
-the demo's starting position, not a fault — the console knows the federation has five
-members and knows it has heard from none of them.
+Expected result: **Write access configured**, with that source answering. The key field
+clears; reload shows configured/not-configured, never the key. Empty means read-only on a
+new endpoint and preserves the existing key for the same endpoint. A wrong key shows
+**Write key rejected: read-only** while reads still work. Replacing an endpoint clears
+its old key unless a new one is supplied. No separate terminal authorization is required.
+If attach fails, check the owning host's wrapper health and private firewall rule; campus
+Wi-Fi can block peers. Do not disable the whole firewall or assume a ping proves HTTP.
 
-Searching `ZZ0AAA0001` at this point answers **"Mapping review incomplete"** rather than a
-verdict. That is correct and worth pointing at: no registry has been profiled yet, so
-there are no mappings to compile, and the console will not manufacture an answer out of a
-schema it has never seen. A *verdict* of Insufficient evidence needs mappings first — you
-will see the real one in section 6, when a registry that was answering stops.
+### 5. Run the Part B demonstration
 
-### 5. Console laptop: attach the registries one at a time
+At **Find vehicles**, type `ZZOABA006O` and inspect raw alternatives and completeness.
+Use ANPR read `900060` for stored-image OCR, or upload a transient JPEG/PNG, retain raw
+hypotheses and optionally enter a manual correction with its reason. Image evidence
+travels from the owning ANPR wrapper over HTTP; OCR runs locally on main. Edited legacy
+reads without reconstructible images say unavailable rather than receiving invented evidence.
 
-One command per registry, with its name and that laptop's Wi-Fi IP. Reload the GUI between
-them: each one turns its own chip to answering and leaves the rest alone.
+Open **Registry data** (`/data`) and select any of the five sources. Insert a synthetic
+row, review the before/after and save; modify it, then delete it. Keep required FK values
+from the owning registry. `/audit` shows source-local history and **Undo change**.
+At `/cleanse`, scan current data, review supported corrections, Apply explicitly, then
+Undo from the audit. A later direct edit makes an old Save/Undo conflict. A timeout says
+**Write outcome unknown**: reload that record and its audit before another action.
+MoRTH additionally discloses **Record changed; audit failed — reload and inspect**:
+its atomic document replacement and later audit append are separate operations, so that
+gap has no automatic Undo. Approximate matches never merge identities or file cases.
+
+Each source host can demonstrate direct committed edits while its wrapper keeps serving:
 
 ```sh
-docker compose -f compose.demo.yaml exec main python -m manage.container connect insurance 10.20.30.12
-docker compose -f compose.demo.yaml exec main python -m manage.container connect rto 10.20.30.13
-docker compose -f compose.demo.yaml exec main python -m manage.container connect morth 10.20.30.14
-docker compose -f compose.demo.yaml exec main python -m manage.container connect anpr 10.20.30.11
-docker compose -f compose.demo.yaml exec main python -m manage.container connect theft 10.20.30.11
+docker compose -f compose.demo.yaml exec anpr python -m manage.part_b_verify mutations --source anpr --path direct --pause
+docker compose -f compose.demo.yaml exec insurance python -m manage.part_b_verify mutations --source insurance --path direct --pause
+docker compose -f compose.demo.yaml exec rto python -m manage.part_b_verify mutations --source rto --path direct --pause
+docker compose -f compose.demo.yaml exec theft python -m manage.part_b_verify mutations --source theft --path direct --pause
+docker compose -f compose.demo.yaml exec morth python -m manage.part_b_verify mutations --source morth --path direct --pause
 ```
 
-Replace the example addresses with the real ones. Each command reports what answered and
-what is still missing:
+Each command uses only its owning store, prints the exact plate to search after each
+insert/modify/delete, and reports `baseline_restored: true` at the end. Search that raw
+plate at `/match` and `/match/records`, then **Refresh results** at each pause. After Delete,
+its named row disappears; independent approximate matches can remain. Probe keys are
+reserved (`PARTB-GATE-0071`, read `990071`, RTO `ZZ0PBA0071`/`ZZ9PBA9971`); collision or an
+independent modification stops the probe for inspection. Direct writes create no fictitious
+application audit. [Literal native SQL/SQLite/locked JSON](docs/part-b/direct-edits.md) and
+[reproducible container evidence](docs/part-b/demo.md) explain both paths and restoration.
 
-```
-  insurance  10.20.30.12:7102  answering (MARIADB)
-  still to attach: anpr, morth, rto, theft
-```
-
-The console stays open throughout and no container is recreated. Attaching refuses a
-loopback or public address, an address nothing answers on, and — the one that saves a demo
-— an address whose wrapper says it is a *different* registry, which is what two laptops
-swapping IPs looks like.
-
-The fifth one does the remaining work by itself: it captures the profiling snapshot,
-installs the mapping baseline and rebuilds the dashboard counts. That takes about two
-minutes and prints its progress:
-
-```
-  rto  10.20.30.13:7103  answering (POSTGRESQL)
-  all five registries attached — building mappings...
-  mappings installed; reloading the mediator
-  rebuilding dashboard counts (about two minutes)
-  dashboard ready
-```
-
-The mediator reloads once here, because the mapping baseline was installed while it was
-already running. It takes a second or two, the GUI stays up, and it happens before anyone
-has searched for anything.
-
-Reload and search `ZZ0AAA0001` again: **Insured**, with all five registries answering.
-To see the whole federation at any point:
-
-```sh
-docker compose -f compose.demo.yaml exec main python -m manage.container sources
-```
-
-### 6. Show what an outage does
-
-This is the point of the project, so run it. The insurance laptop stops its registry:
+Stop insurance on its host, refresh both directions and see **Results incomplete**, insurance
+**no response**. Start it again without reattachment:
 
 ```sh
 docker compose -f compose.demo.yaml stop insurance
+docker compose -f compose.demo.yaml up -d --wait insurance
 ```
 
-Search `ZZ0AAA0001` again on the console. The verdict falls back to **Insufficient
-evidence**, the insurance chip reads **no response**, and no MoRTH case is filed —
-the system refuses to call a vehicle uninsured on the strength of a registry that never
-answered. Start it again and the verdict returns to **Insured**; nobody re-runs `connect`.
+An answered-empty snapshot is separate from that outage. A 10,000-row cap hit says
+**Results incomplete: source row cap exceeded** and cannot claim exhaustive matches.
+Every refresh reads one new compressed snapshot from each source and builds current
+request-local indexes/statistics. No reseed, restart, cache expiry or manual rebuild is needed.
+Dense `ZZ0AAA0001` uses the frozen live threshold and keeps all evidence behind local display
+pages. [Measurements and physical-acceptance status](docs/part-b/demo.md) state what was run.
+
+Part A schema review, Vehicle 360, counts and case filing remain available. On a new main,
+after all five GUI attachments, this one-time command installs its initial mappings/counts
+(replace the example with Yash's Wi-Fi IP). It preserves the already attached write key:
 
 ```sh
-docker compose -f compose.demo.yaml start insurance
+docker compose -f compose.demo.yaml exec main python -m manage.container connect anpr 10.20.30.11
 ```
 
-If a registry never answers from the console but works locally, check that laptop's
-firewall for its wrapper port (7101–7105). That is a host firewall question, not a campus
-Wi-Fi restriction — peer connections on this network are known to work.
+It can take a few minutes and reloads the mediator once for those initial mappings. This
+is not a prerequisite for Part B matching/editing, and is never a refresh step after data
+changes. See the [Part A walkthrough](docs/08-gui-demo.md) for the original federation views.
 
-### 7. Taking over a registry
-
-Any laptop can host any registry (`D-046`). If Pinaksh's machine dies, Priyanshu starts
-insurance beside MoRTH and the console is pointed at the new address — one command each:
-
-```sh
-docker compose -f compose.demo.yaml up -d --wait insurance        # on Priyanshu's laptop
-docker compose -f compose.demo.yaml exec main python -m manage.container connect insurance 10.20.30.14
-```
-
-Priyanshu's existing MoRTH store is untouched; the newly taken insurance role starts from
-a fresh synthetic baseline in its own volume. Filed cases and review history live on the
-laptop that held them — re-pointing an address is not a backup, and the system does not
-pretend otherwise.
-
-To drop a registry without replacing it, `... exec main python -m manage.container
-disconnect insurance`. It returns to no response.
-
-### 8. Stop, restart, update and read logs
-
-Everyone stops their own laptop's containers. **Do not add `-v`** — that deletes this
-demo's stores, filed cases and review decisions.
-
-```sh
-docker compose -f compose.demo.yaml --profile "*" down
-```
-
-`--profile "*"` is required: a plain `down` leaves profiled containers running. If an older
-Compose rejects the wildcard, name the profiles you started instead, for example
-`--profile insurance --profile morth down`.
-
-For the next demo, keep `.demo/` and the volumes, then repeat from section 3 — the console
-remembers which registries were attached, and only addresses that changed need attaching
-again. For a code update: stop, `git pull --ff-only`, rebuild with
-`docker build -t setu-demo:local .`, start again. Do not re-run `configure`; it refuses
-anyway, because regenerated secrets would no longer match the stores you kept.
+### 6. Stop, restart, inspect and move state
 
 ```sh
 docker compose -f compose.demo.yaml ps
 docker compose -f compose.demo.yaml logs --tail 50
+docker compose -f compose.demo.yaml --profile "*" down
 ```
 
-A registry whose store exists but whose `var/<name>.initialized` marker is missing refuses
-to start rather than silently reseeding over real demo history.
+Do not add `-v`: that deletes source rows, cases, audits, images and capabilities, and main's
+review/rules/configuration. On restart, use the same section 2 `up` line, without repeating
+demo installation. Attachments and keys persist. [State transfer](docs/part-b/state-transfer.md)
+lists each source's complete volumes and archive/restore commands. Starting an empty registry
+on another laptop creates a fresh synthetic store; pointing main at it does not move history.
 
-On the project VM the existing tunnel still forwards `setu.yashkumarvaibhav.me` to its own
-loopback 7200. Running the console on a laptop gives you `localhost`; it does not move that
-domain.
+Native installation remains supported below and in [distributed hosting](docs/distributed-hosting.md).
+Its new `bin/setu demo-data <registry>` command migrates/adds Part B data only to a stopped,
+locally owned source. Docker is the supported demo-day path on all three host OS families.
 
 ---
 
@@ -398,7 +322,12 @@ curl -LsSf https://astral.sh/uv/install.sh | sh    # if uv is not present
 uv sync                 # create the environment from uv.lock
 bin/setu configure      # choose the operator login; generate this install's secrets
 bin/setu provision      # create the five isolated stores (idempotent)
-bin/setu seed           # rebuild the five source stores from generated data
+bin/setu seed           # NEW install only: replace the five synthetic source stores
+bin/setu demo-data anpr # add Part B fixtures to a stopped owned store, without reseeding
+bin/setu demo-data theft
+bin/setu demo-data insurance
+bin/setu demo-data rto
+bin/setu demo-data morth
 bin/setu baseline       # accept the declared GAV pairings (required — see below)
 bin/setu up             # start all seven services: 5 wrappers + mediator + GUI
 uv run python -m src.mediator.matview --rebuild   # counts for the dashboard (~2 min)

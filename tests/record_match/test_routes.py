@@ -82,10 +82,15 @@ def chain(tmp_path: Path, anpr: AnprSource, monkeypatch: pytest.MonkeyPatch) -> 
             state["writes"] += 1
             if state["drop_write_reply"]:
                 raise httpx.ReadTimeout("response lost after commit")
+        # TestClient already decoded gzip; do not label the decoded body as wire bytes.
         return httpx.Response(
             response.status_code,
             content=response.content,
-            headers=dict(response.headers),
+            headers={
+                k: v
+                for k, v in response.headers.items()
+                if k not in {"content-encoding", "content-length"}
+            },
         )
 
     transport = httpx.Client(transport=httpx.MockTransport(dispatch))
@@ -318,4 +323,3 @@ def test_wrapper_image_routes_reject_foreign_refs_traversal_and_invalid_ids(chai
         conn.execute("UPDATE plate_reads SET image_ref='foreign' WHERE read_id=1")
     assert wrapper.get(info.wrapper_reference).status_code == 404
     assert "Image unavailable" in chain.gui.get("/match?read_id=1").text
-

@@ -137,8 +137,9 @@ class Manager:
             environment=environment,
             scrub_keys=SENSITIVE_ENV_KEYS,
         )
-        # ANPR may build its source-owned synthetic images before opening its port.
-        self._wait_ready(spec, pid, timeout_s=180.0 if name == "anpr" else 8.0)
+        # ANPR renders assets; main imports the complete matcher/OCR surface on cold start.
+        timeout = 180.0 if name == "anpr" else 60.0 if name in {"mediator", "gui"} else 8.0
+        self._wait_ready(spec, pid, timeout_s=timeout)
         return pid
 
     def stop(self, name: str) -> None:

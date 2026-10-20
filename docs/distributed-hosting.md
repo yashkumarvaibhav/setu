@@ -23,6 +23,28 @@ GUI stays at `http://127.0.0.1:7200` on Yash's machine; mediator stays on
 `127.0.0.1:7100`. PostgreSQL 7106 and MariaDB 7107 also stay on loopback.
 The source wrappers bind to the owner's specified private interface IP.
 
+## Native Part B upgrade
+
+The Docker demo-day route is in the README. Existing native installs keep `.env`, `var/`
+and their owned SQL volumes. Stop the old processes before pulling, so `up` cannot retain a still-running
+old interpreter. On each native host:
+
+```sh
+bin/setu down
+git pull --ff-only
+uv sync
+bin/setu up
+```
+
+The last command starts owned SQL engines and new wrappers with idempotent migrations. Stop each owned wrapper with
+`bin/setu stop theft` (substitute its name), run `bin/setu demo-data theft`, then
+`bin/setu start theft`. Repeat only for owned registries; remote and running sources are
+refused. SQL engines must remain running during their demo-data install. Repeating an
+untouched install inserts zero rows; edited demo-key collisions are refused. Never use
+`seed`, `seed-local --yes` or `provision --reset` as an upgrade: these replace data.
+Existing edits, cases, audit, keys, images and main rules are retained. Native Windows
+continues to mean WSL2; the Docker route uses PowerShell without host Python/SQL tools.
+
 ## 1. Make the machines reachable
 
 Use a shared LAN with peer traffic allowed, or a private VPN. Being connected to

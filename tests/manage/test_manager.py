@@ -46,8 +46,7 @@ def _isolated_registry() -> ServiceRegistry:
         compose_project=source.compose_project,
         compose_file=source.compose_file,
         services=tuple(
-            service.model_copy(update={"port": next(ports)})
-            for service in source.services
+            service.model_copy(update={"port": next(ports)}) for service in source.services
         ),
     )
 
@@ -130,7 +129,8 @@ def test_down_releases_every_service_port(fleet: Manager) -> None:
 
 @pytest.mark.skipif(shutil.which("lsof") is None, reason="optional system lsof unavailable")
 def test_macos_inspection_supports_real_lifecycle(
-    fleet: Manager, monkeypatch: pytest.MonkeyPatch,
+    fleet: Manager,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Use real ps/lsof against isolated stubs, including repeat start and stop."""
     monkeypatch.setattr(sys, "platform", "darwin")
@@ -263,9 +263,7 @@ def test_bin_setu_stubs_up_stop_start_down(tmp_path: Path) -> None:
             "gui",
         }
         healthy_services = [
-            line
-            for line in status.splitlines()
-            if line.split() and line.split()[0] in named
+            line for line in status.splitlines() if line.split() and line.split()[0] in named
         ]
         assert len(healthy_services) == 7
         assert all("HEALTHY" in line for line in healthy_services)
@@ -277,13 +275,9 @@ def test_bin_setu_stubs_up_stop_start_down(tmp_path: Path) -> None:
             capture_output=True,
             text=True,
         ).stdout
-        insurance_line = next(
-            line for line in stopped.splitlines() if line.startswith("insurance")
-        )
+        insurance_line = next(line for line in stopped.splitlines() if line.startswith("insurance"))
         assert "down" in insurance_line
-        assert "HEALTHY" in next(
-            line for line in stopped.splitlines() if line.startswith("anpr")
-        )
+        assert "HEALTHY" in next(line for line in stopped.splitlines() if line.startswith("anpr"))
 
         started = subprocess.run(
             [str(SETU), "--root", str(tmp_path), "start", "insurance"],
@@ -351,3 +345,15 @@ def test_the_probe_reads_three_kinds_of_health_body() -> None:
         assert unreadable.status == "unreadable", body
         assert unreadable.status != "HEALTHY"
         assert unreadable.detail, "an unreadable body must say what could not be read"
+
+
+def test_main_startup_allows_cold_imports_without_extending_small_wrapper_waits(monkeypatch):
+    from unittest.mock import Mock
+
+    fleet = Manager(APP_ROOT, stubs=True, engines=False)
+    monkeypatch.setattr("manage.manager.start_process", Mock(return_value=123456))
+    wait = Mock()
+    monkeypatch.setattr(fleet, "_wait_ready", wait)
+    for name, budget in [("mediator", 60.0), ("gui", 60.0), ("anpr", 180.0), ("theft", 8.0)]:
+        fleet.start(name)
+        assert wait.call_args.kwargs["timeout_s"] == budget

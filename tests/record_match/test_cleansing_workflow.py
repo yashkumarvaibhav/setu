@@ -119,11 +119,22 @@ def workflow(anpr, tmp_path, monkeypatch):
         if s is None:
             other = {7104: "theft", 7105: "morth"}[req.url.port]
             return httpx.Response(200, json=make_snapshot(other, []).model_dump(mode="json"))
-        return clients[s].request(
+        response = clients[s].request(
             req.method,
             req.url.path + ("?" + req.url.query.decode() if req.url.query else ""),
             content=req.content,
             headers=dict(req.headers),
+        )
+
+        # TestClient already decoded gzip; do not label the decoded body as wire bytes.
+        return httpx.Response(
+            response.status_code,
+            content=response.content,
+            headers={
+                k: v
+                for k, v in response.headers.items()
+                if k not in {"content-encoding", "content-length"}
+            },
         )
 
     transport = httpx.Client(transport=httpx.MockTransport(dispatch))
