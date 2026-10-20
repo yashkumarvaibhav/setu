@@ -80,7 +80,7 @@ mediator once. Wait for **dashboard ready**. An existing mapping snapshot says
 **mappings already built**. Part B matching/editing needs no mapping bootstrap.
 Never rerun this as a refresh after a mutation.
 
-## Timed demo: approximately 10–12 minutes after setup
+## Timed demo: approximately 12–15 minutes after setup
 
 Allow cold startup/image generation and mapping bootstrap **before** this timer.
 Dense matching can take about 15 seconds and returns a large complete evidence array.
@@ -110,14 +110,14 @@ Wait for the completion/source states; do not keep pressing Submit.
    `ZZ0ABA0061`, and no-match `ZZ9QQQ9999` are separate queries. Approximate alternatives
    remain candidates; they never file a case. Dense `ZZOAAAOOO1`/`ZZ0AAA0001` is optional
    here if time permits; keep all results and evidence.
-5. **4:15–6:00, each host in turn:** execute the direct mutation command on its card
+5. **4:15–8:00, each host in turn:** execute the direct mutation command on its card
    with `--pause`. At each Insert/Modify/Delete pause, Yash searches the printed
    `search_plate` at `/match` and **Noisy records** (`/match/records`), then
    **Refresh results**. Locate the printed native key and actual new value, not only
    the total count. After Delete that row is absent; other approximate matches can
    remain. Each probe ends `baseline_restored: true`. Run all five; the longer full
    acceptance below additionally repeats each through GUI review/save.
-6. **6:00–8:00, Yash:** `/cleanse`, **One ANPR read**, `900060` →
+6. **8:00–10:00, Yash:** `/cleanse`, **One ANPR read**, `900060` →
    **Preview corrections**. Review `ZZOABA006O→ZZ0ABA0060`, `TST MODEL→TEST MODEL`,
    `BLU→BLUE`, source hashes, image evidence, RTO witnesses and **RDR path**.
    **Review all confident proposals (up to 100 rows)** → review rows → confirm →
@@ -125,16 +125,16 @@ Wait for the completion/source states; do not keep pressing Submit.
    **Registry data**. **Audit & Undo** shows actor, before/after, rule and evidence.
    Undo the observed-vehicle change first, then the plate change; the exact noisy
    values return. Do not call a preview a completed correction.
-7. **8:00–9:00, Pinaksh and Yash:** Pinaksh stops insurance using his card; refresh
+7. **10:00–11:00, Pinaksh and Yash:** Pinaksh stops insurance using his card; refresh
    both matching directions: **Results incomplete**, insurance **no response**.
    In a bootstrapped `/vehicle/ZZ0ABA0060`, expect **Insufficient evidence**.
    No fine from silence. Pinaksh starts insurance; refresh without reattaching.
-8. **9:00–10:00, Yash:** restart his multi-registry services with the command below.
+8. **11:00–12:00, Yash:** restart his multi-registry services with the command below.
    Sign in again if needed; read the same rows, stored image, audit/Undo, rule version
    and configured keys. Toggle both themes, use Tab/Shift+Tab/Enter/Space/arrow keys,
    and narrow to about 390 pixels. Focus stays visible; tables scroll within their
    containers. Native checkbox/radio Space toggles; radio arrows change selection.
-9. **10:00–12:00, Harsha and Yash:** show the nested `GT` exception and a live
+9. **12:00–15:00, Harsha and Yash:** show the nested `GT` exception and a live
    cornerstone check as below; perform the stale-write/Undo check. If time is short,
    do these in the full acceptance rehearsal before the demonstration.
 

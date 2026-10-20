@@ -33,7 +33,7 @@ Each probe must end `baseline_restored: true`. A collision or independent edit s
 Direct edits have no fabricated application audit. Use the [shared GUI matrix steps](../rehearsal.md#full-acceptance-guidirect-matrix-unforeseen-values-and-conflicts) for the second path.
 
 After all five GUI attachments, run README's one-time Part A mapping bootstrap if this is a new main; use your actual Wi-Fi IP.
-The [shared demo script](../rehearsal.md#timed-demo-approximately-1012-minutes-after-setup) gives the literal browser values.
+The [shared demo script](../rehearsal.md#timed-demo-approximately-1215-minutes-after-setup) gives the literal browser values.
 
 Restart this multi-registry laptop without reset:
 

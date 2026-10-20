@@ -1,0 +1,9 @@
+{
+  "out": "/tmp/setu0073-match-repro",
+  "ocr": "reused committed raw OCR hypotheses",
+  "validation.json": "identical (timings excluded)",
+  "selection.json": "identical (timings excluded)",
+  "test.json": "identical (timings excluded)",
+  "dense.json": "identical (timings excluded)",
+  "match": true
+}

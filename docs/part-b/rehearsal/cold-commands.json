@@ -1,0 +1,288 @@
+{
+  "scope": "literal README commands, fresh clone/config and independently named disposable volumes on one Linux host",
+  "commands": [
+    {
+      "command": "git fetch /home/yashkumarvaibhav/Desktop/IIITD/00_SEM3/CSE656-IIA/Project/app main",
+      "elapsed_s": 0.137,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "From /home/yashkumarvaibhav/Desktop/IIITD/00_SEM3/CSE656-IIA/Project/app\n * branch            main       -> FETCH_HEAD\n"
+    },
+    {
+      "command": "git merge --ff-only FETCH_HEAD",
+      "elapsed_s": 0.169,
+      "exit_code": 0,
+      "stdout": "Updating e7a15fb..dcc118f\nFast-forward\n README.md                                          |   5 +\n docs/part-b/cleansing.md                           |  13 +-\n docs/part-b/laptops/harsha.md                      |  38 ++\n docs/part-b/laptops/pinaksh.md                     |  47 ++\n docs/part-b/laptops/priyanshu.md                   |  38 ++\n docs/part-b/laptops/yash.md                        |  55 ++\n docs/part-b/rehearsal-results.md                   |  18 +\n docs/part-b/rehearsal.md                           | 255 ++++++++\n docs/part-b/rehearsal/layout-regression.md         |  23 +\n docs/part-b/rehearsal/narrow-after.json            |  36 ++\n docs/part-b/rehearsal/narrow-before.png            | Bin 0 -> 35374 bytes\n docs/part-b/rehearsal/narrow-bounds-before.json    | 150 +++++\n .../rehearsal/ocr-correction-dark-390-after.png    | Bin 0 -> 43418 bytes\n .../rehearsal/ocr-correction-light-390-after.png   | Bin 0 -> 36457 bytes\n docs/part-b/rehearsal/results.json                 | 674 +++++++++++++++++++++\n .../rehearsal/stored-correction-dark-390.png       | Bin 0 -> 57362 bytes\n docs/part-b/rehearsal/typed-dark-390.png           | Bin 0 -> 39310 bytes\n docs/part-b/rehearsal/typed-dark.png               | Bin 0 -> 109727 bytes\n docs/part-b/rehearsal/typed-light-390.png          | Bin 0 -> 40563 bytes\n docs/part-b/rehearsal/typed-light.png              | Bin 0 -> 100201 bytes\n .../rehearsal/uploaded-two-regions-dark-390.png    | Bin 0 -> 32758 bytes\n src/gui/static/shell.css                           |   2 +\n tools/evaluation_rehearsal.py                      | 413 +++++++++++++\n 23 files changed, 1763 insertions(+), 4 deletions(-)\n create mode 100644 docs/part-b/laptops/harsha.md\n create mode 100644 docs/part-b/laptops/pinaksh.md\n create mode 100644 docs/part-b/laptops/priyanshu.md\n create mode 100644 docs/part-b/laptops/yash.md\n create mode 100644 docs/part-b/rehearsal-results.md\n create mode 100644 docs/part-b/rehearsal.md\n create mode 100644 docs/part-b/rehearsal/layout-regression.md\n create mode 100644 docs/part-b/rehearsal/narrow-after.json\n create mode 100644 docs/part-b/rehearsal/narrow-before.png\n create mode 100644 docs/part-b/rehearsal/narrow-bounds-before.json\n create mode 100644 docs/part-b/rehearsal/ocr-correction-dark-390-after.png\n create mode 100644 docs/part-b/rehearsal/ocr-correction-light-390-after.png\n create mode 100644 docs/part-b/rehearsal/results.json\n create mode 100644 docs/part-b/rehearsal/stored-correction-dark-390.png\n create mode 100644 docs/part-b/rehearsal/typed-dark-390.png\n create mode 100644 docs/part-b/rehearsal/typed-dark.png\n create mode 100644 docs/part-b/rehearsal/typed-light-390.png\n create mode 100644 docs/part-b/rehearsal/typed-light.png\n create mode 100644 docs/part-b/rehearsal/uploaded-two-regions-dark-390.png\n create mode 100644 tools/evaluation_rehearsal.py\n",
+      "stderr": ""
+    },
+    {
+      "command": "docker build -t setu-demo:local .",
+      "elapsed_s": 4.309,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "age-1  6/10] RUN uv sync --frozen --no-dev\n#12 CACHED\n\n#13 [stage-1  7/10] COPY src ./src\n#13 DONE 0.1s\n\n#14 [stage-1  8/10] COPY config ./config\n#14 DONE 0.1s\n\n#15 [stage-1  9/10] COPY docs ./docs\n#15 DONE 0.1s\n\n#16 [stage-1 10/10] COPY bin ./bin\n#16 DONE 0.1s\n\n#17 exporting to image\n#17 exporting layers\n#17 exporting layers 0.8s done\n#17 exporting manifest sha256:5b6bf147cf3f98b665184f8b66908128bba4c701d1d5c021d24fe5b0e83d3295 0.0s done\n#17 exporting config sha256:b26964e2e03d4f66fe49b66b4ca36690b00c8aee1446ae64e5aefc370c29bdd0 0.0s done\n#17 exporting attestation manifest sha256:8b1acd38134fb550fa80333ff796766bf98868b5e30845b245a654aaf4eb951e 0.0s done\n#17 exporting manifest list sha256:f8e0e417e1ac7a0e781c2f5e48b502f25295df15e9f29f82066bbe24ddfc3072 0.0s done\n#17 naming to docker.io/library/setu-demo:local\n#17 naming to docker.io/library/setu-demo:local done\n#17 unpacking to docker.io/library/setu-demo:local\n#17 unpacking to docker.io/library/setu-demo:local 0.3s done\n#17 DONE 1.3s\n"
+    },
+    {
+      "command": "docker compose --env-file .demo/runtime.env -f compose.demo.yaml up -d --wait main",
+      "elapsed_s": 6.575,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Network setu-rehearsal-cold-0073_default Creating \n Network setu-rehearsal-cold-0073_default Creating \n Volume setu-rehearsal-cold-0073_main-state Creating \n Volume setu-rehearsal-cold-0073_main-state Creating \n Volume setu-rehearsal-cold-0073_main-state Created \n Volume setu-rehearsal-cold-0073_main-state Created \n Network setu-rehearsal-cold-0073_default Created \n Network setu-rehearsal-cold-0073_default Created \n Container setu-rehearsal-cold-0073-main-1 Creating \n Container setu-rehearsal-cold-0073-main-1 Created \n Container setu-rehearsal-cold-0073-main-1 Starting \n Container setu-rehearsal-cold-0073-main-1 Started \n Container setu-rehearsal-cold-0073-main-1 Waiting \n Container setu-rehearsal-cold-0073-main-1 Healthy \n"
+    },
+    {
+      "command": "docker compose --env-file .demo/runtime.env -f compose.demo.yaml up -d --wait main anpr theft",
+      "elapsed_s": 80.859,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " setu-rehearsal-cold-0073_theft-state Creating \n Volume setu-rehearsal-cold-0073_anpr-state Created \n Volume setu-rehearsal-cold-0073_anpr-state Created \n Container setu-rehearsal-cold-0073-anpr-1 Creating \n Volume setu-rehearsal-cold-0073_theft-state Created \n Volume setu-rehearsal-cold-0073_theft-state Created \n Container setu-rehearsal-cold-0073-theft-1 Creating \n Container setu-rehearsal-cold-0073-anpr-1 Created \n Container setu-rehearsal-cold-0073-theft-1 Created \n Container setu-rehearsal-cold-0073-theft-1 Starting \n Container setu-rehearsal-cold-0073-anpr-1 Starting \n Container setu-rehearsal-cold-0073-theft-1 Started \n Container setu-rehearsal-cold-0073-anpr-1 Started \n Container setu-rehearsal-cold-0073-theft-1 Waiting \n Container setu-rehearsal-cold-0073-anpr-1 Waiting \n Container setu-rehearsal-cold-0073-main-1 Waiting \n Container setu-rehearsal-cold-0073-main-1 Healthy \n Container setu-rehearsal-cold-0073-theft-1 Healthy \n Container setu-rehearsal-cold-0073-anpr-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml up -d --wait insurance",
+      "elapsed_s": 37.612,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "iner setu-rehearsal-cold-0073-insurance-1 Created \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Starting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Started \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Exited \n Container setu-rehearsal-cold-0073-mariadb-1 Starting \n Container setu-rehearsal-cold-0073-mariadb-1 Started \n Container setu-rehearsal-cold-0073-mariadb-1 Waiting \n Container setu-rehearsal-cold-0073-mariadb-1 Healthy \n Container setu-rehearsal-cold-0073-insurance-1 Starting \n Container setu-rehearsal-cold-0073-insurance-1 Started \n Container setu-rehearsal-cold-0073-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-mariadb-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Exited \n Container setu-rehearsal-cold-0073-mariadb-1 Healthy \n Container setu-rehearsal-cold-0073-insurance-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml up -d --wait rto",
+      "elapsed_s": 16.848,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " \n Container setu-rehearsal-cold-0073-rto-1 Creating \n Container setu-rehearsal-cold-0073-rto-1 Created \n Container setu-rehearsal-cold-0073-secrets-rto-1 Starting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Started \n Container setu-rehearsal-cold-0073-secrets-rto-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Exited \n Container setu-rehearsal-cold-0073-postgres-1 Starting \n Container setu-rehearsal-cold-0073-postgres-1 Started \n Container setu-rehearsal-cold-0073-postgres-1 Waiting \n Container setu-rehearsal-cold-0073-postgres-1 Healthy \n Container setu-rehearsal-cold-0073-rto-1 Starting \n Container setu-rehearsal-cold-0073-rto-1 Started \n Container setu-rehearsal-cold-0073-postgres-1 Waiting \n Container setu-rehearsal-cold-0073-rto-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Exited \n Container setu-rehearsal-cold-0073-postgres-1 Healthy \n Container setu-rehearsal-cold-0073-rto-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml up -d --wait morth",
+      "elapsed_s": 12.151,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Volume setu-rehearsal-cold-0073_morth-state Creating \n Volume setu-rehearsal-cold-0073_morth-state Creating \n Volume setu-rehearsal-cold-0073_morth-state Created \n Volume setu-rehearsal-cold-0073_morth-state Created \n Container setu-rehearsal-cold-0073-morth-1 Creating \n Container setu-rehearsal-cold-0073-morth-1 Created \n Container setu-rehearsal-cold-0073-morth-1 Starting \n Container setu-rehearsal-cold-0073-morth-1 Started \n Container setu-rehearsal-cold-0073-morth-1 Waiting \n Container setu-rehearsal-cold-0073-morth-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml stop anpr theft",
+      "elapsed_s": 0.724,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Container setu-rehearsal-cold-0073-theft-1 Stopping \n Container setu-rehearsal-cold-0073-anpr-1 Stopping \n Container setu-rehearsal-cold-0073-theft-1 Stopped \n Container setu-rehearsal-cold-0073-anpr-1 Stopped \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml run --rm anpr demo-data anpr",
+      "elapsed_s": 13.053,
+      "exit_code": 0,
+      "stdout": "anpr: inserted 0 demo rows; existing rows preserved\n",
+      "stderr": " Container setu-rehearsal-cold-0073-anpr-run-3fd27bd5e899 Creating \n Container setu-rehearsal-cold-0073-anpr-run-3fd27bd5e899 Created \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml run --rm theft demo-data theft",
+      "elapsed_s": 8.545,
+      "exit_code": 0,
+      "stdout": "theft: inserted 0 demo rows; existing rows preserved\n",
+      "stderr": " Container setu-rehearsal-cold-0073-theft-run-41442c7b6c9d Creating \n Container setu-rehearsal-cold-0073-theft-run-41442c7b6c9d Created \n"
+    },
+    {
+      "command": "docker compose --env-file .demo/runtime.env -f compose.demo.yaml up -d --wait main anpr theft",
+      "elapsed_s": 6.985,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Container setu-rehearsal-cold-0073-main-1 Running \n Container setu-rehearsal-cold-0073-anpr-1 Starting \n Container setu-rehearsal-cold-0073-theft-1 Starting \n Container setu-rehearsal-cold-0073-anpr-1 Started \n Container setu-rehearsal-cold-0073-theft-1 Started \n Container setu-rehearsal-cold-0073-anpr-1 Waiting \n Container setu-rehearsal-cold-0073-main-1 Waiting \n Container setu-rehearsal-cold-0073-theft-1 Waiting \n Container setu-rehearsal-cold-0073-main-1 Healthy \n Container setu-rehearsal-cold-0073-anpr-1 Healthy \n Container setu-rehearsal-cold-0073-theft-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml stop insurance",
+      "elapsed_s": 0.756,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Container setu-rehearsal-cold-0073-insurance-1 Stopping \n Container setu-rehearsal-cold-0073-insurance-1 Stopped \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml run --rm insurance demo-data insurance",
+      "elapsed_s": 11.275,
+      "exit_code": 0,
+      "stdout": "insurance: inserted 0 demo rows; existing rows preserved\n",
+      "stderr": " Container setu-rehearsal-cold-0073-mariadb-1 Running \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Starting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Started \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Exited \n Container setu-rehearsal-cold-0073-mariadb-1 Waiting \n Container setu-rehearsal-cold-0073-mariadb-1 Healthy \n Container setu-rehearsal-cold-0073-insurance-run-08cf10fbec13 Creating \n Container setu-rehearsal-cold-0073-insurance-run-08cf10fbec13 Created \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml up -d --wait insurance",
+      "elapsed_s": 9.293,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Container setu-rehearsal-cold-0073-mariadb-1 Running \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Starting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Started \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Exited \n Container setu-rehearsal-cold-0073-mariadb-1 Waiting \n Container setu-rehearsal-cold-0073-mariadb-1 Healthy \n Container setu-rehearsal-cold-0073-insurance-1 Starting \n Container setu-rehearsal-cold-0073-insurance-1 Started \n Container setu-rehearsal-cold-0073-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-mariadb-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-mariadb-1 Healthy \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Exited \n Container setu-rehearsal-cold-0073-insurance-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml stop rto",
+      "elapsed_s": 0.63,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Container setu-rehearsal-cold-0073-rto-1 Stopping \n Container setu-rehearsal-cold-0073-rto-1 Stopped \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml run --rm rto demo-data rto",
+      "elapsed_s": 9.619,
+      "exit_code": 0,
+      "stdout": "rto: inserted 0 demo rows; existing rows preserved\n",
+      "stderr": " Container setu-rehearsal-cold-0073-postgres-1 Running \n Container setu-rehearsal-cold-0073-secrets-rto-1 Starting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Started \n Container setu-rehearsal-cold-0073-secrets-rto-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Exited \n Container setu-rehearsal-cold-0073-postgres-1 Waiting \n Container setu-rehearsal-cold-0073-postgres-1 Healthy \n Container setu-rehearsal-cold-0073-rto-run-bb4f076f4519 Creating \n Container setu-rehearsal-cold-0073-rto-run-bb4f076f4519 Created \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml up -d --wait rto",
+      "elapsed_s": 8.376,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Container setu-rehearsal-cold-0073-postgres-1 Running \n Container setu-rehearsal-cold-0073-secrets-rto-1 Starting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Started \n Container setu-rehearsal-cold-0073-secrets-rto-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Exited \n Container setu-rehearsal-cold-0073-postgres-1 Waiting \n Container setu-rehearsal-cold-0073-postgres-1 Healthy \n Container setu-rehearsal-cold-0073-rto-1 Starting \n Container setu-rehearsal-cold-0073-rto-1 Started \n Container setu-rehearsal-cold-0073-postgres-1 Waiting \n Container setu-rehearsal-cold-0073-rto-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Exited \n Container setu-rehearsal-cold-0073-postgres-1 Healthy \n Container setu-rehearsal-cold-0073-rto-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml stop morth",
+      "elapsed_s": 0.565,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Container setu-rehearsal-cold-0073-morth-1 Stopping \n Container setu-rehearsal-cold-0073-morth-1 Stopped \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml run --rm morth demo-data morth",
+      "elapsed_s": 8.003,
+      "exit_code": 0,
+      "stdout": "morth: inserted 0 demo rows; existing rows preserved\n",
+      "stderr": " Container setu-rehearsal-cold-0073-morth-run-b19afdcec203 Creating \n Container setu-rehearsal-cold-0073-morth-run-b19afdcec203 Created \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml up -d --wait morth",
+      "elapsed_s": 6.692,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Container setu-rehearsal-cold-0073-morth-1 Starting \n Container setu-rehearsal-cold-0073-morth-1 Started \n Container setu-rehearsal-cold-0073-morth-1 Waiting \n Container setu-rehearsal-cold-0073-morth-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml exec -T anpr python -m manage.container write-token anpr",
+      "elapsed_s": 0.585,
+      "exit_code": 0,
+      "key_returned_not_logged": true
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml exec -T theft python -m manage.container write-token theft",
+      "elapsed_s": 0.566,
+      "exit_code": 0,
+      "key_returned_not_logged": true
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml exec -T insurance python -m manage.container write-token insurance",
+      "elapsed_s": 0.58,
+      "exit_code": 0,
+      "key_returned_not_logged": true
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml exec -T rto python -m manage.container write-token rto",
+      "elapsed_s": 0.532,
+      "exit_code": 0,
+      "key_returned_not_logged": true
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml exec -T morth python -m manage.container write-token morth",
+      "elapsed_s": 0.544,
+      "exit_code": 0,
+      "key_returned_not_logged": true
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml ps",
+      "elapsed_s": 0.17,
+      "exit_code": 0,
+      "stdout": "NAME                                   IMAGE                COMMAND                  SERVICE     CREATED              STATUS                        PORTS\nsetu-rehearsal-cold-0073-anpr-1        setu-demo:local      \"python -m manage.co\u2026\"   anpr        3 minutes ago        Up About a minute (healthy)   0.0.0.0:7101->7101/tcp, [::]:7101->7101/tcp\nsetu-rehearsal-cold-0073-insurance-1   setu-demo:local      \"python -m manage.co\u2026\"   insurance   2 minutes ago        Up 43 seconds (healthy)       0.0.0.0:7102->7102/tcp, [::]:7102->7102/tcp\nsetu-rehearsal-cold-0073-main-1        setu-demo:local      \"python -m manage.co\u2026\"   main        4 minutes ago        Up 4 minutes (healthy)        127.0.0.1:7200->7200/tcp\nsetu-rehearsal-cold-0073-mariadb-1     mariadb:11           \"docker-entrypoint.s\u2026\"   mariadb     2 minutes ago        Up 2 minutes (healthy)        3306/tcp\nsetu-rehearsal-cold-0073-morth-1       setu-demo:local      \"python -m manage.co\u2026\"   morth       About a minute ago   Up 9 seconds (healthy)        0.0.0.0:7105->7105/tcp, [::]:7105->7105/tcp\nsetu-rehearsal-cold-0073-postgres-1    postgres:16-alpine   \"docker-entrypoint.s\u2026\"   postgres    About a minute ago   Up About a minute (healthy)   5432/tcp\nsetu-rehearsal-cold-0073-rto-1         setu-demo:local      \"python -m manage.co\u2026\"   rto         About a minute ago   Up 24 seconds (healthy)       0.0.0.0:7103->7103/tcp, [::]:7103->7103/tcp\nsetu-rehearsal-cold-0073-theft-1       setu-demo:local      \"python -m manage.co\u2026\"   theft       3 minutes ago        Up About a minute (healthy)   0.0.0.0:7104->7104/tcp, [::]:7104->7104/tcp\n",
+      "stderr": ""
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml --profile * down",
+      "elapsed_s": 5.962,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Removing \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Removed \n Container setu-rehearsal-cold-0073-postgres-1 Stopped \n Container setu-rehearsal-cold-0073-postgres-1 Removing \n Container setu-rehearsal-cold-0073-postgres-1 Removed \n Container setu-rehearsal-cold-0073-secrets-rto-1 Stopping \n Container setu-rehearsal-cold-0073-secrets-rto-1 Stopped \n Container setu-rehearsal-cold-0073-secrets-rto-1 Removing \n Container setu-rehearsal-cold-0073-secrets-rto-1 Removed \n Container setu-rehearsal-cold-0073-main-1 Stopped \n Container setu-rehearsal-cold-0073-main-1 Removing \n Container setu-rehearsal-cold-0073-main-1 Removed \n Network setu-rehearsal-cold-0073_default Removing \n Network setu-rehearsal-cold-0073_default Removed \n"
+    },
+    {
+      "command": "git pull --ff-only",
+      "elapsed_s": 1.588,
+      "exit_code": 0,
+      "stdout": "Already up to date.\n",
+      "stderr": "From https://github.com/yashkumarvaibhav/setu\n * [new branch]      fix/enforce-reviewed-mappings -> origin/fix/enforce-reviewed-mappings\n * [new branch]      part-b/setu-0064-editors -> origin/part-b/setu-0064-editors\n * [new branch]      part-b/setu-0068-benchmark -> origin/part-b/setu-0068-benchmark\n * [new branch]      part-b/setu-0069-cleansing -> origin/part-b/setu-0069-cleansing\n * [new branch]      priyanshu_main -> origin/priyanshu_main\n * [new branch]      vm-backup-2026-09-28/feat/distributed-registry-hosting -> origin/vm-backup-2026-09-28/feat/distributed-registry-hosting\n * [new branch]      vm-backup-2026-09-28/integrate/SETU-0054-review-gate -> origin/vm-backup-2026-09-28/integrate/SETU-0054-review-gate\n"
+    },
+    {
+      "command": "docker build -t setu-demo:local .",
+      "elapsed_s": 2.287,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "-1  3/10] WORKDIR /opt/setu\n#14 CACHED\n\n#15 [stage-1  5/10] COPY pyproject.toml uv.lock ./\n#15 CACHED\n\n#16 [stage-1 10/10] COPY bin ./bin\n#16 CACHED\n\n#17 exporting to image\n#17 exporting layers done\n#17 exporting manifest sha256:5b6bf147cf3f98b665184f8b66908128bba4c701d1d5c021d24fe5b0e83d3295 done\n#17 exporting config sha256:b26964e2e03d4f66fe49b66b4ca36690b00c8aee1446ae64e5aefc370c29bdd0 done\n#17 exporting attestation manifest sha256:6081bc59abb7991bb6f1828d10b4967c35fa58813bf106abab7fa4fc95009826 0.0s done\n#17 exporting manifest list sha256:30abdbe672db9a2a250849b3f9fa71e989856f759a6db76edb3a50dc5e598927 0.0s done\n#17 naming to docker.io/library/setu-demo:local\n#17 naming to docker.io/library/setu-demo:local done\n#17 unpacking to docker.io/library/setu-demo:local 0.0s done\n#17 DONE 0.2s\n"
+    },
+    {
+      "command": "docker compose --env-file .demo/runtime.env -f compose.demo.yaml up -d --wait main anpr theft",
+      "elapsed_s": 16.621,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "1 Creating \n Container setu-rehearsal-cold-0073-main-1 Created \n Container setu-rehearsal-cold-0073-anpr-1 Created \n Container setu-rehearsal-cold-0073-theft-1 Created \n Container setu-rehearsal-cold-0073-main-1 Starting \n Container setu-rehearsal-cold-0073-theft-1 Starting \n Container setu-rehearsal-cold-0073-anpr-1 Starting \n Container setu-rehearsal-cold-0073-main-1 Started \n Container setu-rehearsal-cold-0073-theft-1 Started \n Container setu-rehearsal-cold-0073-anpr-1 Started \n Container setu-rehearsal-cold-0073-main-1 Waiting \n Container setu-rehearsal-cold-0073-theft-1 Waiting \n Container setu-rehearsal-cold-0073-anpr-1 Waiting \n Container setu-rehearsal-cold-0073-theft-1 Healthy \n Container setu-rehearsal-cold-0073-main-1 Healthy \n Container setu-rehearsal-cold-0073-anpr-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml up -d --wait insurance",
+      "elapsed_s": 26.777,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "hearsal-cold-0073-secrets-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Exited \n Container setu-rehearsal-cold-0073-mariadb-1 Starting \n Container setu-rehearsal-cold-0073-mariadb-1 Started \n Container setu-rehearsal-cold-0073-mariadb-1 Waiting \n Container setu-rehearsal-cold-0073-mariadb-1 Healthy \n Container setu-rehearsal-cold-0073-insurance-1 Starting \n Container setu-rehearsal-cold-0073-insurance-1 Started \n Container setu-rehearsal-cold-0073-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Waiting \n Container setu-rehearsal-cold-0073-mariadb-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Exited \n Container setu-rehearsal-cold-0073-mariadb-1 Healthy \n Container setu-rehearsal-cold-0073-insurance-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml up -d --wait rto",
+      "elapsed_s": 12.183,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "-secrets-rto-1 Started \n Container setu-rehearsal-cold-0073-secrets-rto-1 Waiting \n Container setu-rehearsal-cold-0073-secrets-rto-1 Exited \n Container setu-rehearsal-cold-0073-postgres-1 Starting \n Container setu-rehearsal-cold-0073-postgres-1 Started \n Container setu-rehearsal-cold-0073-postgres-1 Waiting \n Container setu-rehearsal-cold-0073-postgres-1 Healthy \n Container setu-rehearsal-cold-0073-rto-1 Starting \n Container setu-rehearsal-cold-0073-rto-1 Started \n Container setu-rehearsal-cold-0073-secrets-rto-1 Waiting \n Container setu-rehearsal-cold-0073-postgres-1 Waiting \n Container setu-rehearsal-cold-0073-rto-1 Waiting \n Container setu-rehearsal-cold-0073-postgres-1 Healthy \n Container setu-rehearsal-cold-0073-secrets-rto-1 Exited \n Container setu-rehearsal-cold-0073-rto-1 Healthy \n"
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml up -d --wait morth",
+      "elapsed_s": 6.76,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": " Container setu-rehearsal-cold-0073-morth-1 Creating \n Container setu-rehearsal-cold-0073-morth-1 Created \n Container setu-rehearsal-cold-0073-morth-1 Starting \n Container setu-rehearsal-cold-0073-morth-1 Started \n Container setu-rehearsal-cold-0073-morth-1 Waiting \n Container setu-rehearsal-cold-0073-morth-1 Healthy \n"
+    },
+    {
+      "command": "docker image inspect setu-demo:local --format {{.Id}}",
+      "elapsed_s": 0.059,
+      "exit_code": 0,
+      "stdout": "sha256:30abdbe672db9a2a250849b3f9fa71e989856f759a6db76edb3a50dc5e598927\n",
+      "stderr": ""
+    },
+    {
+      "command": "docker compose -f compose.demo.yaml --profile * down",
+      "elapsed_s": 5.605,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "-rehearsal-cold-0073-secrets-rto-1 Stopping \n Container setu-rehearsal-cold-0073-secrets-rto-1 Stopped \n Container setu-rehearsal-cold-0073-secrets-rto-1 Removing \n Container setu-rehearsal-cold-0073-mariadb-1 Removed \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Stopping \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Stopped \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Removing \n Container setu-rehearsal-cold-0073-secrets-rto-1 Removed \n Container setu-rehearsal-cold-0073-secrets-insurance-1 Removed \n Container setu-rehearsal-cold-0073-main-1 Stopped \n Container setu-rehearsal-cold-0073-main-1 Removing \n Container setu-rehearsal-cold-0073-main-1 Removed \n Network setu-rehearsal-cold-0073_default Removing \n Network setu-rehearsal-cold-0073_default Removed \n"
+    }
+  ],
+  "historical_part_a_upgrade": "unchanged SETU-0071 historical gate reused; this run repeats the literal upgrade blocks on populated final stores",
+  "complete": true,
+  "common_upgrade_preface_retention": {
+    "anpr": {
+      "projection_digest_equal": true,
+      "audit_equal": true,
+      "assets_private_and_sql_secrets_equal": true,
+      "files_checked": 4205
+    },
+    "theft": {
+      "projection_digest_equal": true,
+      "audit_equal": true,
+      "assets_private_and_sql_secrets_equal": true,
+      "files_checked": 1
+    },
+    "insurance": {
+      "projection_digest_equal": true,
+      "audit_equal": true,
+      "assets_private_and_sql_secrets_equal": true,
+      "files_checked": 3
+    },
+    "rto": {
+      "projection_digest_equal": true,
+      "audit_equal": true,
+      "assets_private_and_sql_secrets_equal": true,
+      "files_checked": 3
+    },
+    "morth": {
+      "projection_digest_equal": true,
+      "audit_equal": true,
+      "assets_private_and_sql_secrets_equal": true,
+      "files_checked": 1
+    }
+  },
+  "image_id": "sha256:30abdbe672db9a2a250849b3f9fa71e989856f759a6db76edb3a50dc5e598927",
+  "disposable_containers_stopped_volumes_retained": true
+}
