@@ -15,7 +15,10 @@ candidates, 2 RTO anchors and 1583 evidence links**. Raw OCR and correction stay
 
 - [Before](narrow-before.png)
 - [Dark narrow after](ocr-correction-dark-390-after.png)
-- [Light narrow after](ocr-correction-light-390-after.png)
+- [Additional dark capture (saved with a light filename)](ocr-correction-light-390-after.png)
+
+The second capture is visibly dark despite its saved filename. Use
+`narrow-after.json` for the recorded light-theme width and focus observations.
 
 The affected path was re-rendered in the actual browser and inspected. The unchanged
 108-route matrix in [GUI QA](../gui/QA.md) is reused. Focused existing GUI checks:
