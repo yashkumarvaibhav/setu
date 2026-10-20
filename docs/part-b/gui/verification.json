@@ -1,0 +1,38 @@
+{
+  "revision": "65586612f64516f0a81ca7b82743ec10096f4501",
+  "started_at": "2026-10-20T10:46:00.557461+00:00",
+  "runtime_sha256": "194535cbdc3132535a12af178857e0f8af74c2a0cb1a19aaa675f5863a5e14cf",
+  "runtime_files": 251,
+  "commands": [
+    {
+      "command": "uv run pytest -ra",
+      "exit_code": 0,
+      "elapsed_s": 828.921
+    },
+    {
+      "command": "uv run ruff check .",
+      "exit_code": 0,
+      "elapsed_s": 0.091
+    },
+    {
+      "command": "uv run mypy src",
+      "exit_code": 0,
+      "elapsed_s": 13.396
+    }
+  ],
+  "complete": true,
+  "finished_at": "2026-10-20T11:00:02.967267+00:00",
+  "results": {
+    "pytest": {
+      "passed": 1702,
+      "warnings": 2,
+      "reported_elapsed_s": 826.89
+    },
+    "ruff": "passed",
+    "mypy": {
+      "result": "passed",
+      "source_files": 202
+    }
+  },
+  "publication_note": "Later receipt publication changes documentation/evidence only; runtime digest remains identical."
+}

@@ -1,0 +1,19 @@
+{
+  "runtime_files_equal": 4432,
+  "env_exact": true,
+  "postgres_copy_blocks_equal": 5,
+  "mariadb_insert_groups_equal": 3,
+  "rto": {
+    "database": "setu_rto",
+    "registrations": 500,
+    "source_credentials_ok": true
+  },
+  "insurance": {
+    "database": "setu_insurance",
+    "policies": 620,
+    "source_credentials_ok": true
+  },
+  "original_backup_hashes_unchanged": true,
+  "unfiltered_runtime_manifest_equal": true,
+  "service_condition": "Seven applications stopped; original two owned SQL engines healthy"
+}

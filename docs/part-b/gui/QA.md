@@ -113,13 +113,19 @@ uv run ruff check .
 uv run mypy src
 ```
 
-The final complete command exits/timings are in `verification.json`. An earlier run stopped
+Final complete gate: **1702 passed, two existing warnings, 826.89 seconds**; Ruff passed;
+mypy passed all **202** source files. All three commands exited **0**. Exact command
+exits/timings and the immutable runtime digest are in `verification.json`. An earlier run stopped
 near 29%, and a later run was deliberately interrupted to add the pending-reset
 regression; both are explicitly excluded from the passing gate. The final runtime code is frozen
 before the complete run; later receipt publication changes documentation/evidence only.
 Native state was protected by an original private runtime archive, file manifest and two
 owning SQL dumps. `restoration.json` records the final exact comparison and original
-source-credential readback. Private credentials, dumps and test fault scripts are excluded.
+source-credential readback: **4432 files/config entries equal**, exact `.env`, five
+PostgreSQL COPY blocks and three MariaDB INSERT groups equal, original source logins
+reading **500 RTO registrations / 620 insurance policies**. Original backup hashes are
+unchanged; seven applications are stopped and both owned SQL engines are healthy.
+Private credentials, dumps and test fault scripts are excluded.
 
 The literal owner check is ready after the existing Part B `demo-data`/write-capability
 preconditions in [the demo runbook](../demo.md). The review branch is intentionally not
