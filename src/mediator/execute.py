@@ -49,7 +49,7 @@ from common.vocabulary import WireFormat
 from mediator.catalog import SourceCatalog, SourceRegistration
 from mediator.normalize import canon_vrn
 from mediator.plan import CallRole, Disposition, PlannedCall, QueryPlan, SourceIntent
-from mediator.reformulate import CANONICAL_GROUPS, render_plate
+from mediator.reformulate import CANONICAL_GROUPS, plate_literals
 from mediator.wire import WireError, parse_candidates, parse_query
 
 HEADER_MATCHED_ROWS = "X-Setu-Matched-Rows"
@@ -408,7 +408,8 @@ def bind_identity_batches(
         return ()
     literals = tuple(
         dict.fromkeys(
-            render_plate(canon, descriptor.shared_key.plate_format) for canon in exact
+            literal for canon in exact
+            for literal in plate_literals(canon, descriptor.shared_key.plate_format)
         )
     )
     others = tuple(pred for pred in request.predicates if pred.attribute != attribute)

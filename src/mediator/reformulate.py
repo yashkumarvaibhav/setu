@@ -27,6 +27,7 @@ from typing import Final
 
 from common.descriptor import SourceDescriptor
 from common.query import (
+    MAX_IN_VALUES,
     EqualityPredicate,
     MembershipPredicate,
     Predicate,
@@ -49,7 +50,7 @@ from mediator.query import (
 )
 
 CANONICAL_GROUPS: Final[re.Pattern[str]] = re.compile(
-    r"^([A-Z]{2})([0-9][A-Z])([A-Z]{2})([0-9]{4})$"
+    r"^([A-Z]{2})([0-9][A-Z0-9])([A-Z]{2})([0-9]{4})$"
 )
 """`§4.6` groups: state, RTO, series, number. Ten canonical characters."""
 
@@ -130,6 +131,19 @@ def exact_canonical(value: object) -> str:
     return canon
 
 
+def plate_literals(canon: str, plate_format: PlateFormat) -> tuple[str, ...]:
+    """Exact source spellings for numeric RTO codes, including compact native edits.
+
+    Preserve the legacy corpus's declared literal. New numeric RTO codes may be
+    entered compact through native editors even on a grouped source. These four
+    equivalent spellings stay bounded and never repair OCR characters.
+    """
+    declared = render_plate(canon, plate_format)
+    if not canon[2:4].isdigit():
+        return (declared,)
+    return tuple(dict.fromkeys((declared, *(render_plate(canon, fmt) for fmt in PlateFormat))))
+
+
 def invert_temporal(value: object, fmt: DateFormat) -> str:
     """A global ISO instant, rewritten in the source's declared format. Never guessed."""
     parsed: datetime | date
@@ -161,6 +175,28 @@ def reformulate(
     vrn_pred = _vrn_predicate(query)
     if vrn_pred is not None:
         _demand_exact(vrn_pred)
+    # Each numeric-RTO identity can expand to four exact spellings. Split the
+    # global membership before unfolding so every wrapper predicate stays capped.
+    batch_size = MAX_IN_VALUES // len(PlateFormat)
+    if (
+        isinstance(vrn_pred, GlobalMembership)
+        and len(vrn_pred.values) > batch_size
+        and any(exact_canonical(v)[2:4].isdigit() for v in vrn_pred.values)
+    ):
+        parts = []
+        for start in range(0, len(vrn_pred.values), batch_size):
+            member = vrn_pred.model_copy(
+                update={"values": vrn_pred.values[start : start + batch_size]}
+            )
+            predicates = tuple(member if p is vrn_pred else p for p in query.predicates)
+            parts.append(
+                reformulate(query.model_copy(update={"predicates": predicates}), descriptors)
+            )
+        return UnfoldResult(
+            query=query,
+            subqueries=tuple(s for part in parts for s in part.subqueries),
+            trace=tuple(t for part in parts for t in part.trace),
+        )
 
     for relation_name in query.relations:
         view = view_named(relation_name)
@@ -270,11 +306,15 @@ def _invert_vrn_predicate(
 ) -> Predicate:
     if isinstance(pred, GlobalEquality):
         canon = exact_canonical(pred.value)
-        return EqualityPredicate(attribute=attribute, value=render_plate(canon, plate_format))
+        values = plate_literals(canon, plate_format)
+        if len(values) == 1:
+            return EqualityPredicate(attribute=attribute, value=values[0])
+        return MembershipPredicate(attribute=attribute, values=values)
     if isinstance(pred, GlobalMembership):
-        values = tuple(
-            render_plate(exact_canonical(value), plate_format) for value in pred.values
-        )
+        values = tuple(dict.fromkeys(
+            literal for value in pred.values
+            for literal in plate_literals(exact_canonical(value), plate_format)
+        ))
         return MembershipPredicate(attribute=attribute, values=values)
     raise UnpushablePredicate(pred.attribute.qualified, "vrn range is not a plate identity")
 
@@ -403,7 +443,7 @@ def _predicate_literal(pred: Predicate) -> str | None:
     if isinstance(pred, EqualityPredicate):
         return str(pred.value)
     if isinstance(pred, MembershipPredicate):
-        return str(pred.values[0])
+        return str(pred.values)
     if pred.lower is not None:
         return str(pred.lower)
     if pred.upper is not None:

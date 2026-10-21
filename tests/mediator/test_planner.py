@@ -22,6 +22,7 @@ import httpx
 import pytest
 
 from common.query import (
+    MAX_IN_VALUES,
     EqualityPredicate,
     MembershipPredicate,
     Predicate,
@@ -34,6 +35,7 @@ from common.vocabulary import WireFormat
 from mediator.catalog import SourceCatalog, SourceRegistration
 from mediator.execute import (
     SourceState,
+    bind_identity_batches,
     format_executed_plan,
     run_execute,
 )
@@ -51,7 +53,7 @@ from mediator.query import (
     Q3_ADVERSE_ON_ROAD,
     Q4_OWNER_FLEET,
 )
-from mediator.reformulate import reformulate, render_plate
+from mediator.reformulate import q1_for_vrn, reformulate, render_plate
 from sources.generator import (
     FIXTURE_CLEAN_INSURED,
     FIXTURE_OWNER_WITH_TWO_VEHICLES,
@@ -200,6 +202,44 @@ def _run(query, catalog: SourceCatalog, fleet: FakeFleet):
 
 
 class TestPruning:
+    def test_numeric_rto_query_retrieves_compact_native_row(self) -> None:
+        catalog = _catalog()
+
+        class CompactRtoFleet(FakeFleet):
+            async def handle(self, request: httpx.Request) -> httpx.Response:
+                if (
+                    request.url.port == 7103
+                    and request.url.params.get("relation") == "registration"
+                ):
+                    parsed = _from_params(request.url.params)
+                    assert any(
+                        isinstance(p, MembershipPredicate) and "RJ14CV0002" in p.values
+                        for p in parsed.predicates
+                    )
+                return await super().handle(request)
+
+        fleet = CompactRtoFleet(catalog, rows={
+            ("rto", "registration"): ({"registration_mark": "RJ14CV0002"},),
+        })
+        executed = _run(q1_for_vrn("RJ14CV0002"), catalog, fleet)
+        result = executed.result("rto", "registration")
+        assert result is not None
+        assert result.payload.rows[0]["registration_mark"] == "RJ14CV0002"
+
+    def test_numeric_rto_identity_fanout_respects_membership_cap(self) -> None:
+        plates = tuple(f"RJ14CV{n:04d}" for n in range(MAX_IN_VALUES))
+        batches = bind_identity_batches(
+            QueryRequest(relation="policy"), "insurance", plates, DESCRIPTORS
+        )
+        literals = set()
+        assert len(batches) == 4
+        for batch in batches:
+            member = batch.predicates[0]
+            assert isinstance(member, MembershipPredicate)
+            assert len(member.values) <= MAX_IN_VALUES
+            literals.update(member.values)
+        assert set(plates) <= literals
+
     def test_q3_prunes_insurance_and_records_the_reason(self) -> None:
         plan = plan_query(Q3_ADVERSE_ON_ROAD, DESCRIPTORS, _registrations())
         assert plan.pruned_ids >= {"insurance"}

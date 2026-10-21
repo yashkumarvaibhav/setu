@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from common.query import EqualityPredicate, QueryRequest
+from common.query import MAX_IN_VALUES, EqualityPredicate, MembershipPredicate, QueryRequest
 from common.vocabulary import PlateFormat
 from mediator.query import (
     Q1_VEHICLE_360,
@@ -29,6 +29,7 @@ from mediator.query import (
     Q3_ADVERSE_ON_ROAD,
     Q4_OWNER_FLEET,
     GlobalEquality,
+    GlobalMembership,
     GlobalQuery,
     QualifiedRef,
 )
@@ -67,6 +68,36 @@ def _eq(result: UnfoldResult, source: str, relation: str, attribute: str) -> obj
 
 
 class TestPlateInversion:
+    def test_numeric_rto_code_queries_grouped_and_compact_native_spellings(self) -> None:
+        result = reformulate(q1_for_vrn("RJ14CV0002"), DESCRIPTORS)
+        assert render_plate("RJ14CV0002", PlateFormat.HYPHENATED_UPPER) == "RJ-14-CV-0002"
+        for subquery in result.subqueries:
+            for pred in subquery.request.predicates:
+                if isinstance(pred, MembershipPredicate):
+                    assert set(pred.values) == {
+                        "RJ14CV0002", "rj14cv0002", "RJ 14 CV 0002", "RJ-14-CV-0002"
+                    }
+
+    def test_numeric_rto_membership_is_batched_without_losing_identities(self) -> None:
+        plates = tuple(f"RJ14CV{n:04d}" for n in range(MAX_IN_VALUES))
+        query = q1_for_vrn(plates[0])
+        predicate = query.predicates[0]
+        query = query.model_copy(update={"predicates": (
+            GlobalMembership(attribute=predicate.attribute, values=plates),
+        )})
+        result = reformulate(query, DESCRIPTORS)
+        rto = [s for s in result.subqueries if s.source_id == "rto"
+               and s.request.relation == "registration"]
+        assert len(rto) == 4
+        literals = set()
+        for subquery in rto:
+            member = subquery.request.predicates[0]
+            assert isinstance(member, MembershipPredicate)
+            assert len(member.values) <= MAX_IN_VALUES
+            literals.update(member.values)
+        assert set(plates) <= literals
+        assert {f"RJ-14-CV-{n:04d}" for n in range(MAX_IN_VALUES)} <= literals
+
     def test_the_design_example_has_five_spellings(self) -> None:
         assert render_plate(DEMO, PlateFormat.SPACED_UPPER) == "DL 8C AB 1234"
         assert render_plate(DEMO, PlateFormat.HYPHENATED_UPPER) == "DL-8C-AB-1234"

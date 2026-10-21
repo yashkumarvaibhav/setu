@@ -122,6 +122,27 @@ def test_notaplate_is_malformed_not_well_formed() -> None:
     assert not parsed.well_formed
 
 
+@pytest.mark.parametrize("spelling", ["RJ14CV0002", "rj 14 cv 0002", "RJ-14-CV-0002"])
+def test_numeric_rto_code_reaches_search_and_vehicle_lookup(spelling: str) -> None:
+    seen: list[str] = []
+
+    def lookup(canonical: str) -> dict[str, Any]:
+        seen.append(canonical)
+        return _found_payload(canonical)
+
+    assert parse_plate(spelling).well_formed
+    client = _client(lookup)
+    for path, params in [
+        ("/search", {"q": spelling}),
+        ("/api/search", {"q": spelling}),
+        (f"/vehicle/{spelling}", {}),
+    ]:
+        response = client.get(path, params=params)
+        assert response.status_code == 200
+        assert "RJ14CV0002" in response.text
+    assert seen == ["RJ14CV0002"] * 3
+
+
 def test_five_fixture_spellings_resolve_to_the_same_vehicle() -> None:
     plate = Plate(FIXTURE_CLEAN_INSURED)
     seen: list[str] = []

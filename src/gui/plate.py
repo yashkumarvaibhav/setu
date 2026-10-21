@@ -4,9 +4,9 @@ The GUI cannot import the mediator (`ARCHITECTURE.md`), so this module holds the
 same total function: strip non-alphanumerics, uppercase, no OCR repair. A test
 pins it against `mediator.normalize.canon_vrn`.
 
-Well-formedness is the `§4.6` grouping the design example and the reserved
-corpus share: two letters, one digit, three letters, four digits. `NOTAPLATE`
-normalises but is not a plate, and that distinction is the malformed state.
+Well-formedness accepts the `§4.6` digit-letter RTO grouping and a two-digit
+RTO code (RJ14CV0002). `NOTAPLATE` normalises but is not a plate, and that
+distinction is the malformed state.
 """
 
 from __future__ import annotations
@@ -14,10 +14,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-WELL_FORMED = re.compile(r"^[A-Z]{2}[0-9][A-Z]{3}[0-9]{4}$")
+WELL_FORMED = re.compile(r"^[A-Z]{2}[0-9][A-Z0-9][A-Z]{2}[0-9]{4}$")
 
 MALFORMED_MESSAGE = (
-    "A plate looks like DL8CAB1234 — two letters, an RTO code, a series and "
+    "A plate looks like DL8CAB1234 or RJ14CV0002 — two letters, an RTO code, a series and "
     "four digits. Spaces and hyphens are fine. This is not a missing vehicle."
 )
 
