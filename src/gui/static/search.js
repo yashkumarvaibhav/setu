@@ -1,5 +1,6 @@
 (function () {
-  var WELL_FORMED = /^[A-Z]{2}[0-9][A-Z]{3}[0-9]{4}$/;
+  // Must equal gui.plate.WELL_FORMED: a stricter copy rejects plates before the server sees them.
+  var WELL_FORMED = /^[A-Z]{2}[0-9][A-Z0-9][A-Z]{2}[0-9]{4}$/;
   var RECENT_KEY = "setu-recent-plates";
   var VERDICT_CHIP = {
     INSURED: "insured",

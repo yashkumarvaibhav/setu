@@ -305,6 +305,17 @@ def test_ajax_search_replaces_stale_state_and_keeps_retry_query() -> None:
     assert "clearCanonical();" in js
 
 
+def test_search_js_well_formed_matches_the_server_pattern() -> None:
+    """The browser checks first and never calls the server for a plate it rejects."""
+    from gui.plate import WELL_FORMED
+
+    js = (STATIC / "search.js").read_text(encoding="utf-8")
+    match = re.search(r"var WELL_FORMED = /(.+?)/;", js)
+    assert match is not None
+    assert match.group(1) == WELL_FORMED.pattern
+    assert re.fullmatch(match.group(1), "RJ14CV0002")  # numeric RTO code, ce15e6e
+
+
 def test_search_js_paints_canonical_before_fetch() -> None:
     js = (STATIC / "search.js").read_text(encoding="utf-8")
     paint = js.find("search-canonical")
