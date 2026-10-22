@@ -111,8 +111,17 @@ PYTHONPATH=src uv run python tools/report_ocr.py /tmp/setu-ocr-new-run
 Use a fresh output directory for an independent measurement; an interrupted run can
 resume the same directory. Input hashes, validation membership, recipes, raw words,
 boxes/hypotheses and timing evidence live in `benchmarks/part-b/ocr-v1/host/`, excluded
-from the runtime image. The summary pins source hashes and config digest
-`4222ee6d1ec2719e25061bb33d9a4f1ba59b3c86c9c3266707633268cb708a2b`.
+from the runtime image. The summary pins the source hashes and config digest of the code
+it measured, `4222ee6d1ec2719e25061bb33d9a4f1ba59b3c86c9c3266707633268cb708a2b`.
+The tilted-plate and worker-budget changes described under
+[Camera capture](#camera-capture-and-a-new-anpr-read-from-a-photo) give config digest
+`497a72d1173e1d22331155f4a474fdf3ed781bb7fbea3e0d6b4913180724e53d`. Rerunning the three
+commands above on that code reproduced every hypothesis (text, words, boxes, confidence
+and variant), region, OCR state and call count of all 150 images, with no time-budget
+hit; only timings differed, so the published summary stands. The matching benchmark's
+`uv run python tools/match_benchmark.py reproduce --out <new directory> --rerun-ocr`
+likewise re-ran Tesseract on its 104 validation and 100 test reads: identical hypotheses
+and identical validation, selection, test and dense reports.
 Host engine: Tesseract 5.3.4. Portable Bookworm image: 5.3.0 with the existing pinned
 language data. The container check is a variant smoke, not another 150-image accuracy run.
 
@@ -168,13 +177,13 @@ does not echo it and opens no form; malformed readings are refused the same way.
 is lexical, so it cannot tell a printed synthetic plate from a real plate whose first two
 characters OCR misreads as `ZZ`; compare the reading with the photo before saving.
 
-Detection fixes on this branch: plates tilted beyond about 30 degrees were rejected by an
-axis-aligned aspect test (1.25 at 35 degrees) and are now measured on their rotated
-rectangle; corner ordering no longer collapses at 45 degrees or turns the plate sideways
-beyond it. Both only add candidates that were previously rejected. The validation figures
-above were measured on the previous `pipeline.py` (hash in `ocr-validation.json`); rerun
-the reproduction commands before publishing new figures. Shadows across half a plate,
-90/180-degree rotation without EXIF, heavy motion blur and glare remain known limits.
+Tilted plates: a plate tilted beyond about 30 degrees used to fail an axis-aligned aspect
+test (1.25 at 35 degrees) and is now measured on its rotated rectangle; corner ordering
+no longer collapses at 45 degrees or turns the plate sideways beyond it. Both only add
+candidates that were previously rejected. Rerunning both OCR reproductions on the current
+code with Tesseract gave identical hypotheses, so the validation figures above still
+describe it ([Reproduce](#reproduce)). Shadows across half a plate, 90/180-degree
+rotation without EXIF, heavy motion blur and glare remain known limits.
 
 The worker's 4 s analysis budget used to start only after imports that take about 1.5 s
 on a laptop, so a slow image overran the parent's 5 s kill and lost **every** read instead
