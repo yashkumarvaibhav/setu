@@ -202,7 +202,9 @@ def _run(query, catalog: SourceCatalog, fleet: FakeFleet):
 
 
 class TestPruning:
-    def test_numeric_rto_query_retrieves_compact_native_row(self) -> None:
+    @pytest.mark.parametrize("plate", ["RJ14CV0002", "MH12A1234", "UP16ABC1234",
+                                      "22BH1234AB", "22BH1234A"])
+    def test_common_shape_query_retrieves_compact_native_row(self, plate: str) -> None:
         catalog = _catalog()
 
         class CompactRtoFleet(FakeFleet):
@@ -213,21 +215,23 @@ class TestPruning:
                 ):
                     parsed = _from_params(request.url.params)
                     assert any(
-                        isinstance(p, MembershipPredicate) and "RJ14CV0002" in p.values
+                        isinstance(p, MembershipPredicate) and plate in p.values
                         for p in parsed.predicates
                     )
                 return await super().handle(request)
 
         fleet = CompactRtoFleet(catalog, rows={
-            ("rto", "registration"): ({"registration_mark": "RJ14CV0002"},),
+            ("rto", "registration"): ({"registration_mark": plate},),
         })
-        executed = _run(q1_for_vrn("RJ14CV0002"), catalog, fleet)
+        executed = _run(q1_for_vrn(plate), catalog, fleet)
         result = executed.result("rto", "registration")
         assert result is not None
-        assert result.payload.rows[0]["registration_mark"] == "RJ14CV0002"
+        assert result.payload.rows[0]["registration_mark"] == plate
 
-    def test_numeric_rto_identity_fanout_respects_membership_cap(self) -> None:
-        plates = tuple(f"RJ14CV{n:04d}" for n in range(MAX_IN_VALUES))
+    @pytest.mark.parametrize(("prefix", "suffix"), [("RJ14CV", ""), ("MH12A", ""),
+                                                    ("UP16ABC", ""), ("22BH", "AB")])
+    def test_common_shape_identity_fanout_respects_membership_cap(self, prefix, suffix):
+        plates = tuple(f"{prefix}{n:04d}{suffix}" for n in range(MAX_IN_VALUES))
         batches = bind_identity_batches(
             QueryRequest(relation="policy"), "insurance", plates, DESCRIPTORS
         )

@@ -155,7 +155,8 @@ def test_only_reserved_block_readings_offer_a_new_anpr_read() -> None:
     node = shutil.which("node")
     if not node:
         pytest.skip("node unavailable")
-    readings = ["DL8CAB1234", "RJ14CV0002", "ZZOABA006O"]
+    readings = ["DL8CAB1234", "RJ14CV0002", "22BH1234AB", "ZZBH1234AB",
+                "ZZBH1234A", "ZZBH", "ZZOABA006O"]
     out = subprocess.run(
         [node, "-e", OCR_LINK_PROBE, str(STATIC / "ocr.js"), json.dumps(readings)],
         check=True,

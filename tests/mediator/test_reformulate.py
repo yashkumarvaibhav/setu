@@ -68,6 +68,28 @@ def _eq(result: UnfoldResult, source: str, relation: str, attribute: str) -> obj
 
 
 class TestPlateInversion:
+    @pytest.mark.parametrize(("plate", "grouped"), [
+        ("MH12A1234", "MH 12 A 1234"),
+        ("MH1A1234", "MH 1 A 1234"),
+        ("MH1AB1234", "MH 1 AB 1234"),
+        ("UP16ABC1234", "UP 16 ABC 1234"),
+        ("DL8CAB1234", "DL 8C AB 1234"),
+        ("RJ14CV0002", "RJ 14 CV 0002"),
+        ("22BH1234AB", "22 BH 1234 AB"),
+        ("22BH1234A", "22 BH 1234 A"),
+        ("ZZ0AAA0001", "ZZ 0A AA 0001"),
+    ])
+    def test_common_plate_shapes_invert_for_every_source(self, plate: str, grouped: str):
+        from mediator.resolve import is_exact_identity
+
+        assert is_exact_identity(plate)
+        assert render_plate(plate, PlateFormat.SPACED_UPPER) == grouped
+        assert render_plate(plate, PlateFormat.HYPHENATED_UPPER) == grouped.replace(" ", "-")
+        assert render_plate(plate, PlateFormat.COMPACT_UPPER) == plate
+        assert render_plate(plate, PlateFormat.COMPACT_LOWER) == plate.lower()
+        result = reformulate(q1_for_vrn(plate), DESCRIPTORS)
+        assert result.source_ids == {"anpr", "insurance", "rto", "theft", "morth"}
+
     def test_numeric_rto_code_queries_grouped_and_compact_native_spellings(self) -> None:
         result = reformulate(q1_for_vrn("RJ14CV0002"), DESCRIPTORS)
         assert render_plate("RJ14CV0002", PlateFormat.HYPHENATED_UPPER) == "RJ-14-CV-0002"
@@ -84,8 +106,11 @@ class TestPlateInversion:
         assert "RJ 14 CV 0002, RJ14CV0002, RJ-14-CV-0002, rj14cv0002" in literals
         assert not any("(" in literal or "'" in literal for literal in literals)
 
-    def test_numeric_rto_membership_is_batched_without_losing_identities(self) -> None:
-        plates = tuple(f"RJ14CV{n:04d}" for n in range(MAX_IN_VALUES))
+    @pytest.mark.parametrize(("prefix", "suffix"), [
+        ("RJ14CV", ""), ("MH12A", ""), ("MH1A", ""), ("UP16ABC", ""), ("22BH", "AB"),
+    ])
+    def test_common_shape_membership_is_batched_without_losing_identities(self, prefix, suffix):
+        plates = tuple(f"{prefix}{n:04d}{suffix}" for n in range(MAX_IN_VALUES))
         query = q1_for_vrn(plates[0])
         predicate = query.predicates[0]
         query = query.model_copy(update={"predicates": (
@@ -102,7 +127,7 @@ class TestPlateInversion:
             assert len(member.values) <= MAX_IN_VALUES
             literals.update(member.values)
         assert set(plates) <= literals
-        assert {f"RJ-14-CV-{n:04d}" for n in range(MAX_IN_VALUES)} <= literals
+        assert {render_plate(plate, PlateFormat.HYPHENATED_UPPER) for plate in plates} <= literals
 
     def test_the_design_example_has_five_spellings(self) -> None:
         assert render_plate(DEMO, PlateFormat.SPACED_UPPER) == "DL 8C AB 1234"

@@ -126,7 +126,9 @@
         // A photo can show a real vehicle: only a reading from the reserved synthetic block
         // may become an ANPR tuple, through the reviewed, audited Insert form. The server
         // enforces the same gate; this only avoids offering a link it would refuse.
-        if (result.origin && result.origin.kind === 'transient upload' && text.indexOf(RESERVED_STATE) === 0) {
+        // ZZBH could be a Bharat plate with its leading year misread as ZZ.
+        if (result.origin && result.origin.kind === 'transient upload' &&
+            text.indexOf(RESERVED_STATE) === 0 && text.indexOf(RESERVED_STATE + 'BH') !== 0) {
           var best = variants.reduce(function (a, b) { return b.confidence > a.confidence ? b : a; });
           var link = node('a', 'Create ANPR read from ' + text, group, 'btn btn--ghost');
           link.href = '/data?' + new URLSearchParams({source:'anpr', relation:'plate_reads', new:'true',

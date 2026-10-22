@@ -143,6 +143,44 @@ def test_numeric_rto_code_reaches_search_and_vehicle_lookup(spelling: str) -> No
     assert seen == ["RJ14CV0002"] * 3
 
 
+@pytest.mark.parametrize("canonical", [
+    "MH12A1234", "UP16ABC1234", "DL8CAB1234", "RJ14CV0002", "22BH1234AB",
+    "22BH1234A", FIXTURE_CLEAN_INSURED,
+])
+def test_common_plate_shapes_reach_search_and_vehicle_lookup(canonical: str) -> None:
+    seen: list[str] = []
+
+    def lookup(plate: str) -> dict[str, Any]:
+        seen.append(plate)
+        return _found_payload(plate)
+
+    assert parse_plate(canonical).well_formed
+    client = _client(lookup)
+    for path, params in [
+        ("/search", {"q": canonical.lower()}),
+        ("/api/search", {"q": canonical.lower()}),
+        (f"/vehicle/{canonical}", {}),
+    ]:
+        response = client.get(path, params=params)
+        assert response.status_code == 200
+        assert canonical in response.text
+    assert seen == [canonical] * 3
+
+
+@pytest.mark.parametrize("district", ["1", "12"])
+@pytest.mark.parametrize("series", ["A", "AB", "ABC"])
+def test_all_state_district_and_series_lengths(district: str, series: str) -> None:
+    assert parse_plate(f"MH{district}{series}1234").well_formed
+
+
+@pytest.mark.parametrize("plate", [
+    "NOTAPLATE", "MH123A1234", "MH12ABCD1234", "MH12A123", "MH12A12345",
+    "22BH1234", "22BH1234ABC", "2BH1234AB", "222BH1234AB",
+])
+def test_plate_shapes_refuse_invalid_group_lengths(plate: str) -> None:
+    assert not parse_plate(plate).well_formed
+
+
 def test_five_fixture_spellings_resolve_to_the_same_vehicle() -> None:
     plate = Plate(FIXTURE_CLEAN_INSURED)
     seen: list[str] = []
@@ -208,6 +246,9 @@ def test_malformed_names_the_format_and_does_not_say_not_found() -> None:
     assert "not found" not in shown.lower()
     assert "No registry knows" not in shown
     assert "DL8CAB1234" in shown
+    assert "MH12A1234" in shown and "UP16ABC1234" in shown
+    assert "22BH1234AB" in shown
+    assert "one or two digits" in shown and "one to three letters" in shown
     assert "state-found" not in shown
     assert "state-not-found" not in shown
 
@@ -313,7 +354,12 @@ def test_search_js_well_formed_matches_the_server_pattern() -> None:
     match = re.search(r"var WELL_FORMED = /(.+?)/;", js)
     assert match is not None
     assert match.group(1) == WELL_FORMED.pattern
-    assert re.fullmatch(match.group(1), "RJ14CV0002")  # numeric RTO code, ce15e6e
+    for plate in (
+        "MH12A1234", "UP16ABC1234", "DL8CAB1234", "RJ14CV0002", "22BH1234AB",
+        "22BH1234A", FIXTURE_CLEAN_INSURED,
+    ):
+        assert re.fullmatch(match.group(1), plate), plate
+    assert not re.fullmatch(match.group(1), "NOTAPLATE")
 
 
 def test_search_js_paints_canonical_before_fetch() -> None:

@@ -50,9 +50,14 @@ from mediator.query import (
 )
 
 CANONICAL_GROUPS: Final[re.Pattern[str]] = re.compile(
-    r"^([A-Z]{2})([0-9][A-Z0-9])([A-Z]{2})([0-9]{4})$"
+    r"^(?:([A-Z]{2})([0-9]{1,2})([A-Z]{1,3})([0-9]{4})|([0-9]{2})(BH)([0-9]{4})([A-Z]{1,2}))$"
 )
-"""`§4.6` groups: state, RTO, series, number. Ten canonical characters."""
+"""D-076: state/RTO/series/number or year/BH/number/series; no OCR repair."""
+
+_LEGACY_GROUPS: Final[re.Pattern[str]] = re.compile(
+    r"^([A-Z]{2})([0-9][A-Z])([A-Z]{2})([0-9]{4})$"
+)
+"""Preserve `§4.6` source grouping: DL 8C AB 1234 and the reserved ZZ corpus."""
 
 
 class NeedsIdentityResolution(ValueError):
@@ -108,23 +113,23 @@ class UnfoldResult:
 
 def render_plate(canon: str, plate_format: PlateFormat) -> str:
     """Canonical compact-upper → a source's declared spelling. Inverse of `canon_vrn`."""
-    matched = CANONICAL_GROUPS.fullmatch(canon)
+    matched = _LEGACY_GROUPS.fullmatch(canon) or CANONICAL_GROUPS.fullmatch(canon)
     if matched is None:
         raise NeedsIdentityResolution(canon)
-    state, rto, series, number = matched.groups()
+    groups = tuple(part for part in matched.groups() if part is not None)
     if plate_format is PlateFormat.SPACED_UPPER:
-        return f"{state} {rto} {series} {number}"
+        return " ".join(groups)
     if plate_format is PlateFormat.HYPHENATED_UPPER:
-        return f"{state}-{rto}-{series}-{number}"
+        return "-".join(groups)
     if plate_format is PlateFormat.COMPACT_UPPER:
-        return f"{state}{rto}{series}{number}"
+        return canon
     if plate_format is PlateFormat.COMPACT_LOWER:
-        return f"{state}{rto}{series}{number}".lower()
+        return canon.lower()
     raise UnpushablePredicate("vrn", f"unknown plate format {plate_format!r}")
 
 
 def exact_canonical(value: object) -> str:
-    """Normalize then demand the `§4.6` groups. Anything else is an identity problem."""
+    """Normalize then demand a D-076 plate shape. Anything else is an identity problem."""
     canon = canon_vrn(value)
     if CANONICAL_GROUPS.fullmatch(canon) is None:
         raise NeedsIdentityResolution(str(value))
@@ -132,14 +137,14 @@ def exact_canonical(value: object) -> str:
 
 
 def plate_literals(canon: str, plate_format: PlateFormat) -> tuple[str, ...]:
-    """Exact source spellings for numeric RTO codes, including compact native edits.
+    """Exact source spellings for common state/Bharat shapes, including native edits.
 
-    Preserve the legacy corpus's declared literal. New numeric RTO codes may be
+    Preserve the legacy corpus's declared literal. Other state/Bharat shapes may be
     entered compact through native editors even on a grouped source. These four
     equivalent spellings stay bounded and never repair OCR characters.
     """
     declared = render_plate(canon, plate_format)
-    if not canon[2:4].isdigit():
+    if _LEGACY_GROUPS.fullmatch(canon):
         return (declared,)
     return tuple(dict.fromkeys((declared, *(render_plate(canon, fmt) for fmt in PlateFormat))))
 
@@ -175,13 +180,13 @@ def reformulate(
     vrn_pred = _vrn_predicate(query)
     if vrn_pred is not None:
         _demand_exact(vrn_pred)
-    # Each numeric-RTO identity can expand to four exact spellings. Split the
+    # Each state/Bharat identity can expand to four exact spellings. Split the
     # global membership before unfolding so every wrapper predicate stays capped.
     batch_size = MAX_IN_VALUES // len(PlateFormat)
     if (
         isinstance(vrn_pred, GlobalMembership)
         and len(vrn_pred.values) > batch_size
-        and any(exact_canonical(v)[2:4].isdigit() for v in vrn_pred.values)
+        and any(not _LEGACY_GROUPS.fullmatch(exact_canonical(v)) for v in vrn_pred.values)
     ):
         parts = []
         for start in range(0, len(vrn_pred.values), batch_size):

@@ -172,6 +172,23 @@ Timings move with load; wall remaining well below the sum is the property.
 
 `SELECT` does not appear. The mediator has no dialect to put in a `SELECT`.
 
+### Plate shapes and source spellings
+
+Exact Vehicle lookup accepts state plates with two letters, one or two digits,
+one to three letters and four digits, and Bharat-series plates with two digits,
+`BH`, four digits and one or two letters. `MH12A1234`, `UP16ABC1234` and
+`22BH1234AB` therefore reach the same five-source federation as `DL8CAB1234`,
+`RJ14CV0002` and reserved `ZZ` fixtures. These examples describe syntax only;
+they are never seeded into a registry.
+
+Grouped source spellings use `MH 12 A 1234`, `UP 16 ABC 1234` and `22 BH 1234 AB`
+(or the corresponding hyphenated form). Existing digit-letter RTO grouping stays
+unchanged: `DL 8C AB 1234` and `ZZ 0A AA 0001`. For the other shapes, each source
+request includes the declared spelling plus compact upper/lower, spaced and
+hyphenated equivalents, de-duplicated and batched at the wrapper membership cap.
+This also applies when a source supplies identities for later fanout. No character
+is repaired and no approximate match is promoted to an exact key by this check.
+
 ### Five literals, side by side
 
 `§4.6` / `§10.2`. Insurance and morth both declare compact-upper, so two of the

@@ -40,7 +40,8 @@ NEW_DEFAULTS: dict[str, dict[str, Any]] = {
 OCR_TEXT = re.compile(r"[A-Z0-9]{4,16}")  # what plate-ocr-v1 can emit after its whitelist
 OUTSIDE_RESERVED_BLOCK = (
     f"Refused: only an OCR reading that starts with the reserved test code {RESERVED_STATE} "
-    "can become an ANPR read. A photo of a real vehicle stays a transient search input and "
+    "and has no BH immediately after it can become an ANPR read. "
+    "A photo of a real vehicle stays a transient search input and "
     "is never written to a registry or audit."
 )
 
@@ -59,11 +60,12 @@ def ocr_prefill(
     B§2.2, D-049, D-068: a photo can show a real vehicle, so only a reading from the
     reserved synthetic block may enter the store. The prefix, not the full reserved
     pattern, is the gate, so a noisy read of a printed synthetic plate (ZZOABA006O) still
-    qualifies; no real registration starts with ZZ. Refusals never echo the reading.
+    qualifies. Refuse ZZBH too: a Bharat plate's year can be misread as ZZ, whereas
+    a generated reserved plate's third character is a digit. Refusals never echo the reading.
     """
     if not OCR_TEXT.fullmatch(text):
         raise ValueError("Invalid OCR reading: expected 4-16 uppercase letters or digits")
-    if not text.startswith(RESERVED_STATE):
+    if not text.startswith(RESERVED_STATE) or text.startswith(RESERVED_STATE + "BH"):
         raise ValueError(OUTSIDE_RESERVED_BLOCK)
     try:
         engine = float(confidence or 0)

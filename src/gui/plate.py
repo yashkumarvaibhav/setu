@@ -4,9 +4,9 @@ The GUI cannot import the mediator (`ARCHITECTURE.md`), so this module holds the
 same total function: strip non-alphanumerics, uppercase, no OCR repair. A test
 pins it against `mediator.normalize.canon_vrn`.
 
-Well-formedness accepts the `§4.6` digit-letter RTO grouping and a two-digit
-RTO code (RJ14CV0002). `NOTAPLATE` normalises but is not a plate, and that
-distinction is the malformed state.
+Well-formedness accepts common state and Bharat-series shapes (D-076), including
+the `§4.6` example. `NOTAPLATE` normalises but is not a plate, and that distinction
+is the malformed state. This is a shape check, not proof of a registration.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-WELL_FORMED = re.compile(r"^[A-Z]{2}[0-9][A-Z0-9][A-Z]{2}[0-9]{4}$")
+WELL_FORMED = re.compile(r"^(?:[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}|[0-9]{2}BH[0-9]{4}[A-Z]{1,2})$")
 
 # `§6.4`, D-049: every stored plate comes from this reserved state code, which no real
 # registration uses. The GUI cannot import the generator, so a test pins this copy to
@@ -22,8 +22,10 @@ WELL_FORMED = re.compile(r"^[A-Z]{2}[0-9][A-Z0-9][A-Z]{2}[0-9]{4}$")
 RESERVED_STATE = "ZZ"
 
 MALFORMED_MESSAGE = (
-    "A plate looks like DL8CAB1234 or RJ14CV0002 — two letters, an RTO code, a series and "
-    "four digits. Spaces and hyphens are fine. This is not a missing vehicle."
+    "A state plate has two letters, one or two digits, one to three letters and four digits "
+    "(MH12A1234, UP16ABC1234, DL8CAB1234 or RJ14CV0002). A Bharat-series plate has two "
+    "digits, BH, four digits and one or two letters (22BH1234AB). Spaces and hyphens are "
+    "fine. This is not a missing vehicle."
 )
 
 

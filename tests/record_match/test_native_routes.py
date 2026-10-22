@@ -4,6 +4,7 @@ import html
 import json
 import re
 
+import pytest
 from test_routes import chain as chain
 from test_routes import enroll
 
@@ -197,7 +198,8 @@ def test_noisy_reserved_ocr_read_saves_through_review_without_image_evidence(cha
 def test_ocr_prefill_refuses_a_reading_outside_the_reserved_block_without_echo(chain):
     """B§2.2, D-049, D-068: a real registration never reaches the store or its audit."""
     enroll(chain)
-    for real in ("DL8CAB1234", "RJ14CV0002"):
+    for real in ("DL8CAB1234", "RJ14CV0002", "22BH1234AB", "ZZBH1234AB",
+                 "ZZBH1234A", "ZZBH"):
         page = ocr_form(chain, ocr_text=real, ocr_confidence="91", ocr_variant="lines-otsu-7")
         assert page.status_code == 400, page.text
         assert "only an OCR reading that starts with the reserved test code ZZ" in page.text
@@ -219,3 +221,14 @@ def test_ocr_prefill_refuses_text_ocr_cannot_produce(chain):
     page = ocr_form(chain, ocr_text="ZZ0ABA0060", ocr_confidence="250", ocr_variant="<b>")
     assert field(page.text, "v__ocr_confidence") == "1.0"
     assert "unknown variant" in field(page.text, "reason")
+
+
+@pytest.mark.parametrize("reading", ["ZZBH1234AB", "ZZBH1234A", "ZZBH"])
+def test_bharat_lookalike_is_refused_before_loading_anpr_snapshot(reading):
+    from gui.native_editor import ocr_prefill
+
+    def snapshot():
+        raise AssertionError("A refused reading must not load the registry snapshot")
+
+    with pytest.raises(ValueError, match="reserved test code ZZ"):
+        ocr_prefill(reading, "91", "lines-otsu-7", snapshot)

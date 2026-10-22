@@ -72,6 +72,13 @@ alone: a verdict chip carries an icon *and* a text label.
 ### What each screen is for
 
 **S1 Search (`§19.1`).** One field. Any of the five plate spellings, any case.
+State plates accept two letters, one or two digits, one to three letters and four
+digits: `MH12A1234`, `UP16ABC1234`, `DL8CAB1234` and `RJ14CV0002` all qualify.
+Bharat-series plates accept two digits, `BH`, four digits and one or two letters,
+such as `22BH1234AB`. These are format examples only; retained registry data stays
+in the reserved `ZZ` block. Spaces and hyphens are removed before the shape check.
+`NOTAPLATE` remains malformed and is never sent to the mediator. A well-formed
+shape permits lookup; it does not establish that any registry holds the vehicle.
 The UI labels the canonical value as the **standard plate** and shows it *before* the registries answer, so `§11.1` is visible
 rather than magic. Typing `zz 0a aa 0001` must show `ZZ0AAA0001` in the header.
 

@@ -157,7 +157,8 @@ upload; nothing is streamed. The camera stops on **Stop camera**, **Start new se
 leaving the page. Where live capture is unavailable, the `capture="environment"` file
 field opens a phone's camera app instead.
 
-A reading of a transient photo that starts with the reserved test code `ZZ` offers
+A reading of a transient photo that starts with the reserved test code `ZZ`, except
+one starting with `ZZBH`, offers
 **Create ANPR read from …**. It opens the ordinary reviewed `anpr.plate_reads` Insert form
 pre-filled with the raw reading as `plate_text`, Tesseract's word confidence scaled to the
 0–1 `ocr_confidence` column, the current UTC `captured_at`, the next free `read_id`, an
@@ -171,11 +172,15 @@ A photo can show a real vehicle, and registries and audits stay synthetic, so on
 reading from the reserved synthetic block can become an ANPR read. The gate is the `ZZ`
 state code every generated plate starts with, not the full reserved pattern: a noisy read
 of a printed synthetic plate such as `ZZOABA006O` still qualifies, and no real
-registration starts with `ZZ`. The GUI server enforces this, not only the browser. `/data`
-answers any other reading, for example `DL8CAB1234` or `RJ14CV0002`, with a refusal that
-does not echo it and opens no form; malformed readings are refused the same way. The gate
-is lexical, so it cannot tell a printed synthetic plate from a real plate whose first two
-characters OCR misreads as `ZZ`; compare the reading with the photo before saving.
+registration starts with `ZZ`. Both the GUI server and `ocr.js` also refuse **every
+reading starting with `ZZBH`**: a real Bharat-series plate such as `22BH1234AB` can
+have its leading year misread as `ZZ`. A generated reserved plate cannot have `BH`
+there because its third character is a digit. `/data` refuses these readings as well
+as other non-reserved ones, for example `DL8CAB1234` or `RJ14CV0002`, without echoing
+them or opening an Insert form; malformed readings are refused the same way. No
+registry snapshot or write is needed for the refusal. The remaining gate is lexical,
+so other OCR damage can still make a real plate look reserved; compare the reading
+with the photo before saving.
 
 Tilted plates: a plate tilted beyond about 30 degrees used to fail an axis-aligned aspect
 test (1.25 at 35 degrees) and is now measured on its rotated rectangle; corner ordering
