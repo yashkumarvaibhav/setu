@@ -443,7 +443,7 @@ def _predicate_literal(pred: Predicate) -> str | None:
     if isinstance(pred, EqualityPredicate):
         return str(pred.value)
     if isinstance(pred, MembershipPredicate):
-        return str(pred.values)
+        return ", ".join(str(value) for value in pred.values)
     if pred.lower is not None:
         return str(pred.lower)
     if pred.upper is not None:

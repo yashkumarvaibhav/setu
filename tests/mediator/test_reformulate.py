@@ -78,6 +78,12 @@ class TestPlateInversion:
                         "RJ14CV0002", "rj14cv0002", "RJ 14 CV 0002", "RJ-14-CV-0002"
                     }
 
+    def test_numeric_rto_trace_lists_spellings_readably(self) -> None:
+        result = reformulate(q1_for_vrn("RJ14CV0002"), DESCRIPTORS)
+        literals = {step.inverted_literal for step in result.trace if step.inverted_literal}
+        assert "RJ 14 CV 0002, RJ14CV0002, RJ-14-CV-0002, rj14cv0002" in literals
+        assert not any("(" in literal or "'" in literal for literal in literals)
+
     def test_numeric_rto_membership_is_batched_without_losing_identities(self) -> None:
         plates = tuple(f"RJ14CV{n:04d}" for n in range(MAX_IN_VALUES))
         query = q1_for_vrn(plates[0])
