@@ -9,9 +9,13 @@ the surface itself.
 
 from __future__ import annotations
 
+import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -99,6 +103,71 @@ def test_find_vehicles_offers_four_inputs_and_labels_live_data(offline: TestClie
     # The shared context fields and the OCR workspace stay outside the tab panels so
     # switching input never hides evidence the operator already supplied.
     assert html.index('data-query-context') > html.rindex('role="tabpanel"')
+
+
+def test_reserved_state_copies_match_the_generator() -> None:
+    """The GUI cannot import the generator, so its copies are pinned here (§6.4, D-049)."""
+    from gui.plate import RESERVED_STATE
+    from sources.generator.catalog import RESERVED_STATE as GENERATED
+
+    assert RESERVED_STATE == GENERATED
+    js = (STATIC / "ocr.js").read_text(encoding="utf-8")
+    match = re.search(r"var RESERVED_STATE = '([A-Z]+)';", js)
+    assert match is not None and match.group(1) == RESERVED_STATE
+
+
+# Drives ocr.js with one transient-photo OCR result and lists the links it offers.
+OCR_LINK_PROBE = r"""
+const fs = require('fs');
+const nodes = new Map(), created = [];
+function make(tag) {
+  return {tag, dataset:{}, style:{}, value:'', hidden:false, children:[], events:{}, files:[],
+    addEventListener(n, f) {this.events[n] = f}, appendChild(c) {this.children.push(c); return c},
+    querySelectorAll() {return []}, querySelector() {return null}, replaceChildren() {},
+    removeAttribute() {}, remove() {}};
+}
+function element(id) { if (!nodes.has(id)) nodes.set(id, make('div')); return nodes.get(id); }
+global.window = {addEventListener() {}, dispatchEvent() {}, SetuState:{set() {}}};
+global.document = {getElementById:element, querySelectorAll() {return []},
+  querySelector(s) {return s === '[data-ocr]' ? element('root') : null},
+  createElement(tag) {const e = make(tag); created.push(e); return e;}};
+URL.createObjectURL = function () {return 'blob:probe'}; URL.revokeObjectURL = function () {};
+const result = {state:'ok', elapsed_ms:1, calls:3, version:'plate-ocr-v1', truncations:[],
+  width:100, height:50, manual_crop:false,
+  origin:{kind:'transient upload', sha256:'ab'.repeat(32)},
+  regions:[{id:'r1', method:'edges', box:[0, 0, 10, 5]}],
+  hypotheses:JSON.parse(process.argv[2]).map(function (text, i) {
+    return {id:'h' + i, region_id:'r1', text:text, confidence:80, variant_id:'lines-otsu-7'};
+  })};
+global.fetch = async function () {return {ok:true, json:async function () {return result}}};
+eval(fs.readFileSync(process.argv[1], 'utf8'));
+element('ocr-file').files = [{size:100}];
+element('ocr-upload').events.click();
+setTimeout(function () {
+  console.log(JSON.stringify(created.filter(function (e) {return e.tag === 'a'})
+    .map(function (a) {return {text:a.textContent, href:a.href}})));
+}, 50);
+"""
+
+
+def test_only_reserved_block_readings_offer_a_new_anpr_read() -> None:
+    """B§2.2: a reading of a real plate never becomes a link that carries it to a write."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node unavailable")
+    readings = ["DL8CAB1234", "RJ14CV0002", "ZZOABA006O"]
+    out = subprocess.run(
+        [node, "-e", OCR_LINK_PROBE, str(STATIC / "ocr.js"), json.dumps(readings)],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    links = json.loads(out)
+    assert [link["text"] for link in links] == ["Create ANPR read from ZZOABA006O"]
+    query = parse_qs(urlsplit(links[0]["href"]).query)
+    assert query["ocr_text"] == ["ZZOABA006O"]
+    # The photo is never kept, so its hash is not carried towards the audited reason.
+    assert not any("sha" in name for name in query) and "abab" not in links[0]["href"]
 
 
 def test_anpr_deep_link_opens_the_anpr_input() -> None:

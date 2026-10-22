@@ -7,6 +7,8 @@ import re
 from test_routes import chain as chain
 from test_routes import enroll
 
+from sources.generator.catalog import RESERVED_PATTERN, RESERVED_STATE
+
 
 def hidden(page):
     return {
@@ -142,24 +144,30 @@ def ocr_form(chain, **params):
     return chain.gui.get("/data", params=query)
 
 
-def test_ocr_reading_prefills_a_reviewed_anpr_insert_without_image_evidence(chain):
+def test_noisy_reserved_ocr_read_saves_through_review_without_image_evidence(chain):
+    # A noisy read of a printed synthetic plate: O for 0, so it misses the full reserved
+    # pattern, but it starts with the reserved state code and so may enter the store.
+    noisy = "ZZOABA006O"
+    assert not re.fullmatch(RESERVED_PATTERN, noisy) and noisy.startswith(RESERVED_STATE)
     enroll(chain)
     page = ocr_form(
         chain,
-        ocr_text="ZZ0ABA0060",
+        ocr_text=noisy,
         ocr_confidence="87.5",
         ocr_variant="lines-otsu-7",
-        ocr_sha256="ab" * 32,
+        ocr_sha256="ab" * 32,  # what an earlier link sent; now ignored
     )
     assert page.status_code == 200, page.text
     text = page.text
-    assert field(text, "v__plate_text") == "ZZ0ABA0060"
+    assert field(text, "v__plate_text") == noisy
     assert field(text, "v__ocr_confidence") == "0.875"
     assert field(text, "v__read_id") == "2"  # next free read after fixture read 1
     assert field(text, "v__camera_id") == "SYNTHETIC_CAMERA"
     assert field(text, "synthetic_image_plate") == ""  # no invented image truth
-    assert "lines-otsu-7 reading ZZ0ABA0060" in field(text, "reason")
+    assert field(text, "reason") == f"New ANPR read from plate-ocr-v1 lines-otsu-7 reading {noisy}"
     assert "The photo is not stored, so this read has no image evidence" in text
+    # The photo is never kept, so a hash in the audit would have nothing to check against.
+    assert "SHA-256" not in text and "ab" * 32 not in text
 
     form = hidden(text)
     native = re.findall(r'<input id="v-[^"]+" name="(v__[^"]+)" value="([^"]*)"', text)
@@ -178,16 +186,31 @@ def test_ocr_reading_prefills_a_reviewed_anpr_insert_without_image_evidence(chai
     result = chain.gui.post("/data/save", data=save)
     assert result.status_code == 200, result.text
     state = chain.rpc("GET", "/registry/anpr/state/plate_reads/2", None)
-    assert state["record"]["values"]["plate_text"] == "ZZ0ABA0060"
+    assert state["record"]["values"]["plate_text"] == noisy
     assert state["record"]["values"]["ocr_confidence"] == 0.875
     image = chain.rpc("GET", "/registry/anpr/images/2", None)
     assert image["state"] == "unavailable"
+    audit = json.dumps(chain.rpc("GET", "/registry/anpr/history/plate_reads/2", None))
+    assert f"reading {noisy}" in audit and "SHA-256" not in audit
+
+
+def test_ocr_prefill_refuses_a_reading_outside_the_reserved_block_without_echo(chain):
+    """B§2.2, D-049, D-068: a real registration never reaches the store or its audit."""
+    enroll(chain)
+    for real in ("DL8CAB1234", "RJ14CV0002"):
+        page = ocr_form(chain, ocr_text=real, ocr_confidence="91", ocr_variant="lines-otsu-7")
+        assert page.status_code == 400, page.text
+        assert "only an OCR reading that starts with the reserved test code ZZ" in page.text
+        assert real not in page.text  # refused without echo
+        assert 'name="v__plate_text"' not in page.text  # no Insert form to save from
+    assert chain.state["writes"] == 0
 
 
 def test_ocr_prefill_refuses_text_ocr_cannot_produce(chain):
     enroll(chain)
     for bad in ("<script>alert(1)</script>", "zz0aba0060", "ZZ"):
         page = ocr_form(chain, ocr_text=bad, ocr_confidence="50")
+        assert page.status_code == 400, page.text
         assert "Invalid OCR reading" in page.text
         assert "<script>alert" not in page.text
     page = ocr_form(chain, ocr_text="ZZ0ABA0060", ocr_confidence="nan")

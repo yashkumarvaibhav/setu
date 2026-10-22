@@ -3,6 +3,7 @@
   var root = document.querySelector('[data-ocr]');
   if (!root) return;
   var byId = function (id) { return document.getElementById(id); };
+  var RESERVED_STATE = 'ZZ'; // must equal gui.plate.RESERVED_STATE; a test pins the two together
   var runs = [], file = null, stored = null, active = false, generation = 0, drag = null, objectURL = null;
   var requestFocus = null;
   var edges = ['left', 'top', 'right', 'bottom'];
@@ -122,13 +123,15 @@
         check.dataset.variants = JSON.stringify(variants.map(function (h) { return h.id; }));
         check.checked = true;
         node('span', variants.length+' of '+readings.length+' OCR variants read '+text, label);
-        if (result.origin && result.origin.kind === 'transient upload') {
-          // A new ANPR tuple from this reading goes through the reviewed, audited Insert form.
+        // A photo can show a real vehicle: only a reading from the reserved synthetic block
+        // may become an ANPR tuple, through the reviewed, audited Insert form. The server
+        // enforces the same gate; this only avoids offering a link it would refuse.
+        if (result.origin && result.origin.kind === 'transient upload' && text.indexOf(RESERVED_STATE) === 0) {
           var best = variants.reduce(function (a, b) { return b.confidence > a.confidence ? b : a; });
           var link = node('a', 'Create ANPR read from ' + text, group, 'btn btn--ghost');
           link.href = '/data?' + new URLSearchParams({source:'anpr', relation:'plate_reads', new:'true',
             ocr_text:text, ocr_confidence:String(Math.max(0, best.confidence)),
-            ocr_variant:best.variant_id, ocr_sha256:result.origin.sha256 || ''});
+            ocr_variant:best.variant_id});
           link.target = '_blank'; link.rel = 'noopener';
         }
       });

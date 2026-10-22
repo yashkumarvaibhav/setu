@@ -16,6 +16,11 @@ from dataclasses import dataclass
 
 WELL_FORMED = re.compile(r"^[A-Z]{2}[0-9][A-Z0-9][A-Z]{2}[0-9]{4}$")
 
+# `§6.4`, D-049: every stored plate comes from this reserved state code, which no real
+# registration uses. The GUI cannot import the generator, so a test pins this copy to
+# `sources.generator.catalog.RESERVED_STATE`.
+RESERVED_STATE = "ZZ"
+
 MALFORMED_MESSAGE = (
     "A plate looks like DL8CAB1234 or RJ14CV0002 — two letters, an RTO code, a series and "
     "four digits. Spaces and hyphens are fine. This is not a missing vehicle."

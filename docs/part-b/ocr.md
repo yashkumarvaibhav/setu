@@ -72,8 +72,10 @@ Operator session and CSRF are required. Uploads use a capped raw stream, without
 multipart disk spooling. Decode verifies JPEG/PNG, 10 MiB encoded and 20 million pixels,
 rejects decompression bombs, applies EXIF before coordinates and strips metadata.
 Working/preview size is bounded at 1600 px. Generic filenames in private request-temporary
-directories reach Tesseract. Success, exception and timeout clean up. No image/read is
-logged, audited or written to a registry. Only the active browser retains the photo and
+directories reach Tesseract. Success, exception and timeout clean up. OCR logs, audits
+and writes no image or read; only the operator's reviewed insert under
+[Camera capture](#camera-capture-and-a-new-anpr-read-from-a-photo) can save a reading,
+and only one from the reserved `ZZ` block. Only the active browser retains the photo and
 OCR history; **Start new search** and navigation clear them.
 
 **Correct read** has actor/time/reason beside raw hypotheses; it searches the correction
@@ -146,14 +148,25 @@ upload; nothing is streamed. The camera stops on **Stop camera**, **Start new se
 leaving the page. Where live capture is unavailable, the `capture="environment"` file
 field opens a phone's camera app instead.
 
-Every reading of a transient photo offers **Create ANPR read from …**. It opens the
-ordinary reviewed `anpr.plate_reads` Insert form pre-filled with the raw reading as
-`plate_text`, Tesseract's word confidence scaled to the 0–1 `ocr_confidence` column, the
-current UTC `captured_at`, the next free `read_id` and an existing `camera_id`, plus a
-reason naming the OCR variant and photo SHA-256. The operator checks every value, then
-**Review insert** and **Save record** write it through the audited source path. The photo
-itself is still never stored, so the new read honestly reports no image evidence and the
-synthetic-image field starts blank. Malformed readings are refused, never echoed.
+A reading of a transient photo that starts with the reserved test code `ZZ` offers
+**Create ANPR read from …**. It opens the ordinary reviewed `anpr.plate_reads` Insert form
+pre-filled with the raw reading as `plate_text`, Tesseract's word confidence scaled to the
+0–1 `ocr_confidence` column, the current UTC `captured_at`, the next free `read_id`, an
+existing `camera_id` and a reason naming the OCR variant and the reading. The operator
+checks every value, then **Review insert** and **Save record** write it through the
+audited source path. The photo itself is still never stored, so the new read honestly
+reports no image evidence and the synthetic-image field starts blank. No photo hash enters
+the reason or the audit either: with the photo gone, nothing could check it.
+
+A photo can show a real vehicle, and registries and audits stay synthetic, so only a
+reading from the reserved synthetic block can become an ANPR read. The gate is the `ZZ`
+state code every generated plate starts with, not the full reserved pattern: a noisy read
+of a printed synthetic plate such as `ZZOABA006O` still qualifies, and no real
+registration starts with `ZZ`. The GUI server enforces this, not only the browser. `/data`
+answers any other reading, for example `DL8CAB1234` or `RJ14CV0002`, with a refusal that
+does not echo it and opens no form; malformed readings are refused the same way. The gate
+is lexical, so it cannot tell a printed synthetic plate from a real plate whose first two
+characters OCR misreads as `ZZ`; compare the reading with the photo before saving.
 
 Detection fixes on this branch: plates tilted beyond about 30 degrees were rejected by an
 axis-aligned aspect test (1.25 at 35 degrees) and are now measured on their rotated

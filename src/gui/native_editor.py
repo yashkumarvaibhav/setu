@@ -6,6 +6,7 @@ import json
 import math
 import re
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlencode
@@ -14,6 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from gui.part_b import UNKNOWN_WRITE, RegistryError
+from gui.plate import RESERVED_STATE
 
 EDITABLE = ("anpr", "rto", "insurance", "theft", "morth")
 DATE_PATTERNS = {
@@ -36,18 +38,33 @@ NEW_DEFAULTS: dict[str, dict[str, Any]] = {
     "challan": {"paid": False},
 }
 OCR_TEXT = re.compile(r"[A-Z0-9]{4,16}")  # what plate-ocr-v1 can emit after its whitelist
+OUTSIDE_RESERVED_BLOCK = (
+    f"Refused: only an OCR reading that starts with the reserved test code {RESERVED_STATE} "
+    "can become an ANPR read. A photo of a real vehicle stays a transient search input and "
+    "is never written to a registry or audit."
+)
 
 
 def ocr_prefill(
-    text: str, confidence: str, variant: str, sha256: str, snapshot: dict[str, Any] | None
+    text: str,
+    confidence: str,
+    variant: str,
+    load_snapshot: Callable[[], dict[str, Any] | None],
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Insert-form values and notices for a new ANPR read taken from one OCR reading.
 
     Only a suggestion: the operator still reviews every value, and the transient photo
     is not stored, so the new read honestly has no reconstructible image evidence.
+
+    B§2.2, D-049, D-068: a photo can show a real vehicle, so only a reading from the
+    reserved synthetic block may enter the store. The prefix, not the full reserved
+    pattern, is the gate, so a noisy read of a printed synthetic plate (ZZOABA006O) still
+    qualifies; no real registration starts with ZZ. Refusals never echo the reading.
     """
     if not OCR_TEXT.fullmatch(text):
         raise ValueError("Invalid OCR reading: expected 4-16 uppercase letters or digits")
+    if not text.startswith(RESERVED_STATE):
+        raise ValueError(OUTSIDE_RESERVED_BLOCK)
     try:
         engine = float(confidence or 0)
     except ValueError as exc:
@@ -55,13 +72,13 @@ def ocr_prefill(
     if not math.isfinite(engine):
         raise ValueError("Invalid OCR confidence")
     variant = variant if re.fullmatch(r"[a-z0-9-]{1,40}", variant) else "unknown variant"
-    sha256 = sha256 if re.fullmatch(r"[0-9a-f]{64}", sha256) else ""
     # Tesseract word confidence is 0-100 and uncalibrated; the native column is 0-1.
     values: dict[str, Any] = {
         "plate_text": text,
         "ocr_confidence": round(min(100.0, max(0.0, engine)) / 100, 4),
     }
     cameras: list[str] = []
+    snapshot = load_snapshot()  # only after the reading passed the reserved-block gate
     if snapshot:
         reads = [
             r["key"].get("read_id")
@@ -78,12 +95,12 @@ def ocr_prefill(
         )
         if cameras:
             values["camera_id"] = cameras[0]
-    photo = f" (photo SHA-256 {sha256[:12]}…)" if sha256 else ""
+    # No photo hash: the photo is never kept, so an audited hash could not be checked.
     extra = {
-        "reason_default": f"New ANPR read from plate-ocr-v1 {variant} reading {text}{photo}",
+        "reason_default": f"New ANPR read from plate-ocr-v1 {variant} reading {text}",
         "synthetic_default": "",
         "message": (
-            f"Pre-filled from OCR reading {text} of a transient photo{photo}. The photo is not "
+            f"Pre-filled from OCR reading {text} of a transient photo. The photo is not "
             "stored, so this read has no image evidence. Check read_id, camera_id "
             f"({', '.join(cameras[:8]) or 'no cameras listed'}) and captured_at, then review."
         ),
@@ -140,7 +157,6 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
         ocr_text: str = "",
         ocr_confidence: str = "",
         ocr_variant: str = "",
-        ocr_sha256: str = "",
     ) -> Response:
         try:
             description, spec = schema(source, relation)
@@ -198,12 +214,17 @@ def install(app: FastAPI, rpc: Any, render: Any, form: Any, session: Any) -> Non
                 values.update(NEW_DEFAULTS.get(relation, {}))
                 extra: dict[str, Any] = {}
                 if ocr_text and (source, relation) == ("anpr", "plate_reads"):
-                    try:
-                        snapshot = rpc("GET", "/registry/anpr/records", None).get("snapshot")
-                    except RegistryError:
-                        snapshot = None  # suggestions only; the form still opens
+
+                    def anpr_snapshot() -> dict[str, Any] | None:
+                        try:
+                            listing = rpc("GET", "/registry/anpr/records", None)
+                        except RegistryError:
+                            return None  # suggestions only; the form still opens
+                        snapshot: dict[str, Any] | None = listing.get("snapshot")
+                        return snapshot
+
                     suggested, extra = ocr_prefill(
-                        ocr_text, ocr_confidence, ocr_variant, ocr_sha256, snapshot
+                        ocr_text, ocr_confidence, ocr_variant, anpr_snapshot
                     )
                     values.update(suggested)
                 return show(
