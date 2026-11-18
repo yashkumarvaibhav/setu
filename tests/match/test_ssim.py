@@ -26,6 +26,7 @@ from statistics import mean
 
 import pytest
 
+from common.context import core_view
 from common.descriptor import SourceDescriptor
 from common.vocabulary import AttributeType
 from match.global_schema import MEDIATED_SCHEMA
@@ -43,11 +44,17 @@ from match.ssim import (
     type_similarity,
 )
 from match.tokens import drop_stops, expand, token_set, tokenize
-from wrappers.anpr import DESCRIPTOR as ANPR
-from wrappers.insurance import DESCRIPTOR as INSURANCE
-from wrappers.morth import DESCRIPTOR as MORTH
-from wrappers.rto import DESCRIPTOR as RTO
-from wrappers.theft import DESCRIPTOR as THEFT
+from wrappers.anpr import DESCRIPTOR as _ANPR
+from wrappers.insurance import DESCRIPTOR as _INSURANCE
+from wrappers.morth import DESCRIPTOR as _MORTH
+from wrappers.rto import DESCRIPTOR as _RTO
+from wrappers.theft import DESCRIPTOR as _THEFT
+
+# `Ssim` and the matcher see each source's Part A relations only: Part C's extension relations
+# are reached by foreign-key traversal, not by schema matching (`common.context.core_view`).
+ANPR, INSURANCE, MORTH, RTO, THEFT = (
+    core_view(d) for d in (_ANPR, _INSURANCE, _MORTH, _RTO, _THEFT)
+)
 
 FIVE = (ANPR, INSURANCE, RTO, THEFT, MORTH)
 SSIM_MODULE = Path(__file__).resolve().parents[2] / "src" / "match" / "ssim.py"

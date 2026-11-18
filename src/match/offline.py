@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from functools import lru_cache
 from typing import Final
 
+from common.context import core_view
 from common.descriptor import SourceDescriptor
 from common.profile import AttributeProfile
 from sources.generator.build import generate_corpus
@@ -27,12 +28,10 @@ from wrappers.profiling import profile_attribute
 from wrappers.rto import DESCRIPTOR as RTO
 from wrappers.theft import DESCRIPTOR as THEFT
 
-FIVE_DESCRIPTORS: Final[tuple[SourceDescriptor, ...]] = (
-    ANPR,
-    INSURANCE,
-    RTO,
-    THEFT,
-    MORTH,
+# The matcher sees each source's Part A relations only (`common.context.core_view`): Part C's
+# extension relations are reached by foreign-key traversal, not by schema matching.
+FIVE_DESCRIPTORS: Final[tuple[SourceDescriptor, ...]] = tuple(
+    core_view(descriptor) for descriptor in (ANPR, INSURANCE, RTO, THEFT, MORTH)
 )
 
 # Corpus field name per (source, relation). `morth` is nested (`H8`) and is flattened

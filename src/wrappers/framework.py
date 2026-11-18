@@ -40,13 +40,23 @@ exactly what "this source holds no record" looks like.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import Protocol
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import PlainTextResponse
+from pydantic import ValidationError
 from starlette.middleware.gzip import GZipMiddleware
 
+from common.context import (
+    DEFAULT_HOPS,
+    DEFAULT_MIN_SCORE,
+    DEFAULT_ROW_CAP,
+    ContextRequest,
+    ContextResponse,
+)
 from common.model import ContractModel
 from common.query import CandidateRequest
 from common.vocabulary import WireFormat
@@ -234,6 +244,55 @@ def create_app(
             },
         )
 
+    if hasattr(source, "context"):
+        context_source: ContextCapable = source  # type: ignore[assignment]
+
+        @app.get("/context")
+        def context(request: Request) -> Response:
+            """Part C: this source's own PK/FK neighbourhood of the query (`common.context`).
+
+            JSON on every wrapper, like `/health` and `/records`: the response nests rows,
+            edges and entities, which a CSV body cannot carry, and it is read by the mediator
+            and operator tools rather than being one of the four federated data operations.
+            """
+            params = _multi_params(request)
+            unexpected = sorted(set(params) - CONTEXT_PARAMETERS)
+            if unexpected:
+                return _json_error(
+                    CODE_BAD_REQUEST,
+                    f"unexpected parameter(s) {unexpected}. /context takes "
+                    f"{sorted(CONTEXT_PARAMETERS)} only — it is a bounded neighbourhood "
+                    f"walk, not a query surface (§10.4).",
+                    400,
+                    envelope(),
+                )
+            try:
+                parsed = _context_request(params)
+            except ValidationError as exc:
+                reasons = "; ".join(
+                    str(error["msg"]).removeprefix("Value error, ")
+                    for error in exc.errors(include_url=False)
+                )
+                return _json_error(
+                    CODE_BAD_REQUEST, f"invalid context request: {reasons}", 400, envelope()
+                )
+            except (ValueError, TypeError) as exc:
+                return _json_error(
+                    CODE_BAD_REQUEST, f"invalid context request: {exc}", 400, envelope()
+                )
+            try:
+                answer = context_source.context(parsed)
+            except UnknownRelation as exc:
+                return _json_error(CODE_UNKNOWN_RELATION, str(exc), 404, envelope())
+            except SourceUnavailable as exc:
+                # 503, never an empty context: silence is not "no neighbourhood" (§14.2).
+                return _json_error(CODE_SOURCE_UNAVAILABLE, str(exc), 503, envelope())
+            return Response(
+                content=answer.model_dump_json(),
+                media_type="application/json",
+                headers=envelope().headers(),
+            )
+
     @app.get("/health")
     def health() -> Response:
         """Always JSON, whatever this source's wire format is (`D-024`).
@@ -262,6 +321,46 @@ def create_app(
         )
 
     return app
+
+
+CONTEXT_PARAMETERS = frozenset({"key", "term", "hops", "cap", "floor"})
+
+
+class ContextCapable(Protocol):
+    """A source that can answer `GET /context` (every real wrapper; a test double may not)."""
+
+    def context(self, request: ContextRequest) -> ContextResponse: ...
+
+
+def _once(params: dict[str, list[str]], name: str) -> str | None:
+    values = params.get(name)
+    if values is None:
+        return None
+    if len(values) != 1:
+        raise ValueError(f"{name} may be given once")
+    return values[0]
+
+
+def _context_request(params: dict[str, list[str]]) -> ContextRequest:
+    """The request, with its optional bounds. A repeated or non-numeric one is rejected."""
+    hops, cap, floor = _once(params, "hops"), _once(params, "cap"), _once(params, "floor")
+    return ContextRequest(
+        keys=tuple(params.get("key", ())),
+        terms=tuple(term.lower() for term in params.get("term", ())),
+        max_hops=int(hops) if hops is not None else DEFAULT_HOPS,
+        row_cap=int(cap) if cap is not None else DEFAULT_ROW_CAP,
+        min_score=float(floor) if floor is not None else DEFAULT_MIN_SCORE,
+    )
+
+
+def _json_error(code: str, message: str, status: int, env: Envelope) -> Response:
+    body = json.dumps({"code": code, "message": message, "source_id": env.source_id})
+    return Response(
+        content=body,
+        media_type="application/json",
+        status_code=status,
+        headers=env.headers(),
+    )
 
 
 def _multi_params(request: Request) -> dict[str, list[str]]:

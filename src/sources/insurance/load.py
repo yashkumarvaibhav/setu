@@ -16,7 +16,14 @@ from typing import Any, TextIO
 
 from sources.settings import Settings, load_settings
 
-from .schema import CLAIM_COLUMNS, INSURER_COLUMNS, POLICY_COLUMNS, apply_schema
+from .schema import (
+    CLAIM_ASSESSMENT_COLUMNS,
+    CLAIM_COLUMNS,
+    INSURER_COLUMNS,
+    POLICY_COLUMNS,
+    SURVEYOR_COLUMNS,
+    apply_schema,
+)
 from .store import connect, ensure
 
 CORPUS_RELATIVE = Path("var") / "corpus" / "insurance"
@@ -31,6 +38,8 @@ class LoadReport:
     insurer: int
     policy: int
     claim: int
+    surveyor: int = 0
+    claim_assessment: int = 0
 
 
 def app_root_from_this_file() -> Path:
@@ -43,18 +52,33 @@ def load(*, settings: Settings, corpus_dir: Path) -> LoadReport:
     insurers = _read_array(corpus_dir / "insurer.json")
     policies = _read_array(corpus_dir / "policy.json")
     claims = _read_array(corpus_dir / "claim.json")
+    # Part C extension relations are optional: an older corpus slice loads with them empty.
+    surveyors = _read_optional_array(corpus_dir / "surveyor.json")
+    assessments = _read_optional_array(corpus_dir / "claim_assessment.json")
     conn = connect(settings)
     try:
         apply_schema(conn)
         with conn.cursor() as cur:
+            cur.execute("DELETE FROM claim_assessment")
+            cur.execute("DELETE FROM surveyor")
             cur.execute("DELETE FROM claim")
             cur.execute("DELETE FROM policy")
             cur.execute("DELETE FROM insurer")
             n_insurer = _insert(cur, "insurer", INSURER_COLUMNS, insurers)
             n_policy = _insert(cur, "policy", POLICY_COLUMNS, policies)
             n_claim = _insert(cur, "claim", CLAIM_COLUMNS, claims)
+            n_surveyor = _insert(cur, "surveyor", SURVEYOR_COLUMNS, surveyors)
+            n_assessment = _insert(
+                cur, "claim_assessment", CLAIM_ASSESSMENT_COLUMNS, assessments
+            )
         conn.commit()
-        return LoadReport(insurer=n_insurer, policy=n_policy, claim=n_claim)
+        return LoadReport(
+            insurer=n_insurer,
+            policy=n_policy,
+            claim=n_claim,
+            surveyor=n_surveyor,
+            claim_assessment=n_assessment,
+        )
     except Exception:
         conn.rollback()
         raise
@@ -67,6 +91,11 @@ def load_app(app_root: Path, settings: Settings | None = None) -> LoadReport:
     cfg = settings if settings is not None else load_settings(app_root)
     ensure(cfg)
     return load(settings=cfg, corpus_dir=app_root / CORPUS_RELATIVE)
+
+
+def _read_optional_array(path: Path) -> list[dict[str, object]]:
+    """A Part C extension file; absent in a corpus slice generated before Part C."""
+    return _read_array(path) if path.is_file() else []
 
 
 def _read_array(path: Path) -> list[dict[str, object]]:
@@ -131,7 +160,9 @@ def main(argv: Sequence[str] | None = None, *, out: TextIO = sys.stdout) -> int:
         "insurance loaded "
         f"insurer={report.insurer} "
         f"policy={report.policy} "
-        f"claim={report.claim}\n"
+        f"claim={report.claim} "
+        f"surveyor={report.surveyor} "
+        f"claim_assessment={report.claim_assessment}\n"
     )
     return 0
 

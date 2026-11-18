@@ -49,6 +49,8 @@ from .catalog import (
     TARGET_READS,
     THEFT_REPORTS,
 )
+from .context import ContextCorpus, build_context_corpus
+from .documents import build_documents
 from .plates import Plate, iter_reserved_plates
 
 SYLLABLES: tuple[str, ...] = (
@@ -172,6 +174,11 @@ class Corpus:
     fixtures: JsonDict
     vehicles: list[Vehicle] = field(repr=False, default_factory=list)
     image_truth: dict[int, str] = field(repr=False, default_factory=dict)
+    documents: list[JsonDict] = field(repr=False, default_factory=list)
+    """Part C unstructured documents (free text), seeded independently of every other stream."""
+    context: ContextCorpus = field(repr=False, default_factory=ContextCorpus)
+    """Part C extension tables. Filled after the Part A corpus is complete, from an
+    independent random stream, so no Part A value depends on it."""
 
 
 class PlatePool:
@@ -946,7 +953,7 @@ def generate_corpus(seed: int = SEED) -> Corpus:
         },
     }
 
-    return Corpus(
+    corpus = Corpus(
         cameras=cameras,
         plate_reads=plate_reads,
         observed_vehicle=observed,
@@ -965,6 +972,13 @@ def generate_corpus(seed: int = SEED) -> Corpus:
         vehicles=vehicles + unregistered,
         image_truth=image_truth,
     )
+    # Part C: extension tables from an independent stream. Never touches `rng` above, so
+    # every Part A value is exactly what it was before these tables existed.
+    corpus.context = build_context_corpus(corpus)
+    fixtures["context_counts"] = corpus.context.counts()
+    corpus.documents = build_documents(corpus)
+    fixtures["document_count"] = len(corpus.documents)
+    return corpus
 
 
 def emit_corpus(out: Path, seed: int = SEED) -> JsonDict:
@@ -1023,8 +1037,66 @@ def emit_corpus(out: Path, seed: int = SEED) -> JsonDict:
     for challan in corpus.challans:
         _dump_json(morth / "challan" / f"{challan['challan_no']}.json", challan)
 
+    _emit_context(out, corpus)
+    for document in corpus.documents:
+        _dump_json(out / "documents" / f"{document['doc_id']}.json", document)
+
     _dump_json(out / "fixtures.json", corpus.fixtures)
     return corpus.fixtures
+
+
+def emit_documents(out: Path, seed: int = SEED) -> int:
+    """Write only the Part C unstructured documents under `out` (the mediator host's slice).
+
+    The document repository belongs to the host that runs the mediator, which holds none of
+    the registries' rows. This emits exactly the documents — a pure function of the seed — and
+    nothing else, so that host never receives another registry's data.
+    """
+    corpus = generate_corpus(seed)
+    if out.exists():
+        shutil.rmtree(out)
+    for document in corpus.documents:
+        _dump_json(out / f"{document['doc_id']}.json", document)
+    return len(corpus.documents)
+
+
+def _emit_context(out: Path, corpus: Corpus) -> None:
+    """Part C extension relations, one file per relation beside its Part A siblings."""
+    ctx = corpus.context
+    _dump_json(out / "anpr" / "speed_violation.json", ctx.speed_violation)
+    _dump_json(out / "anpr" / "violation_notice.json", ctx.violation_notice)
+    _dump_json(out / "insurance" / "surveyor.json", ctx.surveyor)
+    _dump_json(out / "insurance" / "claim_assessment.json", ctx.claim_assessment)
+    _dump_json(out / "rto" / "ownership_transfer.json", ctx.ownership_transfer)
+    _dump_csv(
+        out / "theft" / "theft_investigation.csv",
+        ctx.theft_investigation,
+        (
+            "investigation_id",
+            "fir_no",
+            "investigating_officer",
+            "stage",
+            "last_update_on",
+            "summary",
+        ),
+    )
+    _dump_csv(
+        out / "theft" / "recovery_event.csv",
+        ctx.recovery_event,
+        ("recovery_id", "fir_no", "recovered_on", "recovery_location", "vehicle_condition"),
+    )
+    _dump_csv(
+        out / "theft" / "scrap_inspection.csv",
+        ctx.scrap_inspection,
+        ("inspection_id", "cert_no", "inspector_name", "inspected_on", "outcome", "notes"),
+    )
+    morth = out / "morth"
+    for officer in ctx.officer:
+        _dump_json(morth / "officer" / f"{officer['officer_id']}.json", officer)
+    for action in ctx.case_action:
+        _dump_json(morth / "case_action" / f"{action['action_id']}.json", action)
+    for payment in ctx.challan_payment:
+        _dump_json(morth / "challan_payment" / f"{payment['receipt_no']}.json", payment)
 
 
 def scale_line(fixtures: JsonDict) -> str:

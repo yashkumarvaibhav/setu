@@ -101,11 +101,16 @@ def test_this_is_the_only_multi_relation_source_and_its_keys_are_declared() -> N
         for attribute in relation.attributes
         if attribute.is_foreign_key
     ]
-    assert len(DESCRIPTOR.relations) == 4
+    assert len(DESCRIPTOR.relations) == 5, "four Part A relations plus ownership_transfer"
     targets = {(r, a, ref.relation) for r, a, ref in foreign if ref is not None}
     assert ("registration", "owner_id", "owner") in targets
     assert ("fitness", "registration_mark", "registration") in targets
     assert ("hypothecation", "registration_mark", "registration") in targets
+    assert {
+        ("ownership_transfer", "registration_mark", "registration"),
+        ("ownership_transfer", "from_owner_id", "owner"),
+        ("ownership_transfer", "to_owner_id", "owner"),
+    } <= targets
 
 
 def test_registered_on_is_declared_a_typed_date(client: TestClient) -> None:

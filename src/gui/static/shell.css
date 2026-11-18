@@ -3857,3 +3857,252 @@ html:not(.js) .tabpanel + .tabpanel {
 .native-group > p {
   margin: 0;
 }
+
+/* Part C: context and documents */
+
+.view-context {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.ctx-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+
+.ctx-form .field {
+  min-width: 0;
+}
+
+.ctx-examples {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ctx-degraded {
+  margin-bottom: var(--space-4);
+}
+
+.ctx-step {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--line);
+}
+
+.ctx-step > * {
+  margin: 0;
+}
+
+.ctx-step h2 {
+  font-size: var(--h3-size);
+  font-weight: 500;
+}
+
+.ctx-step h3 {
+  margin-top: var(--space-2);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.ctx-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.ctx-meta dt {
+  color: var(--faint);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.ctx-meta dd {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.ctx-calls,
+.ctx-rows,
+.ctx-bridges,
+.ctx-entities,
+.ctx-docs,
+.ctx-integrated {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ctx-call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.ctx-call__round,
+.ctx-call__subject {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.ctx-call__detail {
+  color: var(--muted);
+  font-size: 0.85rem;
+  overflow-wrap: break-word;
+}
+
+.ctx-db {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.ctx-db > summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+}
+
+.ctx-db__name {
+  font-weight: 700;
+}
+
+.ctx-db__count {
+  color: var(--muted);
+}
+
+.ctx-db > :not(summary) {
+  margin: 0 var(--space-4) var(--space-4);
+}
+
+.ctx-table__name {
+  margin: var(--space-3) 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.ctx-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0 var(--space-3);
+  padding-block: var(--space-1);
+}
+
+.ctx-row__score {
+  grid-row: span 2;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ctx-row__label {
+  overflow-wrap: break-word;
+}
+
+.ctx-row__path {
+  color: var(--faint);
+  font-size: 0.78rem;
+  overflow-wrap: break-word;
+}
+
+.ctx-entities {
+  display: block;
+}
+
+.ctx-entity {
+  display: inline-block;
+  margin: 0 var(--space-2) var(--space-2) 0;
+  padding: 2px var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+}
+
+.ctx-entity__kind {
+  color: var(--faint);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.ctx-doc {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.ctx-doc[data-link="related"] {
+  border-left-color: var(--line);
+}
+
+.ctx-doc__head {
+  display: grid;
+  gap: 2px;
+}
+
+.ctx-doc__title {
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.ctx-doc__meta,
+.ctx-doc__score {
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: break-word;
+}
+
+.ctx-doc__snippet {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.ctx-doc__snippet mark {
+  padding: 0 2px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.ctx-why > summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.ctx-why ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}
+
+@media (max-width: 36rem) {
+  .ctx-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

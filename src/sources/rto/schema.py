@@ -51,6 +51,17 @@ HYPOTHECATION_COLUMNS: tuple[str, ...] = (
     "hp_active",
 )
 
+# Part C extension relation: a registration changing hands. Both owner columns reference
+# `owner`, so the previous owner and the current one are one join away from a vehicle.
+OWNERSHIP_TRANSFER_COLUMNS: tuple[str, ...] = (
+    "transfer_id",
+    "registration_mark",
+    "from_owner_id",
+    "to_owner_id",
+    "transferred_on",
+    "reason",
+)
+
 # Columns this source stores as a real DATE. The loader parses them from the
 # corpus rather than letting PostgreSQL coerce a string, so a malformed corpus
 # date fails at load with the row that caused it.
@@ -59,6 +70,7 @@ DATE_COLUMNS: dict[str, tuple[str, ...]] = {
     "fitness": ("fitness_valid_upto", "puc_valid_upto"),
     "hypothecation": (),
     "owner": (),
+    "ownership_transfer": ("transferred_on",),
 }
 
 DDL: tuple[str, ...] = (
@@ -103,11 +115,21 @@ DDL: tuple[str, ...] = (
       hp_active          BOOLEAN
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS ownership_transfer (
+      transfer_id        TEXT PRIMARY KEY,
+      registration_mark  TEXT NOT NULL REFERENCES registration ON UPDATE CASCADE,
+      from_owner_id      INTEGER NOT NULL REFERENCES owner,
+      to_owner_id        INTEGER NOT NULL REFERENCES owner,
+      transferred_on     DATE NOT NULL,
+      reason             TEXT
+    )
+    """,
 )
 
 
 def apply_schema(conn: Any) -> None:
-    """Create the four §4.3 tables. Idempotent. Does not load rows."""
+    """Create the §4.3 tables and the Part C extension table. Idempotent. No rows."""
     with conn.cursor() as cur:
         for statement in DDL:
             cur.execute(statement)

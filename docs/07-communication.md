@@ -254,3 +254,21 @@ Every command below was run on this box before being written down. Start the sou
 
 Plate values in every example are from the reserved `ZZ` test block. `ZZ` is not a
 MoRTH-issued state code, so no example here can name a real vehicle.
+
+## Part C: `GET /context`
+
+A sixth wrapper operation, added for context discovery (`10-context.md`). It is **JSON on every
+wrapper** — like `/health` and `/records` — because it nests rows, edges and entities, which a CSV
+body cannot carry; the four federated data operations keep each source's own format (`D-003`).
+
+```
+GET /context?key=zz0aaa0005&term=stolen&hops=3&cap=60&floor=0.3      (theft; key in its own spelling)
+→ 200 {"source_id":"theft","seed_count":1,"items":[…],"edges":[…],"entities":[…],"bridges":[],…}
+→ 400 {"code":"BAD_REQUEST","message":"invalid context request: …"}     unknown parameter, hops>4, no seed
+→ 503 {"code":"SOURCE_UNAVAILABLE",…}                                    the store is down — never an empty context
+```
+
+A key the source holds no record of is a `200` with `seed_count: 0` and a note: an answer, not a failure.
+The mediator maps it to `AnsweredEmpty`, a `503`/timeout/refused connection to `NoResponse`, and a wrapper
+that predates Part C (`404`) to `NOT_SUPPORTED` — which is explicitly *not* "no context".
+

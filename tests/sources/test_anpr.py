@@ -115,7 +115,8 @@ def test_schema_matches_section_4_1(tmp_path: Path) -> None:
         apply_schema(conn)
         conn.commit()
         assert _user_tables(conn) == {
-            "cameras", "plate_reads", "observed_vehicle", "anpr_images", "anpr_image_versions"
+            "cameras", "plate_reads", "observed_vehicle", "anpr_images", "anpr_image_versions",
+            "speed_violation", "violation_notice",
         }
         assert _shape(conn, "cameras") == CAMERAS_SHAPE
         assert _shape(conn, "plate_reads") == PLATE_READS_SHAPE
@@ -127,6 +128,15 @@ def test_schema_matches_section_4_1(tmp_path: Path) -> None:
         observed_fk = conn.execute("PRAGMA foreign_key_list(observed_vehicle)").fetchall()
         assert {(row["table"], row["from"]) for row in observed_fk} == {
             ("plate_reads", "read_id")
+        }
+        # Part C extension tables hang off Part A keys (and each other).
+        violation_fk = conn.execute("PRAGMA foreign_key_list(speed_violation)").fetchall()
+        assert {(row["table"], row["from"]) for row in violation_fk} == {
+            ("plate_reads", "read_id")
+        }
+        notice_fk = conn.execute("PRAGMA foreign_key_list(violation_notice)").fetchall()
+        assert {(row["table"], row["from"]) for row in notice_fk} == {
+            ("speed_violation", "violation_id")
         }
     finally:
         conn.close()

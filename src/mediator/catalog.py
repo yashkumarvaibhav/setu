@@ -27,13 +27,14 @@ evidence that the source is fine.
 from __future__ import annotations
 
 import time
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 
+from common.context import ContextResponse
 from common.descriptor import SourceDescriptor
 from common.health import HealthResponse
 from common.profile import SourceProfile
@@ -51,6 +52,7 @@ from common.vocabulary import WireFormat
 from .wire import WireError, parse_descriptor, payload_of
 
 REGISTRY_RELATIVE = Path("config") / "services.toml"
+CONTEXT_MIN_WAIT_S = 8.0
 WRAPPER_KIND = "wrapper"
 DEFAULT_BUDGET_MS = 2000
 
@@ -278,6 +280,69 @@ class SourceCatalog:
             payload=profile,
         )
 
+    def fetch_context(
+        self,
+        source_id: str,
+        keys: Sequence[str],
+        terms: Sequence[str],
+        *,
+        hops: int = 3,
+        cap: int = 60,
+        floor: float = 0.3,
+    ) -> SourceResult[ContextResponse]:
+        """`GET /context` — one source's own PK/FK neighbourhood of the query (Part C).
+
+        The same tri-state as every other operation: a source whose seed matched no row
+        `AnsweredEmpty` (it holds no record — a real answer), one that did not answer is
+        `NoResponse` with its reason, and a wrapper that predates Part C is
+        `NOT_SUPPORTED`, which is not "no context". There is no retry (`§16.1`).
+        """
+        registration = self.registration(source_id)
+        started = time.monotonic()
+        params: list[tuple[str, str]] = [("key", key) for key in keys]
+        params += [("term", term) for term in terms]
+        params += [("hops", str(hops)), ("cap", str(cap)), ("floor", str(floor))]
+        try:
+            # A neighbourhood walk is many sequential queries, not one: it gets a longer wait
+            # than the 2s a single /query is held to, or a healthy registry would read as silent.
+            response = self._get(
+                registration,
+                "/context",
+                params,
+                timeout=max(registration.budget_s, CONTEXT_MIN_WAIT_S),
+            )
+        except httpx.TimeoutException as exc:
+            return self._no_response(registration, started, FailureReason.TIMEOUT, exc)
+        except httpx.HTTPError as exc:
+            return self._no_response(registration, started, FailureReason.TRANSPORT, exc)
+        if response.status_code in {404, 405, 501}:
+            return self._no_response(
+                registration,
+                started,
+                FailureReason.NOT_SUPPORTED,
+                RuntimeError("this wrapper does not serve /context (it predates Part C)"),
+            )
+        if response.status_code != 200:
+            return self._no_response(
+                registration,
+                started,
+                FailureReason.SOURCE_ERROR,
+                RuntimeError(f"HTTP {response.status_code}: {response.text[:120]}"),
+            )
+        try:
+            context = ContextResponse.model_validate_json(response.text)
+        except ValueError as exc:
+            return self._no_response(registration, started, FailureReason.PROTOCOL, exc)
+        retrieved = datetime.now(UTC)
+        latency = (time.monotonic() - started) * 1000.0
+        if context.seed_count == 0:
+            return AnsweredEmpty(
+                source_id=source_id, retrieved_at=retrieved, latency_ms=latency
+            )
+        return Answered(
+            source_id=source_id, retrieved_at=retrieved, latency_ms=latency, payload=context
+        )
+
     def health_view(self) -> dict[str, SourceResult[HealthResponse]]:
         """One view for `bin/setu status` and the `§19.2` source strip."""
         return {r.source_id: self.fetch_health(r.source_id) for r in self.registrations}
@@ -332,11 +397,21 @@ class SourceCatalog:
             RuntimeError(f"HTTP {response.status_code}: {detail}"),
         )
 
-    def _get(self, registration: SourceRegistration, path: str) -> httpx.Response:
+    def _get(
+        self,
+        registration: SourceRegistration,
+        path: str,
+        params: Sequence[tuple[str, str]] | None = None,
+        timeout: float | None = None,
+    ) -> httpx.Response:
         url = registration.url(path)
+        wait = registration.budget_s if timeout is None else timeout
+        # `params` is passed only when given, so a test double with the original two-argument
+        # `get(url, timeout=...)` signature keeps working for every pre-Part-C operation.
+        extra: dict[str, Sequence[tuple[str, str]]] = {} if params is None else {"params": params}
         if self.client is not None:
-            return self.client.get(url, timeout=registration.budget_s)
-        return httpx.get(url, timeout=registration.budget_s)
+            return self.client.get(url, timeout=wait, **extra)  # type: ignore[arg-type]
+        return httpx.get(url, timeout=wait, **extra)  # type: ignore[arg-type]
 
     def _post(
         self, registration: SourceRegistration, path: str, body: Mapping[str, object]

@@ -25,8 +25,10 @@ from typing import Any, TextIO
 from sources.settings import Settings, load_settings
 
 from .schema import (
+    ALL_COLLECTIONS,
     CHALLAN,
     COLLECTIONS,
+    CONTEXT_COLLECTIONS,
     ENFORCEMENT_CASE,
     KEY_FIELD,
     SCHEMA_VERSION,
@@ -49,6 +51,9 @@ class LoadError(RuntimeError):
 class LoadReport:
     enforcement_case: int
     challan: int
+    officer: int = 0
+    case_action: int = 0
+    challan_payment: int = 0
 
 
 def app_root_from_this_file() -> Path:
@@ -59,15 +64,23 @@ def app_root_from_this_file() -> Path:
 def load(*, app_root: Path, settings: Settings, corpus_dir: Path) -> LoadReport:
     """Replace the two collections with this corpus slice. Idempotent."""
     documents = {name: _read_collection(corpus_dir, name) for name in COLLECTIONS}
+    # Part C extension collections are optional: an older corpus slice loads them empty.
+    for name in CONTEXT_COLLECTIONS:
+        documents[name] = (
+            _read_collection(corpus_dir, name) if (corpus_dir / name).is_dir() else {}
+        )
     store = settings.morth_dir(app_root)
     store.mkdir(parents=True, exist_ok=True)
     written: dict[str, int] = {}
-    for name in COLLECTIONS:
+    for name in ALL_COLLECTIONS:
         written[name] = _write_collection(store / name, documents[name])
     _write_manifest(store, documents, written)
     return LoadReport(
         enforcement_case=written[ENFORCEMENT_CASE],
         challan=written[CHALLAN],
+        officer=written["officer"],
+        case_action=written["case_action"],
+        challan_payment=written["challan_payment"],
     )
 
 
@@ -95,7 +108,7 @@ def _read_collection(corpus_dir: Path, collection: str) -> dict[str, dict[str, A
         if doc_id in documents:
             raise LoadError(f"{collection} document id {doc_id} appears twice")
         documents[doc_id] = raw
-    if not documents:
+    if not documents and collection in COLLECTIONS:
         raise LoadError(f"morth corpus collection is empty: {directory}")
     return documents
 
@@ -143,7 +156,7 @@ def _write_manifest(
                 "key_field": KEY_FIELD[name],
                 "path": name,
             }
-            for name in COLLECTIONS
+            for name in ALL_COLLECTIONS
         },
         # `§17` allocates from here rather than scanning the directory.
         "next_case_seq": _next_case_seq(documents[ENFORCEMENT_CASE]),
@@ -185,7 +198,10 @@ def main(argv: Sequence[str] | None = None, *, out: TextIO = sys.stdout) -> int:
     out.write(
         "morth loaded "
         f"enforcement_case={report.enforcement_case} "
-        f"challan={report.challan}\n"
+        f"challan={report.challan} "
+        f"officer={report.officer} "
+        f"case_action={report.case_action} "
+        f"challan_payment={report.challan_payment}\n"
     )
     return 0
 

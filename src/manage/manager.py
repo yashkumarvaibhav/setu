@@ -191,6 +191,7 @@ class Manager:
         """
         if any(not spec.local for spec in self.registry.services):
             raise ManagerError("seed operates on all local stores; remote deployment is active")
+        from documents.store import install_from_corpus
         from sources.anpr.load import load_app as load_anpr
         from sources.generator import emit_corpus, scale_line
         from sources.insurance.load import load_app as load_insurance
@@ -200,6 +201,7 @@ class Manager:
 
         out = self.app_root / "var" / "corpus"
         fixtures = emit_corpus(out)
+        documents = install_from_corpus(self.app_root)
         loaded = [
             f"anpr={_rows(load_anpr(self.app_root))}",
             f"insurance={_rows(load_insurance(self.app_root))}",
@@ -209,7 +211,8 @@ class Manager:
         ]
         return (
             f"wrote five datasets to {out} ({scale_line(fixtures)})\n"
-            f"loaded five isolated stores: {'  '.join(loaded)}"
+            f"loaded five isolated stores: {'  '.join(loaded)}\n"
+            f"installed the document repository: {documents.documents} documents"
         )
 
     def _wait_ready(self, spec: ServiceSpec, pid: int, *, timeout_s: float = 8.0) -> None:

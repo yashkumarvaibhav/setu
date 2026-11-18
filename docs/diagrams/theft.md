@@ -8,6 +8,24 @@ one: referential integrity holds inside a source and is violated across them
 
 ```mermaid
 erDiagram
+    theft_report ||--o{ recovery_event : "fir_no"
+    scrappage ||--o{ scrap_inspection : "cert_no"
+    theft_report ||--o{ theft_investigation : "fir_no"
+    recovery_event {
+        text recovery_id PK
+        text fir_no FK
+        text recovered_on
+        text recovery_location
+        text vehicle_condition
+    }
+    scrap_inspection {
+        text inspection_id PK
+        text cert_no FK
+        text inspector_name
+        text inspected_on
+        text outcome
+        text notes
+    }
     scrappage {
         text cert_no PK
         text veh_reg_num
@@ -15,6 +33,14 @@ erDiagram
         text facility_code
         text facility_name
         real hulk_weight_kg
+    }
+    theft_investigation {
+        text investigation_id PK
+        text fir_no FK
+        text investigating_officer
+        text stage
+        text last_update_on
+        text summary
     }
     theft_report {
         text fir_no PK

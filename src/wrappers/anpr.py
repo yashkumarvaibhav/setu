@@ -27,6 +27,7 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
+from common.context import ContextRequest, ContextResponse, ContextSpec, RelationContext
 from common.descriptor import (
     AttributeDescriptor,
     AttributeReference,
@@ -51,17 +52,20 @@ from sources.anpr.schema import (
     CAMERAS_COLUMNS,
     OBSERVED_VEHICLE_COLUMNS,
     PLATE_READS_COLUMNS,
+    SPEED_VIOLATION_COLUMNS,
+    VIOLATION_NOTICE_COLUMNS,
     apply_schema,
 )
 from sources.anpr.store import connect
 from sources.settings import Settings, load_settings
 
+from .context import discover
 from .profiling import profile_attribute, source_profile
 from .source import OperationNotSupported, SourceUnavailable, UnknownRelation
 from .sql import Placeholder, translate
 
 SOURCE_ID = "anpr"
-SCHEMA_VERSION = "anpr-2"
+SCHEMA_VERSION = "anpr-3"
 WIRE_FORMAT = WireFormat.JSON
 ROW_CAP = 5000
 """Ceiling on rows returned in one answer.
@@ -79,7 +83,40 @@ RELATION_COLUMNS: dict[str, tuple[str, ...]] = {
     "cameras": CAMERAS_COLUMNS,
     "plate_reads": PLATE_READS_COLUMNS,
     "observed_vehicle": OBSERVED_VEHICLE_COLUMNS,
+    "speed_violation": SPEED_VIOLATION_COLUMNS,
+    "violation_notice": VIOLATION_NOTICE_COLUMNS,
 }
+
+RECORD_RELATIONS: tuple[str, ...] = ("cameras", "observed_vehicle", "plate_reads")
+"""The Part A relations record matching and cleansing read. The Part C extension relations
+are reached by context discovery, not matched, so they stay out of those snapshots."""
+
+CONTEXT_SPEC: ContextSpec = {
+    "cameras": RelationContext(
+        label=("camera_id", "location_name", "highway_code"),
+        entities={"location_name": "place", "highway_code": "place"},
+        seed_terms=("location_name", "highway_code", "jurisdiction"),
+        hub=True,
+    ),
+    "plate_reads": RelationContext(
+        label=("read_id", "plate_text", "captured_at"),
+        entities={},
+        plates=("plate_text",),
+    ),
+    "observed_vehicle": RelationContext(
+        label=("read_id", "colour_seen", "make_seen", "model_seen"),
+        entities={"colour_seen": "status", "make_seen": "status"},
+    ),
+    "speed_violation": RelationContext(
+        label=("violation_id", "violation_type", "recorded_kmph", "limit_kmph"),
+        entities={"violation_id": "identifier", "violation_type": "status"},
+    ),
+    "violation_notice": RelationContext(
+        label=("notice_id", "delivery_status", "issued_on"),
+        entities={"notice_id": "identifier", "delivery_status": "status"},
+    ),
+}
+"""How this source's relations read as context (`common.context.RelationContext`)."""
 
 
 def _attr(
@@ -177,6 +214,41 @@ DESCRIPTOR = SourceDescriptor(
                 _attr("model_seen", TEXT, description="Supplied observation, not image inference."),
             ),
         ),
+        RelationDescriptor(
+            name="speed_violation",
+            primary_key=("violation_id",),
+            description="Part C: a plate read judged against the camera zone's limit.",
+            attributes=(
+                _attr("violation_id", TEXT, nullable=False, key=True),
+                _attr(
+                    "read_id",
+                    INT,
+                    nullable=False,
+                    references=("plate_reads", "read_id"),
+                ),
+                _attr("violation_type", TEXT, nullable=False),
+                _attr("limit_kmph", REAL),
+                _attr("recorded_kmph", REAL),
+                _attr("severity", TEXT),
+            ),
+        ),
+        RelationDescriptor(
+            name="violation_notice",
+            primary_key=("notice_id",),
+            description="Part C: the notice sent for a violation, and whether it arrived.",
+            attributes=(
+                _attr("notice_id", TEXT, nullable=False, key=True),
+                _attr(
+                    "violation_id",
+                    TEXT,
+                    nullable=False,
+                    references=("speed_violation", "violation_id"),
+                ),
+                _attr("issued_on", TEXT, date_format=DateFormat.ISO_DATE),
+                _attr("delivery_status", TEXT),
+                _attr("remarks", TEXT),
+            ),
+        ),
     ),
     shared_key=SharedKeyDescriptor(
         attribute="plate_text",
@@ -258,7 +330,7 @@ class AnprSource:
         rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
         with closing(self._open()) as conn, conn:
             conn.execute("BEGIN")
-            for relation in sorted(RELATION_COLUMNS):
+            for relation in RECORD_RELATIONS:
                 columns = RELATION_COLUMNS[relation]
                 key = "camera_id" if relation == "cameras" else "read_id"
                 page = conn.execute(
@@ -269,6 +341,10 @@ class AnprSource:
                 if len(rows) > cap:
                     break
         return make_snapshot(SOURCE_ID, rows, cap=cap)
+
+    def context(self, request: ContextRequest) -> ContextResponse:
+        """Part C: this database's own PK/FK neighbourhood of the query (`wrappers.context`)."""
+        return discover(self, CONTEXT_SPEC, request)
 
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`anpr` holds no authoritative identity, so it cannot block on one (`D-012`).

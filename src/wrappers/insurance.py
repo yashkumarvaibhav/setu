@@ -37,6 +37,7 @@ from typing import Any
 
 import pymysql  # type: ignore[import-untyped]
 
+from common.context import ContextRequest, ContextResponse, ContextSpec, RelationContext
 from common.descriptor import (
     AttributeDescriptor,
     AttributeReference,
@@ -56,16 +57,24 @@ from common.vocabulary import (
     StorageEngine,
     WireFormat,
 )
-from sources.insurance.schema import CLAIM_COLUMNS, INSURER_COLUMNS, POLICY_COLUMNS, apply_schema
+from sources.insurance.schema import (
+    CLAIM_ASSESSMENT_COLUMNS,
+    CLAIM_COLUMNS,
+    INSURER_COLUMNS,
+    POLICY_COLUMNS,
+    SURVEYOR_COLUMNS,
+    apply_schema,
+)
 from sources.insurance.store import connect
 from sources.settings import Settings, load_settings
 
+from .context import discover
 from .profiling import profile_attribute, source_profile
 from .source import OperationNotSupported, SourceUnavailable, UnknownRelation
 from .sql import Placeholder, identifier, translate
 
 SOURCE_ID = "insurance"
-SCHEMA_VERSION = "insurance-1"
+SCHEMA_VERSION = "insurance-2"
 WIRE_FORMAT = WireFormat.XML
 ROW_CAP = 5000
 
@@ -77,7 +86,41 @@ RELATION_COLUMNS: dict[str, tuple[str, ...]] = {
     "insurer": INSURER_COLUMNS,
     "policy": POLICY_COLUMNS,
     "claim": CLAIM_COLUMNS,
+    "surveyor": SURVEYOR_COLUMNS,
+    "claim_assessment": CLAIM_ASSESSMENT_COLUMNS,
 }
+
+RECORD_RELATIONS: tuple[str, ...] = ("claim", "insurer", "policy")
+"""The Part A relations record matching and cleansing read. The Part C extension relations
+are reached by context discovery, not matched, so they stay out of those snapshots."""
+
+CONTEXT_SPEC: ContextSpec = {
+    "policy": RelationContext(
+        label=("policy_no", "cover_type", "pol_status", "end_dt"),
+        entities={"policy_no": "identifier", "cover_type": "status"},
+        plates=("vehicle_regn",),
+    ),
+    "insurer": RelationContext(
+        label=("insurer_code", "insurer_name"),
+        entities={"insurer_name": "organisation"},
+        seed_terms=("insurer_name", "insurer_code"),
+        hub=True,
+    ),
+    "claim": RelationContext(
+        label=("claim_id", "claim_status", "claim_amount_inr"),
+        entities={"claim_id": "identifier", "claim_status": "status"},
+    ),
+    "surveyor": RelationContext(
+        label=("surveyor_id", "surveyor_name", "city"),
+        entities={"surveyor_name": "person", "city": "place"},
+        seed_terms=("surveyor_name",),
+    ),
+    "claim_assessment": RelationContext(
+        label=("assessment_id", "finding", "assessed_amount_inr"),
+        entities={"assessment_id": "identifier"},
+    ),
+}
+"""How this source's relations read as context (`common.context.RelationContext`)."""
 
 
 def _attr(
@@ -165,6 +208,40 @@ DESCRIPTOR = SourceDescriptor(
                 _attr("claim_dt", TEXT, date_format=DateFormat.DMY_DASH),
                 _attr("claim_amount_inr", DEC),
                 _attr("claim_status", TEXT),
+            ),
+        ),
+        RelationDescriptor(
+            name="surveyor",
+            primary_key=("surveyor_id",),
+            description="Part C: a loss surveyor, employed by one insurer.",
+            attributes=(
+                _attr("surveyor_id", TEXT, nullable=False, key=True),
+                _attr("surveyor_name", TEXT),
+                _attr("city", TEXT),
+                _attr(
+                    "insurer_code",
+                    TEXT,
+                    nullable=False,
+                    references=("insurer", "insurer_code"),
+                ),
+            ),
+        ),
+        RelationDescriptor(
+            name="claim_assessment",
+            primary_key=("assessment_id",),
+            description="Part C: a surveyor's assessment of one claim.",
+            attributes=(
+                _attr("assessment_id", TEXT, nullable=False, key=True),
+                _attr("claim_id", TEXT, nullable=False, references=("claim", "claim_id")),
+                _attr(
+                    "surveyor_id",
+                    TEXT,
+                    nullable=False,
+                    references=("surveyor", "surveyor_id"),
+                ),
+                _attr("assessed_amount_inr", DEC),
+                _attr("finding", TEXT),
+                _attr("assessed_on", TEXT, date_format=DateFormat.DMY_DASH),
             ),
         ),
     ),
@@ -258,7 +335,7 @@ class InsuranceSource:
             with conn.cursor() as cur:
                 cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                 cur.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY")
-                for relation in sorted(RELATION_COLUMNS):
+                for relation in RECORD_RELATIONS:
                     key = {"claim": "claim_id", "insurer": "insurer_code", "policy": "policy_no"}[
                         relation
                     ]
@@ -283,6 +360,10 @@ class InsuranceSource:
             conn.rollback()
             conn.close()
         return make_snapshot(SOURCE_ID, rows, cap=cap)
+
+    def context(self, request: ContextRequest) -> ContextResponse:
+        """Part C: this database's own PK/FK neighbourhood of the query (`wrappers.context`)."""
+        return discover(self, CONTEXT_SPEC, request)
 
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`insurance` holds no authoritative identity (`D-012`).

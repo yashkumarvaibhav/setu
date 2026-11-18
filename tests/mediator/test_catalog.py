@@ -370,7 +370,12 @@ def test_drift_names_exactly_which_mapping_rules_broke() -> None:
 
 
 def test_a_dropped_relation_breaks_every_rule_that_read_it() -> None:
-    payload = INSURANCE.model_dump()
+    # The Part A view: dropping `claim` from the full descriptor would leave Part C's
+    # `claim_assessment` referencing a relation the source no longer declares, which the
+    # descriptor refuses to represent at all (`§4`).
+    from common.context import core_view
+
+    payload = core_view(INSURANCE).model_dump()
     payload["relations"] = [r for r in payload["relations"] if r["name"] != "claim"]
     after = SourceDescriptor.model_validate(payload)
     rules = [
@@ -378,7 +383,7 @@ def test_a_dropped_relation_breaks_every_rule_that_read_it() -> None:
         MappingRule("MR-021", "insurance", "claim", "claim_status"),
         MappingRule("MR-011", "insurance", "policy", "pol_status"),
     ]
-    broken = broken_rules(diff(INSURANCE, after), rules)
+    broken = broken_rules(diff(core_view(INSURANCE), after), rules)
     assert {b.rule.rule_id for b in broken} == {"MR-020", "MR-021"}
 
 

@@ -43,6 +43,13 @@ documentation is indexed separately below.
 and reproduce the principal product behaviors. The [README](../README.md) owns current
 installation and populated-volume upgrade commands.
 
+## Part C — context discovery and unstructured documents
+
+- [`10-context.md`](10-context.md): five related tables per registry, `GET /context` (each database
+  walks its own PK/FK graph), cross-database accumulation through bridge vehicles, the unstructured
+  document repository and context-weighted retrieval, deployment on separate machines, and what is
+  verified.
+
 ## Diagrams
 
 | Diagram | Where | What it is |
@@ -53,7 +60,7 @@ installation and populated-volume upgrade commands.
 | `insurance` ER | [`diagrams/insurance.md`](diagrams/insurance.md) | One source, introspected. |
 | `rto` ER | [`diagrams/rto.md`](diagrams/rto.md) | One source, introspected. |
 | `theft` ER | [`diagrams/theft.md`](diagrams/theft.md) | One source, introspected. |
-| `morth` ER | [`diagrams/morth.md`](diagrams/morth.md) | Nested documents, no relationship lines. |
+| `morth` ER | [`diagrams/morth.md`](diagrams/morth.md) | Documents; key references declared, none enforced. |
 
 There is deliberately **no combined ER** of the five sources. Referential integrity
 holds inside a source and is violated across them. Drawing one big diagram is the

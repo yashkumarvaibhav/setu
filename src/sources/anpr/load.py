@@ -21,6 +21,8 @@ from .schema import (
     CAMERAS_COLUMNS,
     OBSERVED_VEHICLE_COLUMNS,
     PLATE_READS_COLUMNS,
+    SPEED_VIOLATION_COLUMNS,
+    VIOLATION_NOTICE_COLUMNS,
     apply_schema,
 )
 from .store import connect, ensure
@@ -37,6 +39,8 @@ class LoadReport:
     cameras: int
     plate_reads: int
     observed_vehicle: int
+    speed_violation: int = 0
+    violation_notice: int = 0
 
 
 def app_root_from_this_file() -> Path:
@@ -49,21 +53,30 @@ def load(*, db_path: Path, corpus_dir: Path) -> LoadReport:
     cameras = _read_array(corpus_dir / "cameras.json")
     plate_reads = _read_array(corpus_dir / "plate_reads.json")
     observed = _read_array(corpus_dir / "observed_vehicle.json")
+    # Part C extension relations are optional: an older corpus slice loads with them empty.
+    violations = _read_optional_array(corpus_dir / "speed_violation.json")
+    notices = _read_optional_array(corpus_dir / "violation_notice.json")
     conn = connect(db_path)
     try:
         with conn:
             apply_schema(conn)
             conn.execute("DELETE FROM anpr_image_versions")
+            conn.execute("DELETE FROM violation_notice")
+            conn.execute("DELETE FROM speed_violation")
             conn.execute("DELETE FROM observed_vehicle")
             conn.execute("DELETE FROM plate_reads")
             conn.execute("DELETE FROM cameras")
             n_cameras = _insert(conn, "cameras", CAMERAS_COLUMNS, cameras)
             n_reads = _insert(conn, "plate_reads", PLATE_READS_COLUMNS, plate_reads)
             n_observed = _insert(conn, "observed_vehicle", OBSERVED_VEHICLE_COLUMNS, observed)
+            n_violations = _insert(conn, "speed_violation", SPEED_VIOLATION_COLUMNS, violations)
+            n_notices = _insert(conn, "violation_notice", VIOLATION_NOTICE_COLUMNS, notices)
         return LoadReport(
             cameras=n_cameras,
             plate_reads=n_reads,
             observed_vehicle=n_observed,
+            speed_violation=n_violations,
+            violation_notice=n_notices,
         )
     finally:
         conn.close()
@@ -74,6 +87,11 @@ def load_app(app_root: Path, settings: Settings | None = None) -> LoadReport:
     cfg = settings if settings is not None else load_settings(app_root)
     ensure(app_root, cfg)
     return load(db_path=cfg.anpr_file(app_root), corpus_dir=app_root / CORPUS_RELATIVE)
+
+
+def _read_optional_array(path: Path) -> list[dict[str, object]]:
+    """A Part C extension file; absent in a corpus slice generated before Part C."""
+    return _read_array(path) if path.is_file() else []
 
 
 def _read_array(path: Path) -> list[dict[str, object]]:

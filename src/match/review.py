@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
+from common.context import core_view
 from common.profile import AttributeProfile
 from mediator.normalize import canon_vrn
 
@@ -203,7 +204,7 @@ def run_matcher_inputs(root: Path) -> tuple[MatchResult, dict[AttrKey, Attribute
                 if key[0] in missing_sources:
                     profiles.setdefault(key, profile)
         result = run_matcher(
-            snapshot.descriptors(),
+            tuple(core_view(d) for d in snapshot.descriptors()),
             MEDIATED_SCHEMA,
             profiles=profiles or None,
             normalize=canon_vrn,
