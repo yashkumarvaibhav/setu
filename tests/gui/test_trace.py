@@ -551,3 +551,13 @@ def test_overlapping_fixture_can_show_a_conflict() -> None:
     assert "SYNCO" in html
     assert "QORIN" in html
     assert "chip--status" in html
+
+
+def test_trace_of_a_plate_has_a_trail_back_to_its_vehicle_and_a_step_bar() -> None:
+    html = _client(lambda _q, _v: _q1_doc()).get(f"/trace/{FIXTURE_CLEAN_INSURED}").text
+    assert (
+        f'<a class="crumbs__link" href="/vehicle/{FIXTURE_CLEAN_INSURED}">Vehicle 360</a>'
+        in html
+    )
+    assert '<span class="crumbs__current" aria-current="page">Federation trace</span>' in html
+    assert "data-jumpbar" in html

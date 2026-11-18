@@ -234,6 +234,7 @@
 {%- elif name == "evidence" -%}<path d="M9.5 3h5M10.5 3v6.2L5.3 18a2 2 0 0 0 1.7 3h10a2 2 0 0 0 1.7-3l-5.2-8.8V3"/><path d="M7.6 15h8.8"/>
 {%- elif name == "guide" -%}<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/>
 {%- elif name == "demo" -%}<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>
+{%- elif name == "home" -%}<path d="M4 11.2 12 4l8 7.2"/><path d="M6 10v9.5h4.5V14h3v5.5H18V10"/>
 {%- elif name == "menu" -%}<path d="M4 7h16M4 12h16M4 17h16"/>
 {%- elif name == "close" -%}<path d="M6 6l12 12M18 6 6 18"/>
 {%- elif name == "logout" -%}<path d="M9 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H9"/><path d="m15 16 4-4-4-4M19 12H10"/>
@@ -294,13 +295,68 @@
 {{ {"anpr": "ANPR", "rto": "RTO", "insurance": "Insurance", "theft": "Theft", "morth": "MoRTH"}.get(source_id, source_id) }}
 {%- endmacro %}
 
-{% macro page_head(eyebrow, title, lede=none, title_class="") -%}
+{# Where you are, as a trail. Every item but the last is a link back up; the last is
+   the current page and carries aria-current. `crumbs` is a list of (label, href)
+   pairs and the last pair's href is ignored. #}
+{% macro breadcrumbs(crumbs) -%}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <ol class="crumbs__list">
+    {%- for label, href in crumbs %}
+    {%- if loop.last %}
+    <li class="crumbs__item"><span class="crumbs__current" aria-current="page">{{ label }}</span></li>
+    {%- else %}
+    <li class="crumbs__item"><a class="crumbs__link" href="{{ href }}">{{ label }}</a></li>
+    {%- endif %}
+    {%- endfor %}
+  </ol>
+</nav>
+{%- endmacro %}
+
+{# `crumbs` replaces the eyebrow on a drill-down page: the eyebrow names the section,
+   the trail names the section *and* lets you step back out of it. #}
+{% macro page_head(eyebrow, title, lede=none, title_class="", crumbs=none) -%}
 <header class="page-head">
-  <p class="eyebrow">{{ eyebrow }}</p>
+  {% if crumbs %}{{ breadcrumbs(crumbs) }}{% else %}<p class="eyebrow">{{ eyebrow }}</p>{% endif %}
   <h1{% if title_class %} class="{{ title_class }}"{% endif %}>{{ title }}</h1>
   {% if lede %}<p class="lede">{{ lede }}</p>{% endif %}
   {% if caller %}<div class="page-head__actions">{{ caller() }}</div>{% endif %}
 </header>
+{%- endmacro %}
+
+{# Previous / next along the five-step repair workflow, so an operator can walk it
+   end to end without going back to the rail. `current` is a step key: match,
+   records, cleanse, data or audit. #}
+{% macro step_pager(current) -%}
+{%- set steps = [
+  ("match", "Find vehicles", "/match"),
+  ("records", "Noisy records", "/match/records"),
+  ("cleanse", "Cleanse", "/cleanse"),
+  ("data", "Registry data", "/data"),
+  ("audit", "Audit & Undo", "/audit"),
+] -%}
+{%- set ns = namespace(at=0) -%}
+{%- for key, label, href in steps %}{% if key == current %}{% set ns.at = loop.index0 %}{% endif %}{% endfor -%}
+<nav class="step-pager" aria-label="Workflow steps">
+  {%- if ns.at > 0 %}
+  <a class="step-pager__link" href="{{ steps[ns.at - 1][2] }}" rel="prev">
+    <span class="step-pager__dir">Previous · step {{ ns.at }} of 5</span>
+    <span class="step-pager__name">{{ steps[ns.at - 1][1] }}</span>
+  </a>
+  {%- endif %}
+  {%- if ns.at < steps|length - 1 %}
+  <a class="step-pager__link step-pager__link--next" href="{{ steps[ns.at + 1][2] }}" rel="next">
+    <span class="step-pager__dir">Next · step {{ ns.at + 2 }} of 5</span>
+    <span class="step-pager__name">{{ steps[ns.at + 1][1] }}</span>
+  </a>
+  {%- endif %}
+</nav>
+{%- endmacro %}
+
+{# "On this page" for a long screen. Scrolls to a heading already on the page and is
+   never a selected state. Empty and hidden until `toc.js` fills it from the page's own
+   second-level headings, so it lists only the sections that are really there. #}
+{% macro jumpbar_slot(label="On this page") -%}
+<nav class="jumpbar" data-jumpbar data-label="{{ label }}" aria-label="Sections on this page" hidden></nav>
 {%- endmacro %}
 
 {# Honest labels for where numbers come from, on the surface itself. #}

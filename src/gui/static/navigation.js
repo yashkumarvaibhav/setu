@@ -138,7 +138,7 @@
       if (menu.getAttribute("aria-expanded") !== "true") return;
       if (event.key === "Escape") setMenu(false, true);
       if (event.key === "Tab") {
-        var targets = Array.from(rail.querySelectorAll('a[href],button:not([disabled])')).filter(function (e) { return e.getClientRects().length; });
+        var targets = Array.from(rail.querySelectorAll('a[href],button:not([disabled]),input:not([disabled])')).filter(function (e) { return e.getClientRects().length; });
         var first = targets[0], last = targets[targets.length - 1];
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
@@ -146,6 +146,27 @@
     });
     window.matchMedia("(min-width: 961px)").addEventListener("change", function (query) {
       if (query.matches) setMenu(false, false);
+    });
+  }
+
+  /* "/" jumps to the quick plate check from anywhere that is not already a text
+     field, the way most search-led tools do. On a phone the field sits in the
+     closed menu sheet, so the shortcut opens the sheet first. */
+  var lookup = document.getElementById("rail-plate");
+  if (lookup) {
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "/" || event.defaultPrevented) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      var target = event.target;
+      var typing = target && target.closest &&
+        target.closest("input, textarea, select, [contenteditable]");
+      if (typing) return;
+      event.preventDefault();
+      if (menu && menu.getAttribute("aria-expanded") !== "true" && !lookup.getClientRects().length) {
+        setMenu(true, false);
+      }
+      lookup.focus();
+      lookup.select();
     });
   }
 })();

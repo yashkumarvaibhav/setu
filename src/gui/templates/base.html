@@ -17,6 +17,7 @@
   {% block extra_head %}{% endblock %}
   <script src="{{ static_url('theme.js') }}" defer></script>
   <script src="{{ static_url('navigation.js') }}" defer></script>
+  <script src="{{ static_url('toc.js') }}" defer></script>
   <script src="{{ static_url('states.js') }}" defer></script>
   <script src="{{ static_url('workflow_focus.js') }}" defer></script>
 </head>
@@ -74,7 +75,7 @@
           <a class="jumpbar__link" href="{{ href }}">{{ label }}</a>
           {% endfor %}
           {% if signed_in %}
-          <a class="jumpbar__link landing-nav__chrome-link" href="/search">Open Setu</a>
+          <a class="jumpbar__link landing-nav__chrome-link" href="/home">Open Setu</a>
           {% else %}
           <a class="jumpbar__link landing-nav__chrome-link" href="/login">Log in</a>
           {% endif %}
@@ -83,7 +84,7 @@
     </nav>
     <div class="nav-actions">
       {% if signed_in %}
-      <a class="btn nav-cta-open" href="/search">Open Setu</a>
+      <a class="btn nav-cta-open" href="/home">Open Setu</a>
       <form class="nav-logout" action="/logout" method="post">
         <button type="submit" class="btn btn--ghost">Log out</button>
       </form>
@@ -108,21 +109,21 @@
       vehicles out, their noisy evidence, the repair, and its audit and Undo.
       Part A's federation screens and the system pages follow. -#}
   {% set nav_groups = [
-    ("Investigate", true, [
+    ("Investigate", true, "Find a vehicle, fix its records", [
       ("/match", "Find vehicles", "1", ["match"]),
       ("/match/records", "Noisy records", "2", ["records"]),
       ("/cleanse", "Cleanse", "3", ["cleanse", "rule", "draft", "published", "apply-review", "apply-result"]),
       ("/data", "Registry data", "4", ["data"]),
       ("/audit", "Audit & Undo", "5", ["audit"]),
     ]),
-    ("Federation", false, [
+    ("Federation", false, "Live checks across registries", [
       ("/search", "Vehicle search", "search", ["search", "vehicle"]),
       ("/trace", "Federation trace", "trace", ["trace"]),
       ("/context", "Context & documents", "evidence", ["context"]),
       ("/review", "Schema review", "schema", ["review"]),
       ("/dashboard", "Dashboard", "dashboard", ["dashboard"]),
     ]),
-    ("System", false, [
+    ("System", false, "Health, evidence and help", [
       ("/sources", "Sources", "sources", ["sources"]),
       ("/match/evidence", "Matching evidence", "evidence", ["evidence"]),
       ("/shell", "Status guide", "guide", ["shell"]),
@@ -132,7 +133,7 @@
   <div class="app">
     <aside class="rail">
       <div class="rail__head">
-        {{ brand("/search") }}
+        {{ brand("/home") }}
         <div class="rail__tools">
           {{ theme_toggle() }}
           <button type="button" class="rail__menu" aria-controls="app-nav-panel" aria-expanded="false">
@@ -143,10 +144,22 @@
         </div>
       </div>
       <div class="rail__panel" id="app-nav-panel">
+        <form class="rail__lookup" action="/search" method="get" role="search" aria-label="Quick plate check">
+          <label class="visually-hidden" for="rail-plate">Check a plate</label>
+          <input id="rail-plate" name="q" type="search" placeholder="Check a plate" autocomplete="off" spellcheck="false" enterkeyhint="search">
+          <kbd class="rail__lookup-key" aria-hidden="true">/</kbd>
+          <button type="submit" class="rail__lookup-go" aria-label="Check this plate">{{ icon("arrow-right", size=16) }}</button>
+        </form>
         <nav id="app-nav" class="rail__nav" aria-label="Primary">
-          {% for group, ordered, items in nav_groups %}
+          <div class="rail__group rail__group--lead">
+            <ul class="rail__list">
+              <li><a href="/home" class="rail__link{% if page == 'home' %} is-active{% endif %}"{% if page == 'home' %} aria-current="page"{% endif %}><span class="rail__icon">{{ icon("home") }}</span><span class="rail__label">Overview</span></a></li>
+            </ul>
+          </div>
+          {% for group, ordered, caption, items in nav_groups %}
           <div class="rail__group">
             <p class="rail__heading" id="nav-group-{{ loop.index }}">{{ group }}</p>
+            <p class="rail__caption">{{ caption }}</p>
             <{{ 'ol' if ordered else 'ul' }} class="rail__list" aria-labelledby="nav-group-{{ loop.index }}">
               {% for href, label, mark, pages in items %}
               <li><a href="{{ href }}" class="rail__link{% if page in pages %} is-active{% endif %}"{% if page in pages %} aria-current="page"{% endif %}>

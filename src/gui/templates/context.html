@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import page_head, empty_state, unavailable_state, error_state, source_chip %}
+{% from "macros.html" import page_head, empty_state, unavailable_state, error_state, source_chip, jumpbar_slot %}
 
 {% block main_attrs %} data-density="compact"{% endblock %}
 
@@ -32,6 +32,8 @@
   {% elif kind == "unavailable" %}
     {{ unavailable_state("The registry service", message, retry_href="/context?q=" ~ (q|urlencode)) }}
   {% elif kind == "result" %}
+
+    {{ jumpbar_slot("Jump to step") }}
 
     {% if degraded %}
     <div class="state-unavailable ctx-degraded" role="alert">

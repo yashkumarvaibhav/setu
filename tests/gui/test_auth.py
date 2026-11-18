@@ -163,7 +163,7 @@ def test_next_cannot_leave_the_site(
         },
     )
     assert response.status_code == 303
-    assert response.headers["location"] == "/search"
+    assert response.headers["location"] == "/home"
 
 
 def test_logout_clears_the_cookie(
@@ -183,10 +183,10 @@ def test_logout_clears_the_cookie(
 def test_safe_next_rejects_open_redirects() -> None:
     assert safe_next("/dashboard") == "/dashboard"
     assert safe_next("/search?q=ZZ0AAA0001") == "/search?q=ZZ0AAA0001"
-    assert safe_next("https://evil.example/") == "/search"
-    assert safe_next("//evil.example") == "/search"
-    assert safe_next("\\evil") == "/search"
-    assert safe_next("") == "/search"
+    assert safe_next("https://evil.example/") == "/home"
+    assert safe_next("//evil.example") == "/home"
+    assert safe_next("\\evil") == "/home"
+    assert safe_next("") == "/home"
 
 
 def test_secrets_match_is_length_independent() -> None:
@@ -200,3 +200,23 @@ def test_tampered_cookie_is_rejected(operator_auth: OperatorAuth) -> None:
     tampered = token[:-2] + ("ff" if token[-2:] != "ff" else "00")
     assert operator_auth.read(tampered) is None
     assert operator_auth.read(token) == operator_auth.username
+
+
+def test_sign_in_without_a_destination_lands_on_the_overview(
+    client: TestClient, operator_auth: OperatorAuth
+) -> None:
+    response = client.post(
+        "/login",
+        data={"username": operator_auth.username, "password": _password()},
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == "/home"
+
+
+def test_signed_in_landing_opens_the_overview(
+    client: TestClient, operator_auth: OperatorAuth
+) -> None:
+    client.cookies.set(COOKIE_NAME, operator_auth.issue(operator_auth.username))
+    html = client.get("/").text
+    assert 'href="/home">Open Setu</a>' in html
+    assert 'href="/search">Open Setu</a>' not in html

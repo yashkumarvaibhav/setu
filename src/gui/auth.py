@@ -17,6 +17,9 @@ from dataclasses import dataclass
 
 COOKIE_NAME = "setu_operator"
 SESSION_MAX_AGE = 12 * 60 * 60
+# Where a sign-in with no (or an unsafe) destination lands: the overview, so a new
+# operator sees what the tool is for before choosing a screen.
+DEFAULT_DESTINATION = "/home"
 PASSWORD_SCHEME = "pbkdf2_sha256"
 PASSWORD_ITERATIONS = 600_000
 
@@ -78,11 +81,11 @@ def password_matches(offered: str, encoded: str) -> bool:
 
 
 def safe_next(raw: str) -> str:
-    candidate = raw.strip() or "/search"
+    candidate = raw.strip() or DEFAULT_DESTINATION
     if not candidate.startswith("/") or candidate.startswith("//"):
-        return "/search"
+        return DEFAULT_DESTINATION
     if "\\" in candidate:
-        return "/search"
+        return DEFAULT_DESTINATION
     return candidate
 
 

@@ -809,3 +809,16 @@ def test_trace_link_is_present() -> None:
     ).text
     assert "federation trace" in html.lower()
     assert f"/trace/{FIXTURE_CLEAN_INSURED}" in html
+
+
+def test_vehicle_shows_a_trail_back_to_search_and_anchors_every_panel() -> None:
+    html = _client(lambda c: _found(c, "INSURED")).get(
+        f"/vehicle/{FIXTURE_CLEAN_INSURED}"
+    ).text
+    assert '<a class="crumbs__link" href="/search">Vehicle search</a>' in html
+    assert '<span class="crumbs__current" aria-current="page">Vehicle 360</span>' in html
+    # The trail replaces the eyebrow rather than repeating it.
+    assert '<p class="eyebrow">Federation · Vehicle 360</p>' not in html
+    assert "data-jumpbar" in html
+    for name in ("identity", "owner", "insurance", "legal", "adverse", "sightings"):
+        assert f'id="panel-{name}"' in html, name

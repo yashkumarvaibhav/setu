@@ -19,7 +19,22 @@ state code.
 
 GUI: <http://127.0.0.1:7200> (also <https://setu.yashkumarvaibhav.me>).
 `/` is the public introduction. The operator screens start after login, at
-`/search`. Start from a clone with only this repository:
+`/home` — the Overview, which lists every screen by the job it does.
+
+Finding your way once you are in:
+
+- **Overview** (`/home`) is the first rail entry and the brand link. It groups the screens
+  as *Check a vehicle*, *Find and repair records* (the five numbered steps) and *Monitor and
+  review*, and explains in four lines how a check works. It needs no registry to be up.
+- **Quick plate check** — the field at the top of the rail takes a plate from any screen
+  (press `/` to focus it) and opens Vehicle search.
+- **Trails and jump bars** — Vehicle 360 and a plate's Federation trace show where they sit
+  (`Vehicle search / Vehicle 360`); long screens (Vehicle 360, trace, context, schema review,
+  matching evidence) carry an *On this page* bar built from their own headings.
+- **Workflow pager** — the five repair steps end with *Previous / Next*, so the walkthrough
+  can be followed without going back to the rail.
+
+Start from a clone with only this repository:
 
 ```sh
 uv sync && bin/setu configure && bin/setu provision && bin/setu seed \

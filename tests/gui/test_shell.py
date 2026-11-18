@@ -144,6 +144,7 @@ def test_skip_link_is_the_first_focusable_element(client: TestClient) -> None:
 # every repair can be audited and undone. Part A's federation screens and the
 # system pages follow. Order matters, so the workflow is an ordered list.
 PRIMARY_NAV = (
+    ("", "/home", "Overview"),
     ("Investigate", "/match", "Find vehicles"),
     ("Investigate", "/match/records", "Noisy records"),
     ("Investigate", "/cleanse", "Cleanse"),
@@ -184,6 +185,7 @@ def test_primary_nav_follows_the_evaluator_workflow(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("path", "href"),
     [
+        ("/home", "/home"),
         ("/search", "/search"),
         ("/trace", "/trace"),
         ("/shell", "/shell"),
