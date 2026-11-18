@@ -35,8 +35,10 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from common.apitoken import matches
+from common.context import ContextRequest, ContextResponse, ContextSpec, RelationContext
 from common.descriptor import (
     AttributeDescriptor,
+    AttributeReference,
     RelationDescriptor,
     SharedKeyDescriptor,
     SourceDescriptor,
@@ -63,16 +65,24 @@ from common.vocabulary import (
     StorageEngine,
     WireFormat,
 )
-from sources.morth.schema import CHALLAN, ENFORCEMENT_CASE
+from sources.morth.schema import (
+    CASE_ACTION,
+    CHALLAN,
+    CHALLAN_PAYMENT,
+    CONTEXT_COLLECTIONS,
+    ENFORCEMENT_CASE,
+    OFFICER,
+)
 from sources.morth.store import MANIFEST_NAME, registry_lock
 from sources.settings import Settings, load_settings
 
+from .context import discover
 from .framework import create_app
 from .profiling import profile_attribute, source_profile
 from .source import OperationNotSupported, SourceUnavailable, UnknownRelation
 
 SOURCE_ID = "morth"
-SCHEMA_VERSION = "morth-1"
+SCHEMA_VERSION = "morth-2"
 WIRE_FORMAT = WireFormat.JSON
 ROW_CAP = 5000
 
@@ -100,10 +110,69 @@ CHALLAN_PROJECTION: dict[str, tuple[str, ...]] = {
     "amount_inr": ("amount_inr",),
     "paid": ("paid",),
 }
+OFFICER_PROJECTION: dict[str, tuple[str, ...]] = {
+    "officer_id": ("officer_id",),
+    "officer_name": ("officer_name",),
+    "rank": ("rank",),
+    "zone": ("zone",),
+    "posted_on": ("posted_on",),
+}
+CASE_ACTION_PROJECTION: dict[str, tuple[str, ...]] = {
+    "action_id": ("action_id",),
+    "case_ref": ("case_ref",),
+    "officer_id": ("officer_id",),
+    "action": ("action",),
+    "taken_on": ("taken_on",),
+    "remarks": ("remarks",),
+}
+CHALLAN_PAYMENT_PROJECTION: dict[str, tuple[str, ...]] = {
+    "receipt_no": ("receipt_no",),
+    "challan_no": ("challan_no",),
+    "attempted_on": ("attempted_on",),
+    "payment_mode": ("payment_mode",),
+    "amount_inr": ("amount_inr",),
+    "status": ("status",),
+}
 PROJECTION: dict[str, dict[str, tuple[str, ...]]] = {
     ENFORCEMENT_CASE: CASE_PROJECTION,
     CHALLAN: CHALLAN_PROJECTION,
+    OFFICER: OFFICER_PROJECTION,
+    CASE_ACTION: CASE_ACTION_PROJECTION,
+    CHALLAN_PAYMENT: CHALLAN_PAYMENT_PROJECTION,
 }
+
+RECORD_RELATIONS: tuple[str, ...] = (CHALLAN, ENFORCEMENT_CASE)
+"""The Part A collections record matching and cleansing read. The Part C extension
+collections are reached by context discovery, not matched, so they stay out of those
+snapshots."""
+
+CONTEXT_SPEC: ContextSpec = {
+    ENFORCEMENT_CASE: RelationContext(
+        label=("case_ref", "category", "severity", "status"),
+        entities={"case_ref": "identifier", "category": "status"},
+        plates=("vehicle_id",),
+    ),
+    CHALLAN: RelationContext(
+        label=("challan_no", "section", "amount_inr", "paid"),
+        entities={"challan_no": "identifier", "section": "status"},
+        plates=("vehicle_id",),
+    ),
+    OFFICER: RelationContext(
+        label=("officer_id", "officer_name", "rank", "zone"),
+        entities={"officer_name": "person", "zone": "place"},
+        seed_terms=("officer_name",),
+        hub=True,
+    ),
+    CASE_ACTION: RelationContext(
+        label=("action_id", "action", "taken_on"),
+        entities={"action": "status"},
+    ),
+    CHALLAN_PAYMENT: RelationContext(
+        label=("receipt_no", "payment_mode", "status"),
+        entities={"receipt_no": "identifier", "status": "status"},
+    ),
+}
+"""How this source's collections read as context (`common.context.RelationContext`)."""
 
 
 def _attr(
@@ -112,6 +181,7 @@ def _attr(
     *,
     nullable: bool = True,
     key: bool = False,
+    references: tuple[str, str] | None = None,
     date_format: DateFormat | None = None,
     document_path: str | None = None,
     description: str | None = None,
@@ -121,6 +191,12 @@ def _attr(
         declared_type=declared,
         nullable=nullable,
         is_key=key,
+        is_foreign_key=references is not None,
+        references=(
+            None
+            if references is None
+            else AttributeReference(relation=references[0], attribute=references[1])
+        ),
         date_format=date_format,
         document_path=document_path,
         description=description,
@@ -202,6 +278,84 @@ DESCRIPTOR = SourceDescriptor(
                 _attr("paid", BOOL, document_path="paid"),
             ),
         ),
+        RelationDescriptor(
+            name=OFFICER,
+            primary_key=("officer_id",),
+            document_path="officer",
+            description="Part C: an enforcement officer. A document store has no foreign "
+            "keys; case_action.officer_id references this key.",
+            attributes=(
+                _attr("officer_id", TEXT, nullable=False, key=True, document_path="officer_id"),
+                _attr("officer_name", TEXT, nullable=False, document_path="officer_name"),
+                _attr("rank", TEXT, document_path="rank"),
+                _attr("zone", TEXT, document_path="zone"),
+                _attr(
+                    "posted_on",
+                    TEXT,
+                    nullable=False,
+                    date_format=DateFormat.DMY_SLASH,
+                    document_path="posted_on",
+                ),
+            ),
+        ),
+        RelationDescriptor(
+            name=CASE_ACTION,
+            primary_key=("action_id",),
+            document_path="case_action",
+            description="Part C: one step an officer took on an enforcement case.",
+            attributes=(
+                _attr("action_id", TEXT, nullable=False, key=True, document_path="action_id"),
+                _attr(
+                    "case_ref",
+                    TEXT,
+                    nullable=False,
+                    references=(ENFORCEMENT_CASE, "case_ref"),
+                    document_path="case_ref",
+                ),
+                _attr(
+                    "officer_id",
+                    TEXT,
+                    nullable=False,
+                    references=(OFFICER, "officer_id"),
+                    document_path="officer_id",
+                ),
+                _attr("action", TEXT, nullable=False, document_path="action"),
+                _attr(
+                    "taken_on",
+                    TEXT,
+                    nullable=False,
+                    date_format=DateFormat.DMY_SLASH,
+                    document_path="taken_on",
+                ),
+                _attr("remarks", TEXT, nullable=False, document_path="remarks"),
+            ),
+        ),
+        RelationDescriptor(
+            name=CHALLAN_PAYMENT,
+            primary_key=("receipt_no",),
+            document_path="challan_payment",
+            description="Part C: an attempt to pay a challan.",
+            attributes=(
+                _attr("receipt_no", TEXT, nullable=False, key=True, document_path="receipt_no"),
+                _attr(
+                    "challan_no",
+                    TEXT,
+                    nullable=False,
+                    references=(CHALLAN, "challan_no"),
+                    document_path="challan_no",
+                ),
+                _attr(
+                    "attempted_on",
+                    TEXT,
+                    nullable=False,
+                    date_format=DateFormat.DMY_SLASH,
+                    document_path="attempted_on",
+                ),
+                _attr("payment_mode", TEXT, nullable=False, document_path="payment_mode"),
+                _attr("amount_inr", NUM, nullable=False, document_path="amount_inr"),
+                _attr("status", TEXT, nullable=False, document_path="status"),
+            ),
+        ),
     ),
     shared_key=SharedKeyDescriptor(
         attribute="vehicle_id",
@@ -254,13 +408,17 @@ class MorthSource:
     def records(self, *, cap: int = SOURCE_ROW_CAP) -> ProjectionSnapshot:
         rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
         with registry_lock(self._require_store()):
-            for relation in sorted(PROJECTION):
+            for relation in RECORD_RELATIONS:
                 key = "case_ref" if relation == ENFORCEMENT_CASE else "challan_no"
                 page = sorted(self._flat_rows(relation), key=lambda row: str(row[key]))
                 rows.extend((relation, {key: row[key]}, row) for row in page[: cap + 1 - len(rows)])
                 if len(rows) > cap:
                     break
         return make_snapshot(SOURCE_ID, rows, cap=cap)
+
+    def context(self, request: ContextRequest) -> ContextResponse:
+        """Part C: this store's own key-reference neighbourhood of the query."""
+        return discover(self, CONTEXT_SPEC, request)
 
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`morth` holds no authoritative identity (`D-012`).
@@ -296,7 +454,11 @@ class MorthSource:
             )
             for relation in PROJECTION
         )
-        missing = [c.relation for c in counts if not (root / c.relation).is_dir()]
+        missing = [
+            c.relation
+            for c in counts
+            if c.relation not in CONTEXT_COLLECTIONS and not (root / c.relation).is_dir()
+        ]
         if missing:
             return HealthResponse(
                 source_id=SOURCE_ID,
@@ -396,7 +558,8 @@ class MorthSource:
         if not root.is_dir():
             raise SourceUnavailable(f"{SOURCE_ID}: no store at {root} — run: bin/setu seed")
         for relation in PROJECTION:
-            if not (root / relation).is_dir():
+            # A Part C collection absent from a retained store is empty, not a failure.
+            if relation not in CONTEXT_COLLECTIONS and not (root / relation).is_dir():
                 raise SourceUnavailable(f"{SOURCE_ID}: collection missing: {root / relation}")
         return root
 

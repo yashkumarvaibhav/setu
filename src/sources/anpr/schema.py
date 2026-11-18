@@ -32,6 +32,24 @@ OBSERVED_VEHICLE_COLUMNS: tuple[str, ...] = (
     "model_seen",
 )
 
+# Part C extension relations. Each hangs off a Part A primary key, so a loaded store gains
+# them without any existing row changing (`CONTEXT_RELATIONS` in `common.context`).
+SPEED_VIOLATION_COLUMNS: tuple[str, ...] = (
+    "violation_id",
+    "read_id",
+    "violation_type",
+    "limit_kmph",
+    "recorded_kmph",
+    "severity",
+)
+VIOLATION_NOTICE_COLUMNS: tuple[str, ...] = (
+    "notice_id",
+    "violation_id",
+    "issued_on",
+    "delivery_status",
+    "remarks",
+)
+
 DDL: tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS cameras (
@@ -63,11 +81,30 @@ DDL: tuple[str, ...] = (
       axle_count     INTEGER
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS speed_violation (
+      violation_id   TEXT PRIMARY KEY,
+      read_id        INTEGER NOT NULL REFERENCES plate_reads,
+      violation_type TEXT NOT NULL,
+      limit_kmph     REAL,
+      recorded_kmph  REAL,
+      severity       TEXT
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS violation_notice (
+      notice_id       TEXT PRIMARY KEY,
+      violation_id    TEXT NOT NULL REFERENCES speed_violation,
+      issued_on       TEXT,
+      delivery_status TEXT,
+      remarks         TEXT
+    )
+    """,
 )
 
 
 def apply_schema(conn: sqlite3.Connection) -> None:
-    """Create the three §4.1 tables. Idempotent. Does not load rows."""
+    """Create the §4.1 tables and the Part C extension tables. Idempotent. No rows."""
     conn.execute("PRAGMA foreign_keys=ON")
     for statement in DDL:
         conn.execute(statement)

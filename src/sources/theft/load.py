@@ -17,7 +17,14 @@ from typing import TextIO
 
 from sources.settings import Settings, load_settings
 
-from .schema import SCRAPPAGE_COLUMNS, THEFT_REPORT_COLUMNS, apply_schema
+from .schema import (
+    RECOVERY_EVENT_COLUMNS,
+    SCRAP_INSPECTION_COLUMNS,
+    SCRAPPAGE_COLUMNS,
+    THEFT_INVESTIGATION_COLUMNS,
+    THEFT_REPORT_COLUMNS,
+    apply_schema,
+)
 from .store import connect, ensure
 
 CORPUS_RELATIVE = Path("var") / "corpus" / "theft"
@@ -31,6 +38,9 @@ class LoadError(RuntimeError):
 class LoadReport:
     theft_report: int
     scrappage: int
+    theft_investigation: int = 0
+    recovery_event: int = 0
+    scrap_inspection: int = 0
 
 
 def app_root_from_this_file() -> Path:
@@ -42,15 +52,35 @@ def load(*, db_path: Path, corpus_dir: Path) -> LoadReport:
     """Replace the two tables with this corpus slice. Idempotent."""
     reports = _read_csv(corpus_dir / "theft_report.csv")
     scraps = [_coerce_scrappage(row) for row in _read_csv(corpus_dir / "scrappage.csv")]
+    # Part C extension relations are optional: an older corpus slice loads with them empty.
+    investigations = _read_optional_csv(corpus_dir / "theft_investigation.csv")
+    recoveries = _read_optional_csv(corpus_dir / "recovery_event.csv")
+    inspections = _read_optional_csv(corpus_dir / "scrap_inspection.csv")
     conn = connect(db_path)
     try:
         with conn:
             apply_schema(conn)
+            conn.execute("DELETE FROM scrap_inspection")
+            conn.execute("DELETE FROM recovery_event")
+            conn.execute("DELETE FROM theft_investigation")
             conn.execute("DELETE FROM theft_report")
             conn.execute("DELETE FROM scrappage")
             n_reports = _insert(conn, "theft_report", THEFT_REPORT_COLUMNS, reports)
             n_scrap = _insert(conn, "scrappage", SCRAPPAGE_COLUMNS, scraps)
-        return LoadReport(theft_report=n_reports, scrappage=n_scrap)
+            n_investigations = _insert(
+                conn, "theft_investigation", THEFT_INVESTIGATION_COLUMNS, investigations
+            )
+            n_recoveries = _insert(conn, "recovery_event", RECOVERY_EVENT_COLUMNS, recoveries)
+            n_inspections = _insert(
+                conn, "scrap_inspection", SCRAP_INSPECTION_COLUMNS, inspections
+            )
+        return LoadReport(
+            theft_report=n_reports,
+            scrappage=n_scrap,
+            theft_investigation=n_investigations,
+            recovery_event=n_recoveries,
+            scrap_inspection=n_inspections,
+        )
     finally:
         conn.close()
 
@@ -60,6 +90,11 @@ def load_app(app_root: Path, settings: Settings | None = None) -> LoadReport:
     cfg = settings if settings is not None else load_settings(app_root)
     ensure(app_root, cfg)
     return load(db_path=cfg.theft_file(app_root), corpus_dir=app_root / CORPUS_RELATIVE)
+
+
+def _read_optional_csv(path: Path) -> list[dict[str, str]]:
+    """A Part C extension file; absent in a corpus slice generated before Part C."""
+    return _read_csv(path) if path.is_file() else []
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -122,7 +157,10 @@ def main(argv: Sequence[str] | None = None, *, out: TextIO = sys.stdout) -> int:
     out.write(
         "theft loaded "
         f"theft_report={report.theft_report} "
-        f"scrappage={report.scrappage}\n"
+        f"scrappage={report.scrappage} "
+        f"theft_investigation={report.theft_investigation} "
+        f"recovery_event={report.recovery_event} "
+        f"scrap_inspection={report.scrap_inspection}\n"
     )
     return 0
 

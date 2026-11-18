@@ -151,6 +151,7 @@ PRIMARY_NAV = (
     ("Investigate", "/audit", "Audit &amp; Undo"),
     ("Federation", "/search", "Vehicle search"),
     ("Federation", "/trace", "Federation trace"),
+    ("Federation", "/context", "Context &amp; documents"),
     ("Federation", "/review", "Schema review"),
     ("Federation", "/dashboard", "Dashboard"),
     ("System", "/sources", "Sources"),

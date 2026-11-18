@@ -454,3 +454,24 @@ retaining filed cases or review history requires a state transfer/backup.
 
 Generated ANPR image evidence, preview steps, reproducibility and measured OCR rates:
 [Part B synthetic images](docs/part-b/images.md).
+
+## Part C — context discovery and unstructured documents
+
+Every registry now holds five related tables (extension tables hang off Part A keys and migrate in
+place). A query is federated to every registry's `GET /context`; each database walks its **own**
+primary-key/foreign-key graph from the query and returns the rows it reached with the path, a relevance
+score, the entities they mention and any *neighbouring vehicle* they point at. The mediator accumulates
+that context (round 2 follows the strongest neighbours into every database, so context crosses databases
+through the plate), keeps it highly related to the query, and searches the unstructured document
+repository with it. Registries run wherever `config/services.local.toml` / `bin/setu deploy` places them;
+a registry that does not answer is named, never read as holding nothing.
+
+```sh
+bin/setu seed                                  # also installs the 339-document repository
+bin/setu context --q "ZZ0AAA0005 stolen vehicle"
+bin/setu context --q "Qanzuk Syvdor"           # a name alone: the databases find the vehicles
+bin/setu documents                             # (re)install only the repository (console host)
+```
+
+GUI: **Federation → Context & documents** (`/context`). The Docker `main` container installs the
+repository on first start. Design, scoring, deployment and verification: [`docs/10-context.md`](docs/10-context.md).

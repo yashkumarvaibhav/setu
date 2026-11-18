@@ -96,7 +96,10 @@ def test_schema_matches_section_4_4(tmp_path: Path) -> None:
     try:
         apply_schema(conn)
         conn.commit()
-        assert _user_tables(conn) == {"theft_report", "scrappage"}
+        assert _user_tables(conn) == {
+            "theft_report", "scrappage",
+            "theft_investigation", "recovery_event", "scrap_inspection",
+        }
         assert _shape(conn, "theft_report") == THEFT_REPORT_SHAPE
         assert _shape(conn, "scrappage") == SCRAPPAGE_SHAPE
         # §4.4 does not declare a relationship between the two tables.
@@ -104,6 +107,15 @@ def test_schema_matches_section_4_4(tmp_path: Path) -> None:
         scrap_fk = conn.execute("PRAGMA foreign_key_list(scrappage)").fetchall()
         assert theft_fk == []
         assert scrap_fk == []
+        # Part C extension tables hang off the two Part A keys; the Part A tables still do not
+        # reference each other.
+        for child, parent, column in (
+            ("theft_investigation", "theft_report", "fir_no"),
+            ("recovery_event", "theft_report", "fir_no"),
+            ("scrap_inspection", "scrappage", "cert_no"),
+        ):
+            fks = conn.execute(f"PRAGMA foreign_key_list({child})").fetchall()
+            assert {(row["table"], row["from"]) for row in fks} == {(parent, column)}
     finally:
         conn.close()
 

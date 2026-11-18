@@ -130,22 +130,40 @@ class Editor:
         )
 
     def children(self, conn: Any, relation: str, key: Any) -> list[dict[str, Any]]:
-        result = []
-        for name, spec in sorted(self.relations.items()):
-            for attr in spec.attributes:
-                if attr.references and attr.references.relation == relation:
-                    pk = spec.primary_key[0]
-                    cur = self.execute(
-                        conn,
-                        f"SELECT {pk} FROM {name} WHERE {attr.name}={self.ph} ORDER BY {pk}",
-                        (key,),
-                    )
-                    keys = [r[pk] for r in cur.fetchall()]
-                    cur.close()
-                    for child_key in keys:
-                        row = self.row(conn, name, child_key)
-                        assert row is not None
-                        result.append(row.model_dump(mode="json"))
+        """Every dependent row, nearest first: children, then their children, and so on.
+
+        The order is the *restore* order (a parent before what references it). Deleting walks
+        it backwards, so a row is never removed while something still points at it — a Part C
+        extension table can sit two levels below the row being edited (a violation notice under
+        a speed violation under a plate read).
+        """
+        result: list[dict[str, Any]] = []
+        seen: set[tuple[str, Any]] = set()
+        frontier = [(relation, key)]
+        while frontier:
+            following: list[tuple[str, Any]] = []
+            for parent, parent_key in frontier:
+                for name, spec in sorted(self.relations.items()):
+                    for attr in spec.attributes:
+                        if attr.references and attr.references.relation == parent:
+                            pk = spec.primary_key[0]
+                            cur = self.execute(
+                                conn,
+                                f"SELECT {pk} FROM {name} WHERE {attr.name}={self.ph} "
+                                f"ORDER BY {pk}",
+                                (parent_key,),
+                            )
+                            keys = [r[pk] for r in cur.fetchall()]
+                            cur.close()
+                            for child_key in keys:
+                                if (name, child_key) in seen:
+                                    continue
+                                seen.add((name, child_key))
+                                row = self.row(conn, name, child_key)
+                                assert row is not None
+                                result.append(row.model_dump(mode="json"))
+                                following.append((name, child_key))
+            frontier = following
         return result
 
     def state(self, relation: str, key: Any) -> dict[str, Any]:
@@ -313,7 +331,7 @@ class Editor:
                         raise ValueError("Synthetic image creation requires an ANPR read")
                     self.image(conn, int(key), body.synthetic_image_plate)
             elif action == "delete":
-                for child in children:
+                for child in reversed(children):
                     name = child["relation"]
                     child_pk = self.spec(name).primary_key[0]
                     self.execute(
@@ -480,7 +498,7 @@ class Editor:
                     tuple(values.values()),
                 ).close()
 
-            for child in children:
+            for child in reversed(children):
                 remove(child["relation"], next(iter(child["key"].values())))
             if row is not None:
                 remove(relation, key)

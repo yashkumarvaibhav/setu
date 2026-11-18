@@ -22,6 +22,7 @@ from .schema import (
     FITNESS_COLUMNS,
     HYPOTHECATION_COLUMNS,
     OWNER_COLUMNS,
+    OWNERSHIP_TRANSFER_COLUMNS,
     REGISTRATION_COLUMNS,
     apply_schema,
 )
@@ -40,6 +41,7 @@ class LoadReport:
     registration: int
     fitness: int
     hypothecation: int
+    ownership_transfer: int = 0
 
 
 def app_root_from_this_file() -> Path:
@@ -53,12 +55,16 @@ def load(*, settings: Settings, corpus_dir: Path) -> LoadReport:
     registrations = _read_array(corpus_dir / "registration.json")
     fitness = _read_array(corpus_dir / "fitness.json")
     hypothecation = _read_array(corpus_dir / "hypothecation.json")
+    # Part C extension relation is optional: an older corpus slice loads with it empty.
+    transfers_path = corpus_dir / "ownership_transfer.json"
+    transfers = _read_array(transfers_path) if transfers_path.is_file() else []
     conn = connect(settings)
     try:
         apply_schema(conn)
         with conn.cursor() as cur:
             # Reverse of the insert order: the FKs point inward at `registration`,
             # which points at `owner`.
+            cur.execute("DELETE FROM ownership_transfer")
             cur.execute("DELETE FROM hypothecation")
             cur.execute("DELETE FROM fitness")
             cur.execute("DELETE FROM registration")
@@ -67,6 +73,9 @@ def load(*, settings: Settings, corpus_dir: Path) -> LoadReport:
             n_registration = _insert(cur, "registration", REGISTRATION_COLUMNS, registrations)
             n_fitness = _insert(cur, "fitness", FITNESS_COLUMNS, fitness)
             n_hypothecation = _insert(cur, "hypothecation", HYPOTHECATION_COLUMNS, hypothecation)
+            n_transfers = _insert(
+                cur, "ownership_transfer", OWNERSHIP_TRANSFER_COLUMNS, transfers
+            )
             # `owner_id` is SERIAL but the corpus supplies its own ids, so the
             # sequence is still at 1 after a load. Leave it past the highest id
             # or the next DEFAULT insert collides with a corpus row.
@@ -82,6 +91,7 @@ def load(*, settings: Settings, corpus_dir: Path) -> LoadReport:
             registration=n_registration,
             fitness=n_fitness,
             hypothecation=n_hypothecation,
+            ownership_transfer=n_transfers,
         )
     except Exception:
         conn.rollback()
@@ -184,7 +194,8 @@ def main(argv: Sequence[str] | None = None, *, out: TextIO = sys.stdout) -> int:
         f"owner={report.owner} "
         f"registration={report.registration} "
         f"fitness={report.fitness} "
-        f"hypothecation={report.hypothecation}\n"
+        f"hypothecation={report.hypothecation} "
+        f"ownership_transfer={report.ownership_transfer}\n"
     )
     return 0
 

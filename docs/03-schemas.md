@@ -153,3 +153,40 @@ Each retains its native key, source, hash and identity transform. The existing
 Part A global GAV schema and accepted correspondence ledger are preserved;
 these Part B context fields do not create another global relation or change its
 published matcher weights. Context scoring lands with the later all-source task.
+
+## Part C extension tables — four or five related tables per source
+
+Every registry now holds **five tables** (collections, for `morth`), joined by primary-key/foreign-key
+edges *inside* the source. The Part A relations above are unchanged; Part C adds tables that hang off
+a Part A primary key, created in place (`CREATE TABLE IF NOT EXISTS`) so a retained store gains them
+without any existing row changing.
+
+```
+anpr       + speed_violation(violation_id PK, read_id FK→plate_reads, violation_type,
+                             limit_kmph, recorded_kmph, severity)
+           + violation_notice(notice_id PK, violation_id FK→speed_violation, issued_on,
+                              delivery_status, remarks)
+insurance  + surveyor(surveyor_id PK, surveyor_name, city, insurer_code FK→insurer)
+           + claim_assessment(assessment_id PK, claim_id FK→claim, surveyor_id FK→surveyor,
+                              assessed_amount_inr, finding, assessed_on)
+rto        + ownership_transfer(transfer_id PK, registration_mark FK→registration,
+                                from_owner_id FK→owner, to_owner_id FK→owner,
+                                transferred_on DATE, reason)
+theft      + theft_investigation(investigation_id PK, fir_no FK→theft_report, investigating_officer,
+                                 stage, last_update_on, summary)
+           + recovery_event(recovery_id PK, fir_no FK→theft_report, recovered_on,
+                            recovery_location, vehicle_condition)
+           + scrap_inspection(inspection_id PK, cert_no FK→scrappage, inspector_name,
+                              inspected_on, outcome, notes)
+morth      + officer/{officer_id}.json        + case_action/{action_id}.json
+             {case_ref → enforcement_case, officer_id → officer, action, taken_on, remarks}
+           + challan_payment/{receipt_no}.json {challan_no → challan, attempted_on,
+                                                payment_mode, amount_inr, status}
+```
+
+Foreign keys still never leave a source. A document store enforces none: `morth` declares its key
+references in the descriptor so context discovery can walk them, and its diagram says nothing in the
+store checks them. The extension relations are outside the schema matcher's input, the seven GAV views
+and the record-matching snapshots (`common.context.core_view`), so the Part A matcher numbers and the
+Part B behaviour are unchanged. Context discovery over these edges is
+[`10-context.md`](10-context.md).

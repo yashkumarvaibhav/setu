@@ -26,8 +26,10 @@ from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
+from common.context import ContextRequest, ContextResponse, ContextSpec, RelationContext
 from common.descriptor import (
     AttributeDescriptor,
+    AttributeReference,
     RelationDescriptor,
     SharedKeyDescriptor,
     SourceDescriptor,
@@ -45,15 +47,23 @@ from common.vocabulary import (
     WireFormat,
 )
 from sources.settings import Settings, load_settings
-from sources.theft.schema import SCRAPPAGE_COLUMNS, THEFT_REPORT_COLUMNS
+from sources.theft.schema import (
+    RECOVERY_EVENT_COLUMNS,
+    SCRAP_INSPECTION_COLUMNS,
+    SCRAPPAGE_COLUMNS,
+    THEFT_INVESTIGATION_COLUMNS,
+    THEFT_REPORT_COLUMNS,
+    apply_schema,
+)
 from sources.theft.store import connect
 
+from .context import discover
 from .profiling import profile_attribute, source_profile
 from .source import OperationNotSupported, SourceUnavailable, UnknownRelation
 from .sql import Placeholder, translate
 
 SOURCE_ID = "theft"
-SCHEMA_VERSION = "theft-1"
+SCHEMA_VERSION = "theft-2"
 WIRE_FORMAT = WireFormat.CSV
 ROW_CAP = 5000
 
@@ -63,7 +73,45 @@ REAL = AttributeType.FLOAT
 RELATION_COLUMNS: dict[str, tuple[str, ...]] = {
     "theft_report": THEFT_REPORT_COLUMNS,
     "scrappage": SCRAPPAGE_COLUMNS,
+    "theft_investigation": THEFT_INVESTIGATION_COLUMNS,
+    "recovery_event": RECOVERY_EVENT_COLUMNS,
+    "scrap_inspection": SCRAP_INSPECTION_COLUMNS,
 }
+
+RECORD_RELATIONS: tuple[str, ...] = ("scrappage", "theft_report")
+"""The Part A relations record matching and cleansing read. The Part C extension relations
+are reached by context discovery, not matched, so they stay out of those snapshots."""
+
+CONTEXT_SPEC: ContextSpec = {
+    "theft_report": RelationContext(
+        label=("fir_no", "police_station", "district", "recovery_status"),
+        entities={
+            "fir_no": "identifier",
+            "police_station": "organisation",
+            "district": "place",
+            "recovery_status": "status",
+        },
+        plates=("veh_reg_num",),
+    ),
+    "scrappage": RelationContext(
+        label=("cert_no", "facility_name", "scrapped_on"),
+        entities={"cert_no": "identifier", "facility_name": "organisation"},
+        plates=("veh_reg_num",),
+    ),
+    "theft_investigation": RelationContext(
+        label=("investigation_id", "stage", "investigating_officer"),
+        entities={"investigating_officer": "person", "stage": "status"},
+    ),
+    "recovery_event": RelationContext(
+        label=("recovery_id", "recovery_location", "vehicle_condition"),
+        entities={"recovery_location": "place", "vehicle_condition": "status"},
+    ),
+    "scrap_inspection": RelationContext(
+        label=("inspection_id", "inspector_name", "outcome"),
+        entities={"inspector_name": "person", "outcome": "status"},
+    ),
+}
+"""How this source's relations read as context (`common.context.RelationContext`)."""
 
 
 def _attr(
@@ -72,6 +120,7 @@ def _attr(
     *,
     nullable: bool = True,
     key: bool = False,
+    references: tuple[str, str] | None = None,
     date_format: DateFormat | None = None,
     description: str | None = None,
 ) -> AttributeDescriptor:
@@ -80,6 +129,12 @@ def _attr(
         declared_type=declared,
         nullable=nullable,
         is_key=key,
+        is_foreign_key=references is not None,
+        references=(
+            None
+            if references is None
+            else AttributeReference(relation=references[0], attribute=references[1])
+        ),
         date_format=date_format,
         description=description,
     )
@@ -147,6 +202,59 @@ DESCRIPTOR = SourceDescriptor(
                 ),
             ),
         ),
+        RelationDescriptor(
+            name="theft_investigation",
+            primary_key=("investigation_id",),
+            description="Part C: the investigation opened on one FIR.",
+            attributes=(
+                _attr("investigation_id", TEXT, nullable=False, key=True),
+                _attr(
+                    "fir_no",
+                    TEXT,
+                    nullable=False,
+                    references=("theft_report", "fir_no"),
+                ),
+                _attr("investigating_officer", TEXT),
+                _attr("stage", TEXT),
+                _attr("last_update_on", TEXT, date_format=DateFormat.YMD_SLASH),
+                _attr("summary", TEXT),
+            ),
+        ),
+        RelationDescriptor(
+            name="recovery_event",
+            primary_key=("recovery_id",),
+            description="Part C: where and in what condition a stolen vehicle was recovered.",
+            attributes=(
+                _attr("recovery_id", TEXT, nullable=False, key=True),
+                _attr(
+                    "fir_no",
+                    TEXT,
+                    nullable=False,
+                    references=("theft_report", "fir_no"),
+                ),
+                _attr("recovered_on", TEXT, date_format=DateFormat.YMD_SLASH),
+                _attr("recovery_location", TEXT),
+                _attr("vehicle_condition", TEXT),
+            ),
+        ),
+        RelationDescriptor(
+            name="scrap_inspection",
+            primary_key=("inspection_id",),
+            description="Part C: the inspection that preceded one scrappage certificate.",
+            attributes=(
+                _attr("inspection_id", TEXT, nullable=False, key=True),
+                _attr(
+                    "cert_no",
+                    TEXT,
+                    nullable=False,
+                    references=("scrappage", "cert_no"),
+                ),
+                _attr("inspector_name", TEXT),
+                _attr("inspected_on", TEXT, date_format=DateFormat.YMD_SLASH),
+                _attr("outcome", TEXT),
+                _attr("notes", TEXT),
+            ),
+        ),
     ),
     shared_key=SharedKeyDescriptor(
         attribute="veh_reg_num",
@@ -163,6 +271,12 @@ class TheftSource:
         self._app_root = app_root
         self._settings = settings if settings is not None else load_settings(app_root)
         ensure_source_key(app_root, SOURCE_ID)
+        # A retained Part A/B store gains the Part C tables in place. Additive only
+        # (`CREATE TABLE IF NOT EXISTS`): no existing row or table is touched, and a store that
+        # does not exist yet is left for `bin/setu seed` to create.
+        if self.database.is_file():
+            with closing(connect(self.database)) as conn, conn:
+                apply_schema(conn)
 
     @property
     def source_id(self) -> str:
@@ -221,7 +335,7 @@ class TheftSource:
         rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
         with closing(self._open()) as conn, conn:
             conn.execute("BEGIN")
-            for relation in sorted(RELATION_COLUMNS):
+            for relation in RECORD_RELATIONS:
                 key = "fir_no" if relation == "theft_report" else "cert_no"
                 columns = RELATION_COLUMNS[relation]
                 page = conn.execute(
@@ -232,6 +346,10 @@ class TheftSource:
                 if len(rows) > cap:
                     break
         return make_snapshot(SOURCE_ID, rows, cap=cap)
+
+    def context(self, request: ContextRequest) -> ContextResponse:
+        """Part C: this database's own PK/FK neighbourhood of the query (`wrappers.context`)."""
+        return discover(self, CONTEXT_SPEC, request)
 
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`theft` holds no authoritative identity (`D-012`).

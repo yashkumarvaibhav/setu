@@ -7,7 +7,7 @@ packages — loaders in SETU-0006..0010 read the files this package writes.
 
 from __future__ import annotations
 
-from .build import emit_corpus, generate_corpus, scale_line
+from .build import emit_corpus, emit_documents, generate_corpus, scale_line
 from .catalog import (
     ASOF,
     FIXTURE_CANCELLED_ONLY,
@@ -57,6 +57,7 @@ __all__ = [
     "VERDICTS",
     "Plate",
     "emit_corpus",
+    "emit_documents",
     "generate_corpus",
     "scale_line",
 ]

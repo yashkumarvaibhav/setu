@@ -171,6 +171,22 @@ def finalize_if_ready(root: Path) -> None:
     print("  dashboard ready", flush=True)
 
 
+def ensure_documents(root: Path) -> None:
+    """The main host owns the unstructured repository and holds no registry rows.
+
+    Installs only the documents slice, once; an existing repository is never replaced.
+    """
+    from documents.store import install_from_corpus, store_path
+    from sources.generator import emit_documents
+
+    if store_path(root).is_dir() and any(store_path(root).glob("*.json")):
+        return
+    corpus_dir = root / "var" / "corpus" / "documents"
+    emit_documents(corpus_dir)
+    report = install_from_corpus(root, corpus_dir)
+    print(f"installed the document repository: {report.documents} documents", flush=True)
+
+
 def run_main(root: Path) -> None:
     from manage.manager import Manager
     from manage.procs import pid_alive, pid_path, read_pid, run_dir
@@ -181,6 +197,7 @@ def run_main(root: Path) -> None:
     if store.all():
         # Preserve deliberate review decisions; never reaccept on a restart.
         compile_all(accepted=store.accepted_set().members)
+    ensure_documents(root)
     # No source is required to start (`D-048`). The GUI comes up reporting five
     # registries that did not answer, and `connect` fills them in while it serves.
     manager = Manager(root, engines=False)

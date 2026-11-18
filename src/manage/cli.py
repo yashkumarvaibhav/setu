@@ -66,6 +66,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     demo.add_argument("source", choices=("anpr", "theft", "insurance", "rto", "morth"))
     sub.add_parser("rebuild-counts", help="refresh dashboard via authenticated mediator HTTP")
+    sub.add_parser(
+        "documents",
+        help="(re)install the unstructured document repository on this main host (Part C)",
+    )
+    context_cmd = sub.add_parser(
+        "context",
+        help="federate a query to every registry, accumulate context, retrieve documents (Part C)",
+    )
+    context_cmd.add_argument("--q", required=True, help="a plate, a name or a topic")
+    context_cmd.add_argument("--rounds", type=int, choices=(1, 2), default=2)
+    context_cmd.add_argument("--json", action="store_true", help="the full document as JSON")
     sub.add_parser("seed", help="rebuild the five source stores (SETU-0005..0010)")
     sub.add_parser(
         "baseline",
@@ -154,6 +165,31 @@ def main(argv: list[str] | None = None) -> int:
                      ("yash", "pinaksh", "harsha", "priyanshu")}
             path = join_team(root, args.role, peers, replace=args.replace)
             sys.stdout.write(f"configured {args.role}: {path}\n")
+            return 0
+        if args.command == "documents":
+            from documents.store import install_from_corpus
+            from sources.generator import emit_documents
+
+            corpus_dir = root / "var" / "corpus" / "documents"
+            emit_documents(corpus_dir)
+            installed = install_from_corpus(root, corpus_dir)
+            sys.stdout.write(
+                f"installed the document repository: {installed.documents} documents\n"
+            )
+            return 0
+        if args.command == "context":
+            import json
+
+            from mediator.context import discover_context, format_context
+            from mediator.intent import EmptyQuery
+
+            try:
+                document = discover_context(root, args.q, rounds=args.rounds)
+            except EmptyQuery as exc:
+                raise ManagerError(str(exc)) from exc
+            sys.stdout.write(
+                json.dumps(document, indent=2) + "\n" if args.json else format_context(document)
+            )
             return 0
         manager = Manager(root, stubs=stubs, engines=not stubs)
         if args.command in {"seed", "provision", "teardown", "inspect", "coverage",

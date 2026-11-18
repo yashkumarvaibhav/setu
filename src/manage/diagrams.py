@@ -206,26 +206,29 @@ def _rto_model(app_root: Path, settings: Settings) -> SourceModel:
 
 def _morth_model(app_root: Path, settings: Settings) -> SourceModel:
     from sources.morth.schema import (
-        CHALLAN,
+        ALL_COLLECTIONS,
         DEFAULT_FIELD_TYPE,
-        ENFORCEMENT_CASE,
         FIELD_TYPE,
         KEY_FIELD,
+        REFERENCES,
         REPORTED_BY_KEYS,
         REQUIRED_KEYS,
     )
 
     relations: list[Relation] = []
-    for collection in (ENFORCEMENT_CASE, CHALLAN):
+    edges: list[Edge] = []
+    for collection in ALL_COLLECTIONS:
+        references = REFERENCES.get(collection, {})
         columns = [
             Column(
                 key,
                 FIELD_TYPE.get(key, DEFAULT_FIELD_TYPE),
-                "PK" if key == KEY_FIELD[collection] else "",
+                "PK" if key == KEY_FIELD[collection] else ("FK" if key in references else ""),
             )
             for key in REQUIRED_KEYS[collection]
         ]
         relations.append(Relation(collection, tuple(columns)))
+        edges.extend(Edge(parent, collection, field) for field, parent in references.items())
     relations.append(
         Relation("reported_by_embedded", tuple(Column(k, "string") for k in REPORTED_BY_KEYS))
     )
@@ -233,13 +236,16 @@ def _morth_model(app_root: Path, settings: Settings) -> SourceModel:
         "morth",
         ENGINE["morth"],
         tuple(relations),
-        (),  # No edges. A document store has containment, not referential integrity.
+        tuple(edges),
         note=(
-            "No relationship lines: this store has none. `reported_by` is an EMBEDDED "
-            "object inside each enforcement_case document, not a foreign key to a table "
-            "-- it is shown separately only so its two name fields are visible (H4, H8). "
-            "`challan` and `enforcement_case` are independent documents that happen to "
-            "share a vehicle_id value."
+            "A document store enforces no foreign keys. The three relationship lines are "
+            "key REFERENCES between documents (`case_action.case_ref`, "
+            "`case_action.officer_id`, `challan_payment.challan_no`): the wrapper declares "
+            "them so context discovery can walk them, and nothing in the store checks them. "
+            "`reported_by` is an EMBEDDED object inside each enforcement_case document, not "
+            "a reference -- it is shown separately only so its two name fields are visible "
+            "(H4, H8). `challan` and `enforcement_case` remain independent documents that "
+            "happen to share a vehicle_id value."
         ),
     )
 

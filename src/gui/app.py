@@ -31,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from common.apitoken import HEADER, TokenUnavailable, api_token
-from gui import dashboard_view, review_view, trace_view, vehicle_view
+from gui import context_view, dashboard_view, review_view, trace_view, vehicle_view
 from gui.auth import COOKIE_NAME, SESSION_MAX_AGE, OperatorAuth, is_public_path, safe_next
 from gui.plate import MALFORMED_MESSAGE, parse_plate
 from gui.search_view import (
@@ -47,6 +47,7 @@ TEMPLATES = PACKAGE / "templates"
 APP_ROOT = PACKAGE.parents[1]
 LookupFn = Callable[[str], dict[str, Any]]
 TraceFn = Callable[[str, str], dict[str, Any]]
+ContextFn = Callable[[str], dict[str, Any]]
 QueueFn = Callable[[], dict[str, Any]]
 MatchActionFn = Callable[[str, dict[str, Any]], dict[str, Any]]
 MatchRunFn = Callable[[], dict[str, Any]]
@@ -140,6 +141,21 @@ def http_trace(query: str, vrn: str, *, base_url: str) -> dict[str, Any]:
             "Setu could not load the trace. No empty plan was inferred."
         ) from exc
     return _response_object(response, "The trace response")
+
+
+def http_context(q: str, *, base_url: str) -> dict[str, Any]:
+    """Part C: the mediator's context document for one query line."""
+    try:
+        with httpx.Client(timeout=60.0) as client:
+            response = client.get(f"{base_url}/context", params={"q": q})
+            if response.status_code == 400:
+                raise ValueError(_http_detail(response))
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise MediatorUnreachable(
+            "Setu could not reach the registry service. No empty context was inferred."
+        ) from exc
+    return _response_object(response, "The context response")
 
 
 def _http_detail(response: httpx.Response) -> str:
@@ -320,6 +336,7 @@ def create_app(
     *,
     lookup: LookupFn | None = None,
     trace: TraceFn | None = None,
+    context: ContextFn | None = None,
     queue: QueueFn | None = None,
     match_action: MatchActionFn | None = None,
     match_run: MatchRunFn | None = None,
@@ -397,6 +414,9 @@ def create_app(
     )
     held_trace: TraceFn = trace if trace is not None else (
         lambda query, vrn: http_trace(query, vrn, base_url=base)
+    )
+    held_context: ContextFn = context if context is not None else (
+        lambda q: http_context(q, base_url=base)
     )
     held_queue: QueueFn = queue if queue is not None else (
         lambda: http_queue(base_url=base)
@@ -565,6 +585,33 @@ def create_app(
             "vehicle.html",
             context,
             status_code=409 if context.get("kind") == "mapping_review" else 200,
+        )
+
+    @app.get("/context")
+    def context_page(request: Request, q: str = "") -> Response:
+        text = q.strip()
+        if not text:
+            return templates.TemplateResponse(
+                request, "context.html", context_view.idle_context()
+            )
+        try:
+            document = held_context(text)
+        except ValueError as exc:
+            return templates.TemplateResponse(
+                request,
+                "context.html",
+                context_view.error_context(text, str(exc)),
+                status_code=400,
+            )
+        except MediatorUnreachable as exc:
+            return templates.TemplateResponse(
+                request,
+                "context.html",
+                context_view.error_context(text, str(exc), kind="unavailable"),
+                status_code=502,
+            )
+        return templates.TemplateResponse(
+            request, "context.html", context_view.context_from_document(text, document)
         )
 
     @app.get("/trace")

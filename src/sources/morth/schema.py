@@ -21,10 +21,22 @@ ENFORCEMENT_CASE: Final[str] = "enforcement_case"
 CHALLAN: Final[str] = "challan"
 COLLECTIONS: tuple[str, ...] = (ENFORCEMENT_CASE, CHALLAN)
 
+# Part C extension collections. A case is acted on by an officer; a challan can have a
+# payment attempt. They reference the Part A documents by key — the document-store
+# equivalent of a foreign key — and are optional in a corpus slice and in a retained store.
+OFFICER: Final[str] = "officer"
+CASE_ACTION: Final[str] = "case_action"
+CHALLAN_PAYMENT: Final[str] = "challan_payment"
+CONTEXT_COLLECTIONS: tuple[str, ...] = (OFFICER, CASE_ACTION, CHALLAN_PAYMENT)
+ALL_COLLECTIONS: tuple[str, ...] = COLLECTIONS + CONTEXT_COLLECTIONS
+
 # The natural key each collection is addressed by, and the field its documents nest under.
 KEY_FIELD: dict[str, str] = {
     ENFORCEMENT_CASE: "case_ref",
     CHALLAN: "challan_no",
+    OFFICER: "officer_id",
+    CASE_ACTION: "action_id",
+    CHALLAN_PAYMENT: "receipt_no",
 }
 
 ENFORCEMENT_CASE_KEYS: tuple[str, ...] = (
@@ -45,9 +57,37 @@ CHALLAN_KEYS: tuple[str, ...] = (
     "amount_inr",
     "paid",
 )
+OFFICER_KEYS: tuple[str, ...] = ("officer_id", "officer_name", "rank", "zone", "posted_on")
+CASE_ACTION_KEYS: tuple[str, ...] = (
+    "action_id",
+    "case_ref",
+    "officer_id",
+    "action",
+    "taken_on",
+    "remarks",
+)
+CHALLAN_PAYMENT_KEYS: tuple[str, ...] = (
+    "receipt_no",
+    "challan_no",
+    "attempted_on",
+    "payment_mode",
+    "amount_inr",
+    "status",
+)
+# The document-store equivalent of foreign keys: child collection → {field → parent collection}.
+# A document store enforces none of them; the wrapper's descriptor declares them so context
+# discovery can walk them, and the ER diagram draws them.
+REFERENCES: dict[str, dict[str, str]] = {
+    CASE_ACTION: {"case_ref": ENFORCEMENT_CASE, "officer_id": OFFICER},
+    CHALLAN_PAYMENT: {"challan_no": CHALLAN},
+}
+
 REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
     ENFORCEMENT_CASE: ENFORCEMENT_CASE_KEYS,
     CHALLAN: CHALLAN_KEYS,
+    OFFICER: OFFICER_KEYS,
+    CASE_ACTION: CASE_ACTION_KEYS,
+    CHALLAN_PAYMENT: CHALLAN_PAYMENT_KEYS,
 }
 
 REPORTED_BY_KEYS: tuple[str, ...] = ("first_name", "last_name")
@@ -79,6 +119,19 @@ DATE_RE: Final[re.Pattern[str]] = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 DATE_FIELD: dict[str, str] = {
     ENFORCEMENT_CASE: "opened_on",
     CHALLAN: "issued_on",
+    OFFICER: "posted_on",
+    CASE_ACTION: "taken_on",
+    CHALLAN_PAYMENT: "attempted_on",
+}
+
+CONTEXT_ENUMS: dict[str, dict[str, frozenset[str]]] = {
+    CASE_ACTION: {
+        "action": frozenset({"NOTICE_ISSUED", "FIELD_CHECK", "ESCALATED", "FILE_NOTE"}),
+    },
+    CHALLAN_PAYMENT: {
+        "status": frozenset({"FAILED", "PENDING", "SUCCESS"}),
+        "payment_mode": frozenset({"UPI", "CARD", "COUNTER"}),
+    },
 }
 
 # A document id is a filename. One path segment, no separators, no dots.
@@ -89,6 +142,23 @@ SCHEMA_VERSION: Final[str] = "1"
 
 class SchemaError(ValueError):
     """A document does not match `§4.5`."""
+
+
+def _validate_context(collection: str, document: dict[str, Any]) -> None:
+    """Part C collections: text keys and references, a `DD/MM/YYYY` date, closed enums."""
+    for name in REQUIRED_KEYS[collection]:
+        value = document[name]
+        if name == "amount_inr":
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                raise SchemaError(f"{collection} amount_inr is not a number: {value!r}")
+        elif not isinstance(value, str) or not value:
+            raise SchemaError(f"{collection} {name} must be nonempty text")
+    date_field = DATE_FIELD[collection]
+    if not DATE_RE.fullmatch(document[date_field]):
+        raise SchemaError(f"{collection} {date_field} is not DD/MM/YYYY: {document[date_field]!r}")
+    for field, allowed in CONTEXT_ENUMS.get(collection, {}).items():
+        if document[field] not in allowed:
+            raise SchemaError(f"{collection} {field}={document[field]!r} is outside the vocabulary")
 
 
 def document_id(collection: str, document: dict[str, Any]) -> str:
@@ -115,6 +185,9 @@ def validate(collection: str, document: dict[str, Any]) -> None:
     missing = [key for key in REQUIRED_KEYS[collection] if key not in document]
     if missing:
         raise SchemaError(f"{collection} document missing {', '.join(missing)}")
+    if collection in CONTEXT_COLLECTIONS:
+        _validate_context(collection, document)
+        return
 
     vehicle_id = document["vehicle_id"]
     # B§3: keep noisy/non-reserved spellings representable; validate shape only.

@@ -11,6 +11,8 @@ erDiagram
     plate_reads ||--o{ anpr_images : "read_id"
     plate_reads ||--o{ observed_vehicle : "read_id"
     cameras ||--o{ plate_reads : "camera_id"
+    plate_reads ||--o{ speed_violation : "read_id"
+    speed_violation ||--o{ violation_notice : "violation_id"
     anpr_image_versions {
         text version PK
     }
@@ -59,5 +61,20 @@ erDiagram
     source_edit_audit {
         integer audit_ref PK
         text entry_json
+    }
+    speed_violation {
+        text violation_id PK
+        integer read_id FK
+        text violation_type
+        real limit_kmph
+        real recorded_kmph
+        text severity
+    }
+    violation_notice {
+        text notice_id PK
+        text violation_id FK
+        text issued_on
+        text delivery_status
+        text remarks
     }
 ```

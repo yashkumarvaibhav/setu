@@ -154,6 +154,10 @@ def test_nested_document_crud_keeps_raw_values_and_audit_outside_enumeration(c, 
     assert {r["relation"]: r["row_count"] for r in health["row_counts"]} == {
         "enforcement_case": 2,
         "challan": 0,
+        # Part C collections: present in the descriptor, empty in this store.
+        "officer": 0,
+        "case_action": 0,
+        "challan_payment": 0,
     }
     history = c.get("/audit", params={"relation": "challan", "key": "CH-0064"}).json()["entries"]
     assert [e["action"] for e in history] == ["delete", "update"]

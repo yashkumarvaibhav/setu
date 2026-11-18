@@ -27,6 +27,22 @@ CLAIM_COLUMNS: tuple[str, ...] = (
     "claim_status",
 )
 
+# Part C extension relations: a surveyor works for an insurer, and assesses claims.
+SURVEYOR_COLUMNS: tuple[str, ...] = (
+    "surveyor_id",
+    "surveyor_name",
+    "city",
+    "insurer_code",
+)
+CLAIM_ASSESSMENT_COLUMNS: tuple[str, ...] = (
+    "assessment_id",
+    "claim_id",
+    "surveyor_id",
+    "assessed_amount_inr",
+    "finding",
+    "assessed_on",
+)
+
 DDL: tuple[str, ...] = (
     """
     CREATE TABLE IF NOT EXISTS insurer (
@@ -56,11 +72,32 @@ DDL: tuple[str, ...] = (
       claim_status      VARCHAR(12)
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS surveyor (
+      surveyor_id    VARCHAR(12) PRIMARY KEY,
+      surveyor_name  VARCHAR(80),
+      city           VARCHAR(40),
+      insurer_code   VARCHAR(8) NOT NULL,
+      FOREIGN KEY (insurer_code) REFERENCES insurer (insurer_code)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS claim_assessment (
+      assessment_id        VARCHAR(20) PRIMARY KEY,
+      claim_id             VARCHAR(20) NOT NULL,
+      surveyor_id          VARCHAR(12) NOT NULL,
+      assessed_amount_inr  DECIMAL(12,2),
+      finding              VARCHAR(200),
+      assessed_on          VARCHAR(10),
+      FOREIGN KEY (claim_id) REFERENCES claim (claim_id),
+      FOREIGN KEY (surveyor_id) REFERENCES surveyor (surveyor_id)
+    )
+    """,
 )
 
 
 def apply_schema(conn: Any) -> None:
-    """Create the three §4.2 tables. Idempotent. Does not load rows."""
+    """Create the §4.2 tables and the Part C extension tables. Idempotent. No rows."""
     with conn.cursor() as cur:
         for statement in DDL:
             cur.execute(statement)

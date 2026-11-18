@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_head, empty_state, unavailable_state, error_state, source_chip %}
+
+{% block main_attrs %} data-density="compact"{% endblock %}
+
+{% block content %}
+<div class="container view-context">
+  {% call page_head('Federation · Context', 'Context & documents') %}
+    <p class="hint">Each registry walks its own primary-key and foreign-key links from your query and reports what it reached. Setu accumulates that context across databases, then finds the documents that bear on it.</p>
+  {% endcall %}
+
+  <form class="ctx-form" method="get" action="/context" role="search">
+    <div class="field">
+      <label for="ctx-q">A plate, a name or a topic</label>
+      <input id="ctx-q" name="q" type="text" value="{{ q }}" autocomplete="off" spellcheck="false" placeholder="ZZ0AAA0005 stolen vehicle">
+    </div>
+    <button class="btn" type="submit">Discover context</button>
+  </form>
+
+  {% if kind == "idle" %}
+    <div class="state-empty" role="status">
+      <h2>Ask about a vehicle, a person or a topic</h2>
+      <p>Try one of these. The page shows which databases answered, how the context was found, and which documents were integrated and why.</p>
+      <ul class="ctx-examples">
+        {% for text, hint in examples %}
+        <li><a href="/context?q={{ text|urlencode }}">{{ text }}</a> <span class="hint">— {{ hint }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% elif kind == "error" %}
+    {{ error_state("The context query could not run", message) }}
+  {% elif kind == "unavailable" %}
+    {{ unavailable_state("The registry service", message, retry_href="/context?q=" ~ (q|urlencode)) }}
+  {% elif kind == "result" %}
+
+    {% if degraded %}
+    <div class="state-unavailable ctx-degraded" role="alert">
+      <p><strong>Degraded context.</strong> {{ federation.silent|join(", ") }} did not respond. That is not the same as holding no context — only the databases listed below as answered contributed.</p>
+    </div>
+    {% endif %}
+
+    <section class="ctx-step" aria-labelledby="ctx-understood-h">
+      <h2 id="ctx-understood-h">1. How the query was read</h2>
+      <dl class="ctx-meta">
+        <div><dt>Plates</dt><dd class="tnum">{{ query.plates|join(", ") or "none named" }}</dd></div>
+        <div><dt>Your words</dt><dd>{{ query.words|join(", ") or "none" }}</dd></div>
+        <div><dt>Added by the thesaurus</dt><dd>{{ query.expansions|join(", ") or "none" }}</dd></div>
+        <div><dt>Rounds</dt><dd class="tnum">{{ federation.rounds }}{% if federation.bridges_followed %} (followed {{ federation.bridges_followed|join(", ") }}){% endif %}</dd></div>
+        <div><dt>Completeness</dt><dd class="tnum">{{ "%.2f"|format(federation.completeness) }}</dd></div>
+        <div><dt>Wall time</dt><dd class="tnum">{{ wall_ms }} ms</dd></div>
+      </dl>
+    </section>
+
+    <section class="ctx-step" aria-labelledby="ctx-fed-h">
+      <h2 id="ctx-fed-h">2. Databases asked</h2>
+      <p class="lede">One request per registry, each in its own plate spelling. Each database discovers its own context; nothing crosses a foreign key into another database.</p>
+      <ul class="ctx-calls">
+        {% for call in federation.calls %}
+        <li class="ctx-call" data-state="{{ call.state }}">
+          <span class="ctx-call__round tnum">round {{ call.round }}</span>
+          {{ source_chip(call.source_id, call.state if call.state != "not-asked" else "pruned", call.latency_ms) }}
+          <span class="ctx-call__subject tnum">{{ call.subject }}</span>
+          {% if call.state == "answered" %}<span class="ctx-call__detail">{{ call.seeds }} seed row(s), {{ call.reached }} rows reached across {{ call.relations|join(", ") }}</span>
+          {% elif call.reason %}<span class="ctx-call__detail">{{ call.reason }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="ctx-step" aria-labelledby="ctx-context-h">
+      <h2 id="ctx-context-h">3. Context accumulated from the databases</h2>
+      <p class="lede">Rows each database reached by following its own foreign keys, scored by how far they are from your query. Round 2 rows come from a neighbouring vehicle and are discounted by how strongly it was linked.</p>
+      <p class="hint tnum">{{ summary.rows }} rows kept (floor {{ "%.2f"|format(summary.floor) }}, cap {{ summary.cap }}): {{ summary.own }} about the query itself, mean relevance {{ "%.2f"|format(summary.own_mean_score) }}{% if summary.neighbour %}; {{ summary.neighbour }} from neighbouring vehicles, mean {{ "%.2f"|format(summary.neighbour_mean_score) }}{% endif %}.</p>
+      {% for db in databases %}
+      <details class="ctx-db"{% if db.count %} open{% endif %}>
+        <summary><span class="ctx-db__name">{{ db.title }}</span> <span class="ctx-db__count tnum">{{ db.count }} row(s) in {{ db.tables|length }} table(s)</span></summary>
+        {% if db.tables %}
+        {% for table in db.tables %}
+        <div class="ctx-table">
+          <h3 class="ctx-table__name tnum">{{ db.source_id }}.{{ table.name }} <span class="hint">· {{ table.count }}</span></h3>
+          <ul class="ctx-rows">
+            {% for row in table.rows[:8] %}
+            <li class="ctx-row">
+              <span class="ctx-row__score tnum" title="relevance">{{ "%.2f"|format(row.score) }}</span>
+              <span class="ctx-row__label">{{ row.label }}</span>
+              <span class="ctx-row__path tnum">{% if row.round > 1 %}round {{ row.round }} · {% endif %}{{ row.role }}{% if row.via %} · {{ row.via|join(" ⟶ ") }}{% endif %}</span>
+            </li>
+            {% endfor %}
+            {% if table.rows|length > 8 %}<li class="hint">… {{ table.rows|length - 8 }} more in this table</li>{% endif %}
+          </ul>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="hint">No rows from this database{% for call in db.calls %} — {{ call.state_label }}{% endfor %}.</p>
+        {% endif %}
+      </details>
+      {% endfor %}
+
+      {% if bridges %}
+      <h3>Neighbouring vehicles the context pointed at</h3>
+      <ul class="ctx-bridges">
+        {% for bridge in bridges[:6] %}
+        <li><span class="tnum">{{ bridge.plate }}</span> <span class="hint">score {{ "%.2f"|format(bridge.score) }} · found in {{ bridge.found_in }} · seen by {{ bridge.sources|join(", ") }}{% if bridge.plate in federation.bridges_followed %} · <strong>followed in round 2</strong>{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if entities %}
+      <h3>What the context mentions</h3>
+      <ul class="ctx-entities">
+        {% for entity in entities[:24] %}
+        <li class="ctx-entity" data-kind="{{ entity.kind }}" title="{{ entity.origins|join(', ') }}"><span class="ctx-entity__kind">{{ entity.kind }}</span> {{ entity.value }} <span class="tnum hint">{{ "%.2f"|format(entity.score) }}{% if entity.sources|length > 1 %} · {{ entity.sources|length }} databases{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+
+    <section class="ctx-step" aria-labelledby="ctx-docs-h">
+      <h2 id="ctx-docs-h">4. Documents integrated</h2>
+      {% if documents.state == "unavailable" %}
+        {{ unavailable_state("The document repository", documents.reason, retry_href="/context?q=" ~ (q|urlencode)) }}
+      {% elif documents.state == "empty" %}
+        {{ empty_state("No document bears on this context", "The repository answered and holds nothing correlated with it. The context above is still real.") }}
+      {% else %}
+        <p class="lede">{{ documents.hits|length }} of {{ documents.repository.documents }} documents bear on the context. <strong>Linked</strong> documents cite a key found in the databases (a plate, an FIR, a policy, a claim); <strong>related</strong> documents share a name or place.</p>
+        {% for group, hits in (("Linked to the databases", linked), ("Related by name or place", related)) %}
+        {% if hits %}
+        <h3>{{ group }}</h3>
+        <ol class="ctx-docs">
+          {% for hit in hits %}
+          <li class="ctx-doc" data-link="{{ hit.link }}">
+            <div class="ctx-doc__head">
+              <span class="ctx-doc__title">{{ hit.title }}</span>
+              <span class="ctx-doc__meta tnum">{{ hit.doc_id }} · {{ hit.doc_type }} · {{ hit.issued_by }} · {{ hit.published_on }}</span>
+              <span class="ctx-doc__score tnum" title="weighted BM25 over the context atoms">score {{ "%.1f"|format(hit.score) }} · covers {{ (hit.coverage * 100)|round|int }}%</span>
+            </div>
+            {% for snippet in hit.snippets %}<p class="ctx-doc__snippet">{{ snippet|safe }}</p>{% endfor %}
+            <details class="ctx-why">
+              <summary>Why this document</summary>
+              <ul>
+                {% for why in hit.why %}
+                <li><span class="ctx-entity__kind">{{ why.kind }}</span> {{ why.text }} <span class="hint tnum">weight {{ "%.2f"|format(why.weight) }} · {{ why.count }}× here, in {{ why.document_frequency }} document(s) · from {{ why.origin }}</span></li>
+                {% endfor %}
+              </ul>
+              {% if hit.linked_rows %}<p class="hint">Cites rows: {{ hit.linked_rows|join("; ") }}</p>{% endif %}
+            </details>
+          </li>
+          {% endfor %}
+        </ol>
+        {% endif %}
+        {% endfor %}
+      {% endif %}
+    </section>
+
+    {% if integrated %}
+    <section class="ctx-step" aria-labelledby="ctx-int-h">
+      <h2 id="ctx-int-h">5. Structured rows and the documents that cite them</h2>
+      <ul class="ctx-integrated">
+        {% for row in integrated %}
+        <li><span class="ctx-row__label">{{ row.source_id }} · {{ row.label }}</span> <span class="hint">⟵ {{ row.documents[:4]|join(", ") }}{% if row.documents|length > 4 %} +{{ row.documents|length - 4 }} more{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -25,7 +25,9 @@ from common.apitoken import HEADER, TokenUnavailable, api_token, matches
 from match.review import queue_document, run_into_store
 from match.store import CorrespondenceStore, IncompleteMapping, PairKey, load_store
 from mediator.catalog import SourceCatalog
+from mediator.context import discover_context
 from mediator.demo import DemoBaselineError, restore_demo_mapping_baseline
+from mediator.intent import EmptyQuery
 from mediator.lookup import lookup_vehicle
 from mediator.matview import MatViewSilence, document_of, refresh_document, status_of
 from mediator.reformulate import NeedsIdentityResolution
@@ -215,6 +217,30 @@ def create_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return _json(document)
 
+    @app.get("/context")
+    def context(
+        q: str = "", rounds: int = 2, hops: int = 3, documents: bool = True
+    ) -> Response:
+        """Part C: context from every database's own PK/FK graph, then matching documents.
+
+        Reads only. Each registry answers `GET /context` for itself; a registry that did not
+        answer is named in the federation report and never read as "no context" (`§14.2`).
+        """
+        if not 1 <= rounds <= 2 or not 1 <= hops <= 4:
+            raise HTTPException(status_code=400, detail="rounds is 1..2 and hops is 1..4")
+        try:
+            return _json(
+                discover_context(
+                    app.state.app_root,
+                    q,
+                    rounds=rounds,
+                    hops=hops,
+                    with_documents=documents,
+                )
+            )
+        except EmptyQuery as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.get("/stp/queue")
     def stp_queue() -> Response:
         """Vehicles the §17.1 table refused to auto-file (`§17.2`)."""
@@ -296,7 +322,7 @@ def create_app(
     @app.get("/")
     def index() -> PlainTextResponse:
         return PlainTextResponse(
-            "Setu mediator. Operations: /health /lookup /trace /stp/queue "
+            "Setu mediator. Operations: /health /lookup /trace /context /stp/queue "
             "/stp/file /stp/dismiss /matview /matview/status /matview/refresh "
             "/match/queue /match/run /match/accept /match/reject /match/edit "
             "/match/accepted /match/completeness /match/versions\n"

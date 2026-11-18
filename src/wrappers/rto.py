@@ -26,6 +26,7 @@ from typing import Any
 
 import psycopg
 
+from common.context import ContextRequest, ContextResponse, ContextSpec, RelationContext
 from common.descriptor import (
     AttributeDescriptor,
     AttributeReference,
@@ -49,18 +50,20 @@ from sources.rto.schema import (
     FITNESS_COLUMNS,
     HYPOTHECATION_COLUMNS,
     OWNER_COLUMNS,
+    OWNERSHIP_TRANSFER_COLUMNS,
     REGISTRATION_COLUMNS,
     apply_schema,
 )
 from sources.rto.store import connect
 from sources.settings import Settings, load_settings
 
+from .context import discover
 from .profiling import profile_attribute, source_profile
 from .source import SourceUnavailable, UnknownRelation
 from .sql import Placeholder, identifier, translate
 
 SOURCE_ID = "rto"
-SCHEMA_VERSION = "rto-2"
+SCHEMA_VERSION = "rto-3"
 WIRE_FORMAT = WireFormat.JSON
 ROW_CAP = 5000
 
@@ -87,7 +90,48 @@ RELATION_COLUMNS: dict[str, tuple[str, ...]] = {
     "registration": REGISTRATION_COLUMNS,
     "fitness": FITNESS_COLUMNS,
     "hypothecation": HYPOTHECATION_COLUMNS,
+    "ownership_transfer": OWNERSHIP_TRANSFER_COLUMNS,
 }
+
+RECORD_RELATIONS: tuple[str, ...] = ("fitness", "hypothecation", "owner", "registration")
+"""The Part A relations record matching and cleansing read. The Part C extension relation
+is reached by context discovery, not matched, so it stays out of those snapshots."""
+
+CONTEXT_SPEC: ContextSpec = {
+    "registration": RelationContext(
+        label=("registration_mark", "make", "model", "colour"),
+        entities={
+            "make": "status",
+            "model": "status",
+            "chassis_no": "identifier",
+            "engine_no": "identifier",
+        },
+        plates=("registration_mark",),
+    ),
+    "owner": RelationContext(
+        label=("owner_id", "owner_full_name", "city"),
+        entities={
+            "owner_full_name": "person",
+            "father_name": "person",
+            "city": "place",
+            "mobile": "identifier",
+        },
+        seed_terms=("owner_full_name", "father_name", "city", "mobile"),
+    ),
+    "fitness": RelationContext(
+        label=("registration_mark", "fitness_valid_upto", "puc_valid_upto"),
+        entities={},
+    ),
+    "hypothecation": RelationContext(
+        label=("registration_mark", "financier_name", "hp_active"),
+        entities={"financier_name": "organisation"},
+    ),
+    "ownership_transfer": RelationContext(
+        label=("transfer_id", "reason", "transferred_on"),
+        entities={"transfer_id": "identifier", "reason": "status"},
+    ),
+}
+"""How this source's relations read as context (`common.context.RelationContext`)."""
 
 
 def _attr(
@@ -217,6 +261,35 @@ DESCRIPTOR = SourceDescriptor(
                 ),
             ),
         ),
+        RelationDescriptor(
+            name="ownership_transfer",
+            primary_key=("transfer_id",),
+            description="Part C: a registration changing hands. Two foreign keys into "
+            "owner — the previous owner and the current one.",
+            attributes=(
+                _attr("transfer_id", TEXT, nullable=False, key=True),
+                _attr(
+                    "registration_mark",
+                    TEXT,
+                    nullable=False,
+                    references=("registration", "registration_mark"),
+                ),
+                _attr(
+                    "from_owner_id",
+                    INT,
+                    nullable=False,
+                    references=("owner", "owner_id"),
+                ),
+                _attr("to_owner_id", INT, nullable=False, references=("owner", "owner_id")),
+                _attr(
+                    "transferred_on",
+                    DATE,
+                    nullable=False,
+                    date_format=DateFormat.ISO_DATE,
+                ),
+                _attr("reason", TEXT),
+            ),
+        ),
     ),
     shared_key=SharedKeyDescriptor(
         attribute="registration_mark",
@@ -300,7 +373,7 @@ class RtoSource:
         rows: list[tuple[str, dict[str, Cell], dict[str, Cell]]] = []
         with self._open() as conn, conn.cursor() as cur:
             cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-            for relation in sorted(RELATION_COLUMNS):
+            for relation in RECORD_RELATIONS:
                 columns = RELATION_COLUMNS[relation]
                 key = "owner_id" if relation == "owner" else "registration_mark"
                 cur.execute(
@@ -313,6 +386,10 @@ class RtoSource:
                 if len(rows) > cap:
                     break
         return make_snapshot(SOURCE_ID, rows, cap=cap)
+
+    def context(self, request: ContextRequest) -> ContextResponse:
+        """Part C: this database's own PK/FK neighbourhood of the query (`wrappers.context`)."""
+        return discover(self, CONTEXT_SPEC, request)
 
     def candidates(self, request: CandidateRequest) -> CandidateResponse:
         """`§12.1` stage 1 — blocking for an OCR-damaged plate (`D-012`).

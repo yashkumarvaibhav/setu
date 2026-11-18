@@ -31,11 +31,21 @@ APP_ROOT = Path(__file__).resolve().parents[2]
 # Each source's own relations, and therefore every relation name that must NOT
 # appear on any other source's diagram.
 RELATIONS: dict[str, frozenset[str]] = {
-    "anpr": frozenset({"plate_reads", "cameras", "observed_vehicle"}),
-    "insurance": frozenset({"policy", "insurer", "claim"}),
-    "rto": frozenset({"registration", "owner", "fitness", "hypothecation"}),
-    "theft": frozenset({"theft_report", "scrappage"}),
-    "morth": frozenset({"enforcement_case", "challan"}),
+    "anpr": frozenset(
+        {"plate_reads", "cameras", "observed_vehicle", "speed_violation", "violation_notice"}
+    ),
+    "insurance": frozenset(
+        {"policy", "insurer", "claim", "surveyor", "claim_assessment"}
+    ),
+    "rto": frozenset(
+        {"registration", "owner", "fitness", "hypothecation", "ownership_transfer"}
+    ),
+    "theft": frozenset(
+        {"theft_report", "scrappage", "theft_investigation", "recovery_event", "scrap_inspection"}
+    ),
+    "morth": frozenset(
+        {"enforcement_case", "challan", "officer", "case_action", "challan_payment"}
+    ),
 }
 WORD = re.compile(r"[a-z_]+")
 
