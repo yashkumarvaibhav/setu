@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "macros.html" import page_head, definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip %}
+{% from "macros.html" import page_head, definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, jumpbar_slot %}
 
 {% block main_attrs %} data-density="compact"{% endblock %}
 
 {% block content %}
 <div class="container view-trace">
-  {% call page_head('Federation · Trace', canonical or 'Federation trace', title_class='tnum' if canonical else '') %}
+  {% call page_head('Federation · Trace', canonical or 'Federation trace', title_class='tnum' if canonical else '', crumbs=[("Vehicle 360", "/vehicle/" ~ (canonical|urlencode)), ("Federation trace", "")] if canonical else none) %}
     {% if query_label %}<p class="hint">Query {{ query_label }} — one request across five isolated registries. Setu sends API requests, never database queries.</p>{% endif %}
   {% endcall %}
 
@@ -42,6 +42,8 @@
   {% elif kind == "loading" %}
     {{ loading_state("Preparing registry requests") }}
   {% elif kind == "trace" %}
+
+    {{ jumpbar_slot("Jump to step") }}
 
     {% if degraded %}
     <div class="state-unavailable trace-degraded" role="alert">

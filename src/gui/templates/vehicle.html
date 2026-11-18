@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import page_head, definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field, provenance_value %}
+{% from "macros.html" import page_head, definition_help, empty_state, unavailable_state, error_state, loading_state, source_chip, status_chip, provenance_field, provenance_value, jumpbar_slot %}
 
 {% macro evidence_table(table, rows, label) -%}
 <div class="tbl-wrap">
@@ -56,7 +56,7 @@
     </p>
   {% elif kind == "found" %}
     <header class="banner" data-verdict="{{ banner.status }}" aria-live="polite">
-      {{ page_head('Federation · Vehicle 360', canonical, title_class='tnum') }}
+      {{ page_head('Federation · Vehicle 360', canonical, title_class='tnum', crumbs=[("Vehicle search", "/search"), ("Vehicle 360", "")]) }}
       {% if banner.status %}
       <div class="status-with-help definition-term">
         {{ status_chip(banner.status, banner.label) }}
@@ -94,9 +94,11 @@
     </div>
     {% endif %}
 
+    {{ jumpbar_slot("Jump to panel") }}
+
     <div class="panels">
       {% for panel in panels %}
-      <section class="panel" data-panel="{{ panel.id }}" data-panel-state="{{ panel.state }}">
+      <section class="panel" id="panel-{{ panel.id }}" data-panel="{{ panel.id }}" data-panel-state="{{ panel.state }}">
         <h2>{{ panel.title }}</h2>
         {% if panel.state == "loading" %}
           {{ loading_state("Loading " ~ panel.title) }}

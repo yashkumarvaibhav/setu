@@ -32,7 +32,14 @@ from fastapi.templating import Jinja2Templates
 
 from common.apitoken import HEADER, TokenUnavailable, api_token
 from gui import context_view, dashboard_view, review_view, trace_view, vehicle_view
-from gui.auth import COOKIE_NAME, SESSION_MAX_AGE, OperatorAuth, is_public_path, safe_next
+from gui.auth import (
+    COOKIE_NAME,
+    DEFAULT_DESTINATION,
+    SESSION_MAX_AGE,
+    OperatorAuth,
+    is_public_path,
+    safe_next,
+)
 from gui.plate import MALFORMED_MESSAGE, parse_plate
 from gui.search_view import (
     context_from_document,
@@ -460,6 +467,15 @@ def create_app(
             {"page": "landing", "title": "Setu", "shell": "site"},
         )
 
+    @app.get("/home")
+    def overview(request: Request) -> Response:
+        """The operator's starting point: every screen, by the job it does."""
+        return templates.TemplateResponse(
+            request,
+            "overview.html",
+            {"page": "home", "title": "Overview — Setu"},
+        )
+
     @app.get("/search")
     def search(request: Request, q: str = "") -> Response:
         context = _page_context(q, held)
@@ -471,7 +487,7 @@ def create_app(
         )
 
     @app.get("/login")
-    def login_form(request: Request, next: str = "/search") -> Response:
+    def login_form(request: Request, next: str = DEFAULT_DESTINATION) -> Response:
         destination = safe_next(next)
         if getattr(request.state, "operator", None):
             return RedirectResponse(destination, status_code=303)
@@ -493,7 +509,7 @@ def create_app(
         request: Request,
         username: Annotated[str, Form()] = "",
         password: Annotated[str, Form()] = "",
-        next: Annotated[str, Form()] = "/search",
+        next: Annotated[str, Form()] = DEFAULT_DESTINATION,
     ) -> Response:
         destination = safe_next(next)
         if gate.accepted(username, password):

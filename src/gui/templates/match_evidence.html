@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import icon_check, icon_alert, icon_info, page_head, scope_chip %}
+{% from "macros.html" import icon_check, icon_alert, icon_info, page_head, scope_chip, jumpbar_slot %}
 {% macro num(x) -%}{{ '%.2f'|format(0.0 if x|abs < 0.005 else x) }}{%- endmacro %}
 {% macro ci(pair) -%}<span class="match-meta">[{{ num(pair[0]) }}, {{ num(pair[1]) }}]</span>{%- endmacro %}
 {% macro pct(x) -%}{{ '%.3f'|format(x) }}{%- endmacro %}
@@ -8,6 +8,7 @@
 <div class="container part-b evidence">
   {% call page_head('System · Matching evidence', 'Which plate matcher, and why') %}{{ scope_chip('historical') }}{% endcall %}
   <p>This is a frozen historical benchmark, not current live data. Mutable demonstration results have their own source coverage and observation times.</p>
+  {{ jumpbar_slot() }}
   {% if not e %}
   <div class="state-panel" role="alert"><h2>{{ icon_alert() }} Benchmark evidence is not published</h2>
     <p>Run <code>uv run python tools/match_benchmark.py publish</code> from the checkout to write <code>docs/part-b/match-evidence.json</code>.</p></div>

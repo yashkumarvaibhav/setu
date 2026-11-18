@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import icon_check, icon_alert, icon_info, icon_empty, icon_blocked, icon_pruned, icon_silent, icon_warn, page_head, scope_chip, notice as console_notice %}
+{% from "macros.html" import icon_check, icon_alert, icon_info, icon_empty, icon_blocked, icon_pruned, icon_silent, icon_warn, page_head, scope_chip, step_pager, notice as console_notice %}
 {% block extra_scripts %}<script src="{{ static_url('cleanse.js') }}" defer></script>{% endblock %}
 
 {% macro status(value, label) -%}
@@ -246,5 +246,6 @@
   <div class="state-empty" role="status"><h2>{{ icon_check() }} Published knowledge version {{ version.version }}</h2><p>Added {{ version.added_rule }} to {{ version.field }}. No source record changed; the next preview uses this version.</p></div>
   <p><a class="btn" href="/cleanse">Preview corrections</a></p>
   {% endif %}
+  {% if page == 'cleanse' %}{{ step_pager('cleanse') }}{% elif page == 'audit' or page.startswith('undo') %}{{ step_pager('audit') }}{% endif %}
 </div>
 {% endblock %}

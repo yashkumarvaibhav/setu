@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "macros.html" import page_head, icon, jumpbar_slot %}
+
+{# The operator's starting point. Every screen in the rail is listed here by the job it
+   does, in plain words, so nobody has to guess what "Cleanse" or "Federation trace"
+   means before clicking. Static on purpose: it must load even when a registry is down. #}
+{% set task_groups = [
+  {
+    "id": "tasks-check",
+    "title": "Check a vehicle",
+    "lede": "Ask the five registries live and read the answer with its evidence.",
+    "ordered": false,
+    "tasks": [
+      ("/search", "search", "Vehicle search", "Type a plate and get one verdict, with the registry evidence behind it."),
+      ("/context", "evidence", "Context & documents", "Ask about a plate, a name or a topic; see the related rows and the documents that cite them."),
+      ("/trace", "trace", "Federation trace", "See which registries were asked, what was sent, and how the answers were combined."),
+    ],
+  },
+  {
+    "id": "tasks-repair",
+    "title": "Find and repair records",
+    "lede": "Start from a misread plate and work through to an audited correction.",
+    "ordered": true,
+    "tasks": [
+      ("/match", "1", "Find vehicles", "Search by a noisy plate, a photo or a stored ANPR image and get ranked candidates."),
+      ("/match/records", "2", "Noisy records", "Inspect the unresolved registry records behind a candidate."),
+      ("/cleanse", "3", "Cleanse", "Preview rule-based corrections, review them, then apply."),
+      ("/data", "4", "Registry data", "Open a registry's own records and edit one directly."),
+      ("/audit", "5", "Audit & Undo", "See every change, who made it and why, and undo it."),
+    ],
+  },
+  {
+    "id": "tasks-monitor",
+    "title": "Monitor and review",
+    "lede": "Keep an eye on enforcement, on mappings and on the registries themselves.",
+    "ordered": false,
+    "tasks": [
+      ("/dashboard", "dashboard", "Dashboard", "Uninsured sightings by day and camera, and cases waiting for a person."),
+      ("/review", "schema", "Schema review", "Approve how registry fields correspond before they can affect a result."),
+      ("/sources", "sources", "Sources", "Which registries are connected, answering, and writable."),
+      ("/shell", "guide", "Status guide", "What each verdict and each registry response means."),
+    ],
+  },
+] %}
+
+{% block content %}
+<div class="container view-shell view-overview">
+  {{ page_head('Overview', 'What would you like to do?', 'Setu answers one question: is this vehicle insured right now? It asks five separate registries when you ask, shows where every value came from, and never treats a silent registry as an empty one.') }}
+
+  <form class="overview-check" action="/search" method="get" role="search" aria-label="Check a vehicle">
+    <div class="field">
+      <label for="overview-plate">Check a vehicle by registration plate</label>
+      <input id="overview-plate" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="ZZ 0A AA 0001" aria-describedby="overview-plate-hint">
+    </div>
+    <button type="submit" class="btn">Check vehicle</button>
+    <p id="overview-plate-hint" class="hint">Spaces, hyphens and lowercase are accepted. Try
+      <a class="plate-example tnum" href="/search?q=ZZ0AAA0001">ZZ0AAA0001</a>,
+      <a class="plate-example tnum" href="/search?q=ZZ0AAA0005">ZZ0AAA0005</a> or
+      <a class="plate-example tnum" href="/search?q=ZZ0AAA0009">ZZ0AAA0009</a>.
+      Press <kbd class="kbd">/</kbd> on any page to jump to the quick plate check.</p>
+  </form>
+
+  {{ jumpbar_slot("Jump to") }}
+
+  {% for group in task_groups %}
+  <section class="section task-group" aria-labelledby="{{ group.id }}">
+    <h2 id="{{ group.id }}">{{ group.title }}</h2>
+    <p class="hint">{{ group.lede }}</p>
+    <{{ 'ol' if group.ordered else 'ul' }} class="task-grid">
+      {% for href, mark, label, blurb in group.tasks %}
+      <li>
+        <a class="task-card" href="{{ href }}">
+          {% if group.ordered %}<span class="task-card__mark task-card__mark--step tnum" aria-hidden="true">{{ mark }}</span>{% else %}<span class="task-card__mark" aria-hidden="true">{{ icon(mark, size=20) }}</span>{% endif %}
+          <span class="task-card__body">
+            <strong class="task-card__title">{{ label }}</strong>
+            <span class="task-card__blurb">{{ blurb }}</span>
+          </span>
+          <span class="task-card__go" aria-hidden="true">{{ icon("arrow-right", size=16) }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </{{ 'ol' if group.ordered else 'ul' }}>
+  </section>
+  {% endfor %}
+
+  <section class="section" aria-labelledby="how-it-works">
+    <h2 id="how-it-works">How a check works</h2>
+    <p class="hint">Four steps, the same every time. Each is visible on the Federation trace.</p>
+    <ol class="how-steps">
+      <li class="how-steps__item">
+        <span class="how-steps__n tnum" aria-hidden="true">1</span>
+        <div><strong>Ask</strong><p>One request goes to each registry that can help, written in that registry's own plate spelling. Registries that are not needed are skipped, and the page says so.</p></div>
+      </li>
+      <li class="how-steps__item">
+        <span class="how-steps__n tnum" aria-hidden="true">2</span>
+        <div><strong>Match</strong><p>Records that describe the same vehicle are tied together. If they cannot be, the result says the identity is unresolved rather than guessing.</p></div>
+      </li>
+      <li class="how-steps__item">
+        <span class="how-steps__n tnum" aria-hidden="true">3</span>
+        <div><strong>Combine</strong><p>Fields are merged and every value keeps its source. Where registries disagree, both values stay on screen as a conflict.</p></div>
+      </li>
+      <li class="how-steps__item">
+        <span class="how-steps__n tnum" aria-hidden="true">4</span>
+        <div><strong>Decide</strong><p>One verdict, such as Insured or Expired. A registry that did not answer gives <em>Insufficient evidence</em>, never <em>Uninsured</em>. See the <a href="/shell">Status guide</a>.</p></div>
+      </li>
+    </ol>
+  </section>
+</div>
+{% endblock %}

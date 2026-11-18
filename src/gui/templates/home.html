@@ -10,7 +10,10 @@
       <label for="plate">Vehicle registration</label>
       <input id="plate" name="q" type="search" value="{{ query }}" autocomplete="off" spellcheck="false" placeholder="ZZ 0A AA 0001" aria-describedby="plate-hint search-canonical">
     </div>
-    <p id="plate-hint" class="hint">Try <span class="tnum">ZZ0AAA0001</span>. Spaces, hyphens and lowercase are accepted; the standard form appears before search.</p>
+    <p id="plate-hint" class="hint">Spaces, hyphens and lowercase are accepted; the standard form appears before search. Try
+      <a class="plate-example tnum" href="/search?q=ZZ0AAA0001">ZZ0AAA0001</a> (insured),
+      <a class="plate-example tnum" href="/search?q=ZZ0AAA0005">ZZ0AAA0005</a> (stolen) or
+      <a class="plate-example tnum" href="/search?q=ZZ0AAA0009">ZZ0AAA0009</a> (scrapped).</p>
     <p id="search-canonical" class="search-canonical tnum{% if not canonical %} is-idle{% endif %}" aria-live="polite">
       {%- if canonical -%}
       <span class="eyebrow">Standard plate</span> {{ canonical }}

@@ -48,7 +48,11 @@ def install(
             "cleanse.html",
             {
                 "page": page,
-                "title": "Cleanse — Setu",
+                "title": (
+                    "Audit & Undo — Setu"
+                    if page == "audit" or page.startswith("undo")
+                    else "Cleanse — Setu"
+                ),
                 "csrf": csrf(request),
                 "rows": range(ROWS),
                 **context,

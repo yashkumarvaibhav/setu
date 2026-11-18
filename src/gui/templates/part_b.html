@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import page_head, scope_chip, registry_problem, notice, icon_info, icon_check, icon_alert, source_chip, diff_table %}
+{% from "macros.html" import page_head, scope_chip, registry_problem, notice, icon_info, icon_check, icon_alert, source_chip, diff_table, step_pager %}
 {% block extra_scripts %}<script src="{{ static_url('part_b.js') }}" defer></script><script src="{{ static_url('match_results.js') }}" defer></script><script src="{{ static_url('ocr.js') }}" defer></script>{% endblock %}
 {% block content %}
 <div class="container part-b"{% if page == 'data' %} data-focus-workflow="data"{% endif %}>
@@ -8,16 +8,48 @@
   {% if message %}{{ notice('info', message) }}{% endif %}
 
   {% if page == 'sources' %}
-  <p>Attach registries using their private laptop IP. A blank Write key keeps reads available. All five registries support audited native editing; each needs its own write key.</p>
-  <form method="post" action="/sources" class="card" data-attach>
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <div class="field"><label for="source">Registry</label><select name="source" id="source">{% for s in ['anpr','rto','insurance','theft','morth'] %}<option>{{ s }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="address">Private IP</label><input id="address" name="address" required autocomplete="off"></div>
-    <div class="field"><label for="write-key">Write key (optional)</label><input type="password" id="write-key" name="write_key" autocomplete="off" spellcheck="false"></div>
-    <button class="btn" type="submit">Attach source</button>
-    <p data-attach-status role="status" hidden></p>
-  </form>
-  {% if source_list %}<ul>{% for source in source_list.sources %}<li><strong>{{ source.source_id }}</strong>: {{ source.address or 'Unattached' }} — {{ 'Write access configured' if source.write_configured else 'Read-only: no write key' }}</li>{% endfor %}</ul>{% endif %}
+  {% set registry_facts = {
+    "anpr": ("State Traffic Police", "Camera plate reads and sightings", "SQLite · JSON"),
+    "insurance": ("Insurance Information Bureau", "Policies and claims", "MariaDB · XML"),
+    "rto": ("Department of Transport", "Registrations, owners and legal status", "PostgreSQL · JSON"),
+    "theft": ("Crime Records & Scrappage", "Theft reports and scrappage", "SQLite · CSV"),
+    "morth": ("Ministry of Road Transport & Highways", "Enforcement cases and challans", "JSON files · JSON"),
+  } %}
+  <section class="section" aria-labelledby="registries-h">
+    <h2 id="registries-h">The five registries</h2>
+    <p class="hint">Each registry is a separate system on its own machine. Setu reaches it only through its API, never its database. A registry that is not attached reads as “no response”, not as empty.</p>
+    {% if source_list %}
+    <div class="tbl-wrap">
+      <table class="tbl" aria-label="Registries">
+        <thead><tr><th scope="col">Registry</th><th scope="col">Holds</th><th scope="col">Engine · format</th><th scope="col">Address</th><th scope="col">Access</th></tr></thead>
+        <tbody>
+          {% for source in source_list.sources %}
+          {% set facts = registry_facts.get(source.source_id) %}
+          <tr>
+            <th scope="row" data-label="Registry"><strong>{{ source.source_id }}</strong>{% if facts %}<br><span class="hint">{{ facts[0] }}</span>{% endif %}</th>
+            <td data-label="Holds">{{ facts[1] if facts else '—' }}</td>
+            <td data-label="Engine · format">{{ facts[2] if facts else '—' }}</td>
+            <td data-label="Address" class="tnum">{{ source.address or 'Unattached' }}</td>
+            <td data-label="Access">{{ 'Write access configured' if source.write_configured else 'Read-only: no write key' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+  <section class="section" aria-labelledby="attach-h">
+    <h2 id="attach-h">Attach or change a registry</h2>
+    <p class="hint">Use the registry laptop’s private IP. A blank write key keeps reads available. All five registries support audited native editing; each needs its own write key.</p>
+    <form method="post" action="/sources" class="card" data-attach>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="field"><label for="source">Registry</label><select name="source" id="source">{% for s in ['anpr','rto','insurance','theft','morth'] %}<option>{{ s }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="address">Private IP</label><input id="address" name="address" required autocomplete="off"></div>
+      <div class="field"><label for="write-key">Write key (optional)</label><input type="password" id="write-key" name="write_key" autocomplete="off" spellcheck="false"></div>
+      <button class="btn" type="submit">Attach source</button>
+      <p data-attach-status role="status" hidden></p>
+    </form>
+  </section>
   {% elif page == 'match' %}
   <p>Plate image or text · current coverage: <strong>all five registries</strong>. Ranked similarities offer candidates for review; they do not establish identity or file cases.</p>
   <section data-ocr data-csrf="{{ csrf }}" data-read="{{ selected_read or '' }}" data-preview="{{ image.proxy_url if image and image.state == 'available' else '' }}">
@@ -144,5 +176,6 @@
   {% endif %}
   {% endif %}
   {% endif %}
+  {% if page in ('match', 'records', 'data') %}{{ step_pager(page) }}{% endif %}
 </div>
 {% endblock %}
