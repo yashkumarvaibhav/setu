@@ -223,7 +223,7 @@ an ownership transfer), `ZZ0AAA0009 scrapped` (certificate and inspection, still
 
 ## 5. What is verified
 
-`tests/context/` (143 tests with `tests/gui/test_context.py`) runs five real wrapper applications — real
+`tests/context/` (over 160 tests with `tests/gui/test_context.py`) runs five real wrapper applications — real
 descriptors, real `GET /context`, real wire formats — behind the real mediator without an engine, plus
 five wrapper servers on separate addresses. It asserts, among others:
 

@@ -52,6 +52,7 @@ from common.vocabulary import WireFormat
 from .wire import WireError, parse_descriptor, payload_of
 
 REGISTRY_RELATIVE = Path("config") / "services.toml"
+CONTEXT_MIN_WAIT_S = 8.0
 WRAPPER_KIND = "wrapper"
 DEFAULT_BUDGET_MS = 2000
 
@@ -302,7 +303,14 @@ class SourceCatalog:
         params += [("term", term) for term in terms]
         params += [("hops", str(hops)), ("cap", str(cap)), ("floor", str(floor))]
         try:
-            response = self._get(registration, "/context", params)
+            # A neighbourhood walk is many sequential queries, not one: it gets a longer wait
+            # than the 2s a single /query is held to, or a healthy registry would read as silent.
+            response = self._get(
+                registration,
+                "/context",
+                params,
+                timeout=max(registration.budget_s, CONTEXT_MIN_WAIT_S),
+            )
         except httpx.TimeoutException as exc:
             return self._no_response(registration, started, FailureReason.TIMEOUT, exc)
         except httpx.HTTPError as exc:
@@ -394,14 +402,16 @@ class SourceCatalog:
         registration: SourceRegistration,
         path: str,
         params: Sequence[tuple[str, str]] | None = None,
+        timeout: float | None = None,
     ) -> httpx.Response:
         url = registration.url(path)
+        wait = registration.budget_s if timeout is None else timeout
         # `params` is passed only when given, so a test double with the original two-argument
         # `get(url, timeout=...)` signature keeps working for every pre-Part-C operation.
         extra: dict[str, Sequence[tuple[str, str]]] = {} if params is None else {"params": params}
         if self.client is not None:
-            return self.client.get(url, timeout=registration.budget_s, **extra)  # type: ignore[arg-type]
-        return httpx.get(url, timeout=registration.budget_s, **extra)  # type: ignore[arg-type]
+            return self.client.get(url, timeout=wait, **extra)  # type: ignore[arg-type]
+        return httpx.get(url, timeout=wait, **extra)  # type: ignore[arg-type]
 
     def _post(
         self, registration: SourceRegistration, path: str, body: Mapping[str, object]

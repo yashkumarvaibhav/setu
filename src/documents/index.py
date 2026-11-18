@@ -35,9 +35,10 @@ PLATE_RE = re.compile(
     re.IGNORECASE,
 )
 # Identifiers: separator-joined codes (FIR/ZZ/2026/000001, CHL-ZZ-2026-000002) and
-# letters-then-long-digits codes (policy numbers such as QORIN20260000556).
+# letters-then-long-digits codes (policy numbers such as QORIN20260000556). A code must
+# contain a digit: "Uninsured-vehicle" and "Sub-Inspector" are words, not identifiers.
 ID_RE = re.compile(
-    r"(?<![A-Za-z0-9])(?:"
+    r"(?<![A-Za-z0-9])(?=[A-Za-z0-9/-]*\d)(?:"
     r"[A-Za-z][A-Za-z0-9]*(?:[/-][A-Za-z0-9]+){1,}"
     r"|[A-Za-z]{2,8}\d{5,}"
     r")(?![A-Za-z0-9])"

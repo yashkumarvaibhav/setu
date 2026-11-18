@@ -288,3 +288,11 @@ def test_a_vocabulary_key_does_not_link_the_rows_it_came_from() -> None:
         index, [Atom("identifier", "IMV-196", 2.0, "morth.challan.section", True)], limit=1
     )[0]
     assert not any(m.specific for m in hit.matches) and not hit.linked
+
+
+def test_hyphenated_words_stay_words_and_only_codes_become_identifiers() -> None:
+    tokens, _spans, markers = analyze("Uninsured-vehicle drive by Sub-Inspector near NH-ZZ-9")
+    assert {*words_of("uninsured"), "vehicle", "sub", "inspector"} <= set(tokens)
+    assert set(markers) == {id_marker("NH-ZZ-9")}
+    index = build_index([_doc(1, "x", title="Uninsured-vehicle drive")])
+    assert search(index, [Atom("word", "uninsured", 1.0)])

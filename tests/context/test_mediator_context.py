@@ -359,3 +359,15 @@ def test_the_summary_says_how_focused_the_context_is(fleet: Fleet, app_root: Pat
     assert summary["neighbour"] > 0 and summary["own"] > summary["neighbour"] * 0.5
     assert summary["own_mean_score"] > summary["neighbour_mean_score"]
     assert summary["floor"] == FINAL_FLOOR and summary["cap"] == MAX_ITEMS
+
+
+def test_an_all_caps_word_and_year_is_not_mistaken_for_a_damaged_plate() -> None:
+    parsed = parse_context_query("ZZ0AAA0005 STOLEN 2026")
+    assert parsed.unresolved == () and "stolen" in parsed.words
+    assert parse_context_query("ZZ OA AA 0005 theft").unresolved == ("ZZOAAA0005",)
+
+
+def test_a_context_walk_is_given_longer_than_a_single_query_to_answer() -> None:
+    from mediator.catalog import CONTEXT_MIN_WAIT_S
+
+    assert CONTEXT_MIN_WAIT_S > 2.0

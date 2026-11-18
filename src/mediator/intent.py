@@ -93,10 +93,15 @@ def _looks_like_damaged_plate(text: str) -> bool:
     Deliberately narrow: a word followed by a year ("stolen 2026") must stay a word.
     """
     canon = canon_vrn(text)
+    groups = [g for g in re.split(r"[\s-]+", text.strip()) if g]
+    # A real plate has a digit before its four-digit number, or at least three groups
+    # ("ZZ OA AA 0005"); a word and a year ("STOLEN 2026") has neither.
+    structured = any(ch.isdigit() for ch in canon[:-4]) or len(groups) >= 3
     return (
         text == text.upper()
         and 9 <= len(canon) <= 11
         and canon[2] in "0123456789OISBZ"
+        and structured
     )
 
 
