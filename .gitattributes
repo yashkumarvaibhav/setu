@@ -1,0 +1,5 @@
+# Scripts run on the laptop that holds them: shell scripts on Linux/macOS must be LF even when
+# checked out or copied from Windows; Windows scripts keep CRLF.
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf

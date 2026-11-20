@@ -38,6 +38,8 @@ documentation is indexed separately below.
   [final local verification results](part-b/rehearsal-results.md) and
   [GUI verification](part-b/gui/QA.md).
 - [Native distributed hosting](distributed-hosting.md) and [state transfer](part-b/state-transfer.md).
+- [Demo-day setup](demo-day-setup.md): one command per laptop (Windows or Linux) to start a
+  registry, print its join code and attach it to the console.
 
 [The verification guide](09-verification.md) explains how to run the automated checks
 and reproduce the principal product behaviors. The [README](../README.md) owns current

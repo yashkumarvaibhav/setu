@@ -212,16 +212,32 @@ def write_container_configuration(root: Path, role: str, environ: Mapping[str, s
     target.chmod(0o600)
 
 
-def configure_container_interactive(output: Path) -> None:
-    if (output / "runtime.env").exists():
-        raise ConfigurationError("runtime.env already exists; keep existing credentials")
-    path = configure_interactive(output)
+def _publish_runtime_env(path: Path, output: Path) -> None:
     from runtime_config import parse_env_file
 
     values = parse_env_file(path.read_text())
     # Preserve literal values when Compose processes its env file.
     path.write_text("\n".join(f"{key}='{value}'" for key, value in values.items()) + "\n")
     path.rename(output / "runtime.env")
+
+
+def configure_container_interactive(output: Path) -> None:
+    if (output / "runtime.env").exists():
+        raise ConfigurationError("runtime.env already exists; keep existing credentials")
+    _publish_runtime_env(configure_interactive(output), output)
+
+
+def configure_container_generated(output: Path, username: str = "admin") -> str:
+    """Create `runtime.env` without a prompt; return the generated passphrase to show once.
+
+    For unattended setup scripts. The file holds only the passphrase's hash, so the value
+    returned here is the sole copy of the passphrase: the caller prints it and stores nothing.
+    """
+    if (output / "runtime.env").exists():
+        raise ConfigurationError("runtime.env already exists; keep existing credentials")
+    password = secrets.token_urlsafe(18)
+    _publish_runtime_env(write_configuration(output, username, password), output)
+    return password
 
 
 SECRETS_RELATIVE = Path("var") / "secrets"

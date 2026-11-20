@@ -72,6 +72,11 @@ Compose demo leaves SQL unpublished; 5432/3306 are internal container ports only
 
 ## Four-laptop demo — Windows, Linux or macOS with Docker
 
+**Shortcut:** `bin\setu-demo.cmd` (Windows) and `bash bin/setu-demo.sh` (Linux/macOS) run
+sections 1–4 below for you, one command per laptop, and attach every registry with its
+write key. See [docs/demo-day-setup.md](docs/demo-day-setup.md). The manual runbook that
+follows is what they automate, and remains the fallback.
+
 This is the **Part B runbook**. Each laptop needs the Git and Docker/Compose already
 used for Part A, plus a browser on the console laptop. Python 3.12, uv, Tesseract,
 OpenCV, Pillow and the SQL clients run inside the one image; install none on the host.
