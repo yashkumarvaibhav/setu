@@ -3,8 +3,7 @@
 The mediator returns one document — what each database discovered, what the accumulation
 kept, which documents bear on it, and which structured rows those documents cite. This
 module only arranges it for reading: databases grouped, tables named, every source in its
-real tri-state (`answered`, `empty`, `no-response`, `not-asked`) so that a stopped registry is
-visible as a stopped registry and never as a quiet absence of context (`§14.2`).
+reported state so that a stopped or capped registry remains distinct from an empty result.
 """
 
 from __future__ import annotations
@@ -24,6 +23,7 @@ EXAMPLES: tuple[tuple[str, str], ...] = (
 STATE_LABEL: dict[str, str] = {
     "answered": "answered",
     "empty": "answered, holds nothing",
+    "incomplete": "incomplete",
     "no-response": "no response",
     "not-asked": "not asked",
 }
@@ -52,8 +52,10 @@ def context_from_document(q: str, document: dict[str, Any]) -> dict[str, Any]:
     by_source: dict[str, list[dict[str, Any]]] = {}
     for item in items:
         by_source.setdefault(item["source_id"], []).append(item)
+    called_sources = {call["source_id"] for call in federation["calls"]}
+    extra_sources = sorted((called_sources | set(by_source)) - set(SOURCE_ORDER))
     databases: list[dict[str, Any]] = []
-    for source_id in SOURCE_ORDER:
+    for source_id in (*SOURCE_ORDER, *extra_sources):
         calls = [c for c in federation["calls"] if c["source_id"] == source_id]
         rows = by_source.get(source_id, [])
         relations: dict[str, list[dict[str, Any]]] = {}
@@ -87,10 +89,10 @@ def context_from_document(q: str, document: dict[str, Any]) -> dict[str, Any]:
         "summary": document["context"]["summary"],
         "bridges": document["context"]["bridges"],
         "documents": docs,
+        "candidates": document.get("candidates"),
         "linked": [h for h in docs["hits"] if h["linked"]],
         "related": [h for h in docs["hits"] if not h["linked"]],
         "integrated": document["integrated"],
         "wall_ms": document["wall_ms"],
-        "degraded": bool(federation["silent"]),
         "examples": EXAMPLES,
     }

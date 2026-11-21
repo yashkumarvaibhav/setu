@@ -6,7 +6,7 @@ This is one of **five separate diagrams**. There is deliberately no combined
 one: referential integrity holds inside a source and is violated across them
 (`§6.3`), so a cross-source edge would draw a constraint that does not exist.
 
-> A document store enforces no foreign keys. The three relationship lines are key REFERENCES between documents (`case_action.case_ref`, `case_action.officer_id`, `challan_payment.challan_no`): the wrapper declares them so context discovery can walk them, and nothing in the store checks them. `reported_by` is an EMBEDDED object inside each enforcement_case document, not a reference -- it is shown separately only so its two name fields are visible (H4, H8). `challan` and `enforcement_case` remain independent documents that happen to share a vehicle_id value.
+> The three relationship lines show logical REFERENCES between JSON documents (`case_action.case_ref`, `case_action.officer_id`, `challan_payment.challan_no`). Context discovery follows these references, and the wrapper checks them during writes and Undo. `reported_by` is an EMBEDDED object inside each enforcement_case document. It is shown separately to display its two name fields (H4, H8). `challan` and `enforcement_case` can share a `vehicle_id` value.
 
 ```mermaid
 erDiagram

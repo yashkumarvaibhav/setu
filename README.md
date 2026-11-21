@@ -462,8 +462,8 @@ Generated ANPR image evidence, preview steps, reproducibility and measured OCR r
 
 ## Part C — context discovery and unstructured documents
 
-Every registry now holds five related tables (extension tables hang off Part A keys and migrate in
-place). A query is federated to every registry's `GET /context`; each database walks its **own**
+Every registry has five linked tables or collections. The extension relations use Part A keys and
+migrate in place. A query is federated to every registry's `GET /context`. Each database walks its **own**
 primary-key/foreign-key graph from the query and returns the rows it reached with the path, a relevance
 score, the entities they mention and any *neighbouring vehicle* they point at. The mediator accumulates
 that context (round 2 follows the strongest neighbours into every database, so context crosses databases
@@ -472,11 +472,29 @@ repository with it. Registries run wherever `config/services.local.toml` / `bin/
 a registry that does not answer is named, never read as holding nothing.
 
 ```sh
-bin/setu seed                                  # also installs the 339-document repository
+bin/setu seed                                  # new stores only, includes the 339-document repository
 bin/setu context --q "ZZ0AAA0005 stolen vehicle"
 bin/setu context --q "Qanzuk Syvdor"           # a name alone: the databases find the vehicles
 bin/setu documents                             # (re)install only the repository (console host)
 ```
+
+To add Part C fixtures to an existing Part A/B deployment, run `context-data` for each registry
+on its owning machine while that wrapper is stopped. The command adds the schema and inserts
+missing fixtures whose parent rows still match their seed evidence. It preserves existing rows,
+counts skipped fixtures with missing or changed parents, and refuses a conflicting fixture key
+before inserting any rows. An unchanged store reports zero inserts on subsequent runs.
+
+For an existing Docker deployment, rebuild the shared image and use the following on the insurance
+host. Repeat with the registry's own name and Compose file on the other hosts.
+
+```sh
+docker compose -f compose.demo.yaml stop insurance
+docker compose -f compose.demo.yaml run --rm insurance context-data insurance
+docker compose -f compose.demo.yaml up -d --wait insurance
+```
+
+For native deployment, keep the backing SQL engine running and replace those steps with
+`bin/setu stop insurance`, `bin/setu context-data insurance`, and `bin/setu start insurance`.
 
 GUI: **Federation → Context & documents** (`/context`). The Docker `main` container installs the
 repository on first start. Design, scoring, deployment and verification: [`docs/10-context.md`](docs/10-context.md).

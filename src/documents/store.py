@@ -21,6 +21,7 @@ from documents.model import Document
 
 STORE_RELATIVE = Path("var") / "db" / "documents"
 CORPUS_RELATIVE = Path("var") / "corpus" / "documents"
+type DocumentSignature = tuple[tuple[str, int, int, int, int], ...]
 
 
 class RepositoryUnavailable(RuntimeError):
@@ -61,25 +62,34 @@ def install_from_corpus(app_root: Path, corpus_dir: Path | None = None) -> Insta
 
 def load_documents(app_root: Path) -> tuple[Document, ...]:
     """Every stored document, in id order. Raises if the repository is not installed."""
-    target = store_path(app_root)
-    if not target.is_dir():
-        raise RepositoryUnavailable(
-            f"the document repository is not installed at {target} — run: bin/setu seed"
-        )
     found: list[Document] = []
-    for path in sorted(target.glob("*.json")):
+    for path in _document_files(app_root):
         try:
             found.append(Document.model_validate(json.loads(path.read_text(encoding="utf-8"))))
         except (ValidationError, json.JSONDecodeError) as exc:
             raise RepositoryUnavailable(f"{path.name} is not a valid document: {exc}") from exc
+        except (OSError, UnicodeError) as exc:
+            raise RepositoryUnavailable(f"could not read document {path.name}: {exc}") from exc
     return tuple(found)
 
 
-def signature(app_root: Path) -> tuple[int, int]:
-    """(file count, newest mtime in ns) — a cheap fingerprint to know when to re-index."""
+def _document_files(app_root: Path) -> list[Path]:
     target = store_path(app_root)
-    if not target.is_dir():
-        return (0, 0)
-    files = list(target.glob("*.json"))
-    newest = max((path.stat().st_mtime_ns for path in files), default=0)
-    return (len(files), newest)
+    try:
+        if not target.is_dir():
+            raise RepositoryUnavailable(f"the document repository is not installed at {target}")
+        return sorted(path for path in target.iterdir() if path.suffix == ".json")
+    except OSError as exc:
+        raise RepositoryUnavailable(f"could not list the document repository: {exc}") from exc
+
+
+def signature(app_root: Path) -> DocumentSignature:
+    """Fingerprint every document. A missing store never shares the empty-store signature."""
+    entries: list[tuple[str, int, int, int, int]] = []
+    for path in _document_files(app_root):
+        try:
+            stat = path.stat()
+        except OSError as exc:
+            raise RepositoryUnavailable(f"could not inspect document {path.name}: {exc}") from exc
+        entries.append((path.name, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+    return tuple(entries)

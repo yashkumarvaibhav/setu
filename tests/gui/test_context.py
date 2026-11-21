@@ -153,6 +153,33 @@ def test_the_idle_page_offers_examples_and_asks_nothing() -> None:
     assert "Ask about a vehicle, a person or a topic" in response.text
 
 
+def test_top_candidates_precede_details_and_preserve_topic_in_links() -> None:
+    doc = _document()
+    doc["candidates"] = {
+        "fallback": True, "repository_available": True, "state": "answered",
+        "items": [{"plate": "ZZ0AAA0006", "score": 4.0, "exact": False,
+                   "sources": [], "documents": ["DOC-ZZ-000001"],
+                   "reasons": ["Cited in documents matching the query topic or name"]}],
+    }
+    response = _client(lambda _q: doc).get("/context", params={"q": "ZZ9ZZZ9999 stolen"})
+    assert response.status_code == 200
+    html = response.text
+    assert html.index("Top 3 vehicle candidates") < html.index("1. How the query was read")
+    assert "/context?q=ZZ0AAA0006%20stolen" in html
+    assert "alternative suggestions" in html
+    assert "Document evidence only" in html
+
+
+def test_empty_candidates_show_search_finished() -> None:
+    doc = _document()
+    doc["candidates"] = {
+        "fallback": True, "repository_available": True, "state": "empty", "items": [],
+    }
+    html = _client(lambda _q: doc).get("/context", params={"q": "unknown"}).text
+    assert "No relevant vehicle candidates found" in html
+    assert "Search finished." in html
+
+
 def test_the_result_names_every_stage_of_the_pipeline() -> None:
     response = _client(lambda _q: _document()).get("/context", params={"q": "ZZ0AAA0005 stolen"})
     html = response.text
@@ -191,8 +218,17 @@ def test_a_silent_database_looks_silent_not_empty() -> None:
     ).text
     assert "Degraded context" in html
     assert "insurance did not respond" in html
-    assert "not the same as holding no context" in html
+    assert "Completeness across rounds" in html
     assert "no response" in html.lower()
+
+
+def test_incomplete_lookup_and_unresolved_plate_are_visible() -> None:
+    document = _document()
+    document["federation"]["incomplete"] = ["anpr"]
+    document["query"]["unresolved"] = ["ZZOAAA0005"]
+    html = _client(lambda _q: document).get("/context", params={"q": "x"}).text
+    assert "anpr returned incomplete results" in html
+    assert "Unresolved plates" in html and "ZZOAAA0005" in html
 
 
 def test_an_unavailable_document_repository_does_not_hide_the_database_context() -> None:

@@ -15,6 +15,7 @@ import pytest
 from corpus_fleet import Fleet
 
 from common.context import ContextRequest, ContextResponse
+from common.query import EqualityPredicate, MembershipPredicate, QueryRequest, QueryResponse
 from sources.generator import (
     FIXTURE_OWNER_WITH_TWO_VEHICLES,
     FIXTURE_STOLEN_UNRECOVERED,
@@ -74,6 +75,62 @@ def test_context_spans_several_tables_of_one_database(fleet: Fleet) -> None:
     assert surveyor.hop >= 2 and len(surveyor.via) == surveyor.hop
 
 
+@pytest.mark.parametrize("case_insensitive", (False, True), ids=("binary", "case-insensitive"))
+def test_foreign_key_walk_respects_native_text_equality(
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch, case_insensitive: bool,
+) -> None:
+    source = fleet.sources["insurance"]
+    plate = FIXTURE_STOLEN_UNRECOVERED
+    claimed_policies = {row["policy_no"] for row in source.tables["claim"]}
+    policy = next(
+        row for row in source.tables["policy"]
+        if row["vehicle_regn"] == plate and row["policy_no"] in claimed_policies
+    )
+    source.tables["policy"] = [policy]
+    claim = next(row for row in source.tables["claim"] if row["policy_no"] == policy["policy_no"])
+    insurer_code = str(policy["insurer_code"])
+    policy_no = str(policy["policy_no"])
+    assert insurer_code.lower() != insurer_code and policy_no.lower() != policy_no
+    policy["insurer_code"] = insurer_code.lower()
+    claim["policy_no"] = policy_no.lower()
+    if case_insensitive:
+        original_query = source.query
+
+        def collated_query(request: QueryRequest) -> QueryResponse:
+            if not request.predicates:
+                return original_query(request)
+            predicate, = request.predicates
+            if predicate.attribute not in {"insurer_code", "policy_no"}:
+                return original_query(request)
+            assert isinstance(predicate, EqualityPredicate | MembershipPredicate)
+            values = (
+                predicate.values if isinstance(predicate, MembershipPredicate)
+                else (predicate.value,)
+            )
+            allowed = {str(value).casefold() for value in values}
+            entire = original_query(QueryRequest(relation=request.relation))
+            rows = tuple(
+                row for row in entire.rows if str(row[predicate.attribute]).casefold() in allowed
+            )
+            return QueryResponse(relation=request.relation, rows=rows, matched_row_count=len(rows))
+
+        monkeypatch.setattr(source, "query", collated_query)
+
+    response = source.context(ContextRequest(keys=(plate,)))
+    parents = [
+        item for item in response.items
+        if item.relation == "insurer" and item.key["insurer_code"] == insurer_code
+    ]
+    children = [
+        item for item in response.items
+        if item.relation == "claim" and item.key["claim_id"] == claim["claim_id"]
+    ]
+    assert bool(parents) is case_insensitive and bool(children) is case_insensitive
+    if case_insensitive:
+        assert parents[0].via == ("policy.insurer_code → insurer.insurer_code",)
+        assert children[0].via == ("claim.policy_no → policy.policy_no",)
+
+
 def test_relevance_decays_with_distance_from_the_query(fleet: Fleet) -> None:
     response = _context(fleet, "insurance", FIXTURE_STOLEN_UNRECOVERED)
     ordered = sorted(response.items, key=lambda i: i.hop)
@@ -94,16 +151,34 @@ def test_a_hub_is_not_expanded_into_all_of_its_traffic(fleet: Fleet) -> None:
     assert len(response.items) < 60
 
 
-def test_a_query_word_can_admit_rows_a_hub_would_otherwise_hide(fleet: Fleet) -> None:
-    quiet = _context(fleet, "anpr", FIXTURE_STOLEN_UNRECOVERED)
-    camera = next(i for i in quiet.items if i.relation == "cameras")
-    place = str(camera.row["location_name"]).lower().split()
-    noisy = fleet.sources["anpr"].context(
-        ContextRequest(keys=(_spelled(FIXTURE_STOLEN_UNRECOVERED, "anpr"),), terms=tuple(place))
+def test_keyed_query_terms_do_not_expand_a_shared_hub(fleet: Fleet) -> None:
+    source = fleet.sources["anpr"]
+    plate = _spelled(FIXTURE_STOLEN_UNRECOVERED, "anpr")
+    own_read = next(row for row in source.tables["plate_reads"] if row["plate_text"] == plate)
+    other_plate = "ZZ 9Z ZZ 9998"
+    source.tables["plate_reads"].append(
+        {**own_read, "read_id": 99999, "plate_text": other_plate, "image_ref": "checkpoint"}
     )
-    assert len([i for i in noisy.items if i.relation == "plate_reads"]) >= len(
-        [i for i in quiet.items if i.relation == "plate_reads"]
+    response = source.context(ContextRequest(keys=(plate,), terms=("checkpoint",)))
+    assert response.seed_count > 0
+    assert all(
+        item.row["plate_text"] == plate for item in response.items if item.relation == "plate_reads"
     )
+    assert other_plate not in {bridge.plate for bridge in response.bridges}
+
+
+def test_word_only_hub_matches_need_evidence_beyond_the_join_key(fleet: Fleet) -> None:
+    source = fleet.sources["insurance"]
+    policy = source.tables["policy"][0]
+    code = policy["insurer_code"]
+    assert isinstance(code, str)
+    assert sum(row["insurer_code"] == code for row in source.tables["policy"]) > 1
+    policy["cover_type"] = "independent-match"
+    response = source.context(ContextRequest(terms=(code.lower(), "independent")))
+    assert any(item.relation == "insurer" and item.role == "seed" for item in response.items)
+    assert [item.key["policy_no"] for item in response.items if item.relation == "policy"] == [
+        policy["policy_no"]
+    ]
 
 
 def test_a_sibling_is_a_bridge_to_another_vehicle_and_is_not_expanded(fleet: Fleet) -> None:
@@ -148,6 +223,29 @@ def test_an_unknown_key_is_an_answer_not_a_failure(fleet: Fleet) -> None:
     assert response.notes and "holds no record" in response.notes[0]
 
 
+def test_a_plate_and_topic_keep_unrelated_dimension_seeds_out(fleet: Fleet) -> None:
+    source = fleet.sources["rto"]
+    anchor = _spelled(FIXTURE_OWNER_WITH_TWO_VEHICLES, "rto")
+    unrelated = "ZZ-9Z-ZZ-9998"
+    own_registration = next(
+        row for row in source.tables["registration"] if row["registration_mark"] == anchor
+    )
+    source.tables["owner"].append({"owner_id": 99999, "owner_full_name": "Synthetic B Owner"})
+    source.tables["registration"].append(
+        {**own_registration, "registration_mark": unrelated, "owner_id": 99999}
+    )
+
+    response = source.context(ContextRequest(keys=(anchor,), terms=("owner",)))
+    seeds = [item for item in response.items if item.role == "seed"]
+    assert seeds and all(item.row["registration_mark"] == anchor for item in seeds)
+    assert {bridge.plate for bridge in response.bridges} == {
+        bridge.plate for bridge in source.context(ContextRequest(keys=(anchor,))).bridges
+    }
+    assert unrelated not in {bridge.plate for bridge in response.bridges}
+    unknown = source.context(ContextRequest(keys=("ZZ-9Z-ZZ-9999",), terms=("owner",)))
+    assert unknown.seed_count == 0
+
+
 def test_words_alone_seed_a_dimension_relation(fleet: Fleet) -> None:
     owner = next(r for r in fleet.sources["rto"].tables["owner"])
     first = str(owner["owner_full_name"]).split()[0].lower()
@@ -165,6 +263,78 @@ def test_a_full_name_outranks_a_partial_name(fleet: Fleet) -> None:
     assert all(
         set(words) <= set(i.matched_terms) for i in seeds
     ), "only the rows matching the most words are seeded"
+
+
+def test_truncated_word_scan_without_a_seed_keeps_its_coverage_details(
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = fleet.sources["rto"]
+    source.tables["owner"][-1]["owner_full_name"] = "saffronstarlight"
+    original_query = source.query
+
+    def capped_query(request: QueryRequest) -> QueryResponse:
+        result = original_query(request)
+        assert result.matched_row_count > 1
+        return QueryResponse(
+            relation=result.relation,
+            rows=result.rows[:1],
+            matched_row_count=result.matched_row_count,
+            truncated=True,
+        )
+
+    monkeypatch.setattr(source, "query", capped_query)
+    response = source.context(ContextRequest(terms=("saffronstarlight",)))
+    assert response.seed_count == 0 and response.truncated and not response.items
+    assert any("word seeding scanned a truncated relation" in note for note in response.notes)
+    assert any("search was incomplete" in note for note in response.notes)
+
+
+def test_truncation_from_a_native_child_query_is_reported(
+    fleet: Fleet, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = fleet.sources["theft"]
+    plate = _spelled(FIXTURE_STOLEN_UNRECOVERED, "theft")
+    report = next(row for row in source.tables["theft_report"] if row["veh_reg_num"] == plate)
+    children = source.tables["theft_investigation"]
+    child = next(row for row in children if row["fir_no"] == report["fir_no"])
+    children.append({**child, "investigation_id": "TIN-ZZ-999999"})
+    original_query = source.query
+
+    def capped_query(request: QueryRequest) -> QueryResponse:
+        result = original_query(request)
+        if request.relation != "theft_investigation":
+            return result
+        assert result.matched_row_count == 2
+        return QueryResponse(
+            relation=result.relation, rows=result.rows[:1], matched_row_count=2, truncated=True
+        )
+
+    monkeypatch.setattr(source, "query", capped_query)
+    response = source.context(ContextRequest(keys=(plate,)))
+    assert response.seed_count == 1 and response.truncated
+    assert sum(item.relation == "theft_investigation" for item in response.items) == 1
+    assert "theft_investigation.fir_no: key lookup returned 1 of 2 matching rows" in response.notes
+
+
+def test_native_blank_entities_and_oversized_bridge_plates_do_not_break_discovery(
+    fleet: Fleet,
+) -> None:
+    source = fleet.sources["rto"]
+    plate = _spelled(FIXTURE_OWNER_WITH_TWO_VEHICLES, "rto")
+    registration = next(
+        row for row in source.tables["registration"] if row["registration_mark"] == plate
+    )
+    owner = next(
+        row for row in source.tables["owner"] if row["owner_id"] == registration["owner_id"]
+    )
+    owner["father_name"] = "  "
+    oversized = "Z" * 65
+    source.tables["registration"].append({**registration, "registration_mark": oversized})
+
+    response = source.context(ContextRequest(keys=(plate,)))
+    assert any(item.row.get("registration_mark") == oversized for item in response.items)
+    assert oversized not in {bridge.plate for bridge in response.bridges}
+    assert all(entity.value.strip() for entity in response.entities)
 
 
 def test_the_row_cap_is_honoured_and_reported(fleet: Fleet) -> None:

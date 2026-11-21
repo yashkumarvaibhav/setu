@@ -141,6 +141,8 @@ def _match(index: Index, atom: Atom) -> dict[int, list[tuple[int, int]]]:
         for number in index.markers[marker]:
             out[number] = list(index.documents[number].marker_spans[marker])
         return out
+    if atom.kind == "plate":
+        return out
     if atom.kind in {"plate", "identifier"} and not alnum(atom.text):
         return out
     words = words_of(atom.text)
@@ -158,6 +160,7 @@ def search(
     min_coverage: float = 0.0,
     min_entities: int = 0,
     anchor_entities: frozenset[str] = frozenset(),
+    topic_terms: frozenset[str] = frozenset(),
 ) -> list[Hit]:
     """Documents ranked by weighted BM25 over the atoms.
 
@@ -168,7 +171,8 @@ def search(
     a city name with a rich context is not integrated, while one naming the same police
     station *and* the same insurer is. ``anchor_entities`` further requires one of the matched
     entities to be of a listed kind — two places are a coincidence of geography, a person or an
-    organisation is a correlation.
+    organisation is a correlation. When the query names a topic, related documents must
+    contain topical vocabulary. A document naming only other plates is excluded.
     """
     if index.size == 0 or not atoms:
         return []
@@ -179,6 +183,9 @@ def search(
         if held is None or atom.weight > held.weight:
             unique[key] = atom
     total_weight = sum(atom.weight for atom in unique.values()) or 1.0
+    context_plates = {plate_marker(a.text) for a in unique.values() if a.kind == "plate"}
+    topics = {word for term in topic_terms for word in words_of(term)}
+    topical_docs = {doc for word in topics for doc in index.postings.get(word, {})}
 
     per_doc: dict[int, list[AtomMatch]] = {}
     spans_per_doc: dict[int, list[tuple[float, tuple[int, int]]]] = {}
@@ -201,7 +208,7 @@ def search(
                     len(spans),
                     frequency,
                     round(contribution, 4),
-                    specific=atom.direct and frequency <= ceiling,
+                    specific=atom.direct and (atom.kind == "plate" or frequency <= ceiling),
                 )
             )
             spans_per_doc.setdefault(number, []).extend((atom.weight, span) for span in spans)
@@ -211,13 +218,18 @@ def search(
         matched_weight = sum(m.atom.weight for m in matches)
         coverage = matched_weight / total_weight
         linked = any(m.specific for m in matches)
-        named = [m for m in matches if m.atom.kind in {"phrase", "identifier"}]
-        anchored = not anchor_entities or any(m.atom.entity in anchor_entities for m in named)
-        if not linked and (
-            coverage < min_coverage or len(named) < min_entities or not anchored
-        ):
-            continue
         entry = index.documents[number]
+        if not linked:
+            named = [m for m in matches if m.atom.kind in {"phrase", "identifier"}]
+            distinct = {alnum(m.atom.text) for m in named}
+            anchored = not anchor_entities or any(m.atom.entity in anchor_entities for m in named)
+            cited_plates = {marker for marker in entry.marker_spans if marker.startswith("plate:")}
+            if (
+                coverage < min_coverage or len(distinct) < min_entities or not anchored
+                or (topics and number not in topical_docs)
+                or (context_plates and cited_plates and cited_plates.isdisjoint(context_plates))
+            ):
+                continue
         hits.append(
             Hit(
                 document=entry.doc,

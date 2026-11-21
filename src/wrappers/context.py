@@ -10,8 +10,8 @@ without this module changing (`§4.7`).
 The walk
 --------
 1. **Seed.** Rows that carry the query's shared-key literals (every relation the descriptor
-   lists under `shared_key.relations`) are hop 0, score 1. Query words additionally seed
-   *dimension* relations a source opts in (owners, insurers, cameras), by a bounded scan.
+   lists under `shared_key.relations`) are hop 0, score 1. A query with no keys seeds
+   opted-in *dimension* relations (owners, insurers, cameras) by a bounded word scan.
 2. **Expand.** From every reached row, follow each declared foreign key *up* to the parent
    row, and every declared reference *down* to the child rows. A child reached through a
    parent that was itself reached from a child is a **sibling** — the owner's other
@@ -20,8 +20,8 @@ The walk
    A sibling is a *bridge* to another entity and is not expanded further: its own
    neighbourhood is discovered by asking every source about it, which is the mediator's job.
 3. **Guard hubs.** A dimension row that thousands of facts point at (a camera, an insurer) is
-   not expanded into its children — one vehicle's passing a camera does not make the
-   camera's whole traffic relevant — unless a child contains a query word.
+   not expanded for a keyed query. A word-only query can admit a child whose own data
+   contains a query word independently of the key linking it to the hub.
 4. **Rank and trim.** Rows below `min_score` are dropped, the best `row_cap` are kept (seeds
    always), and the entities and neighbouring vehicles the kept rows mention are extracted.
 
@@ -127,13 +127,12 @@ class _Walk:
 
     def query_in(
         self, relation: str, attribute: str, values: Sequence[Cell]
-    ) -> tuple[list[dict[str, Cell]], int]:
+    ) -> list[dict[str, Cell]]:
         """Rows of `relation` whose `attribute` is in `values`, batched to the IN bound."""
         wanted: list[PredicateValue] = [
             v for v in dict.fromkeys(values) if v is not None and v != ""
         ]
         rows: list[dict[str, Cell]] = []
-        matched = 0
         for start in range(0, len(wanted), MAX_KEYS_PER_CALL):
             batch = tuple(wanted[start : start + MAX_KEYS_PER_CALL])
             predicate = (
@@ -143,16 +142,28 @@ class _Walk:
             )
             answer = self.source.query(QueryRequest(relation=relation, predicates=(predicate,)))
             rows.extend(dict(row) for row in answer.rows)
-            matched += answer.matched_row_count
-        return rows, matched
+            if answer.truncated:
+                self.truncated = True
+                self.notes.append(
+                    f"{relation}.{attribute}: key lookup returned "
+                    f"{len(answer.rows)} of {answer.matched_row_count} matching rows"
+                )
+        return rows
 
-    def matched_terms(self, relation: str, row: Mapping[str, Cell]) -> tuple[str, ...]:
+    def referenced_row(self, relation: str, attribute: str, value: str) -> dict[str, Cell] | None:
+        """Resolve a text FK using the source's equality, including its collation."""
+        candidates = self.query_in(relation, attribute, [value])
+        return candidates[0] if len(candidates) == 1 else None
+
+    def matched_terms(
+        self, relation: str, row: Mapping[str, Cell], *, exclude: str | None = None
+    ) -> tuple[str, ...]:
         if not self.request.terms:
             return ()
         names = {a.name for a in self.relation(relation).attributes}
         words: set[str] = set()
         for name, value in row.items():
-            if name in names:
+            if name in names and name != exclude:
                 words |= tokens(value)
         return tuple(term for term in self.request.terms if term in words)
 
@@ -212,15 +223,13 @@ def discover(
     walk = _Walk(descriptor=descriptor, spec=spec, request=request, source=source)
     seeds = _seed(walk)
     if not seeds:
-        return ContextResponse(
-            source_id=descriptor.source_id,
-            schema_version=descriptor.schema_version,
-            seed_count=0,
-            notes=(
-                "no row in this source carries the query's key or matches its words — "
-                "an answer (this source holds no record), not a failure",
-            ),
-        )
+        if walk.truncated:
+            walk.notes.append("no seed was found in the returned rows; the search was incomplete")
+        elif request.keys:
+            walk.notes.append("no row in this source carries a requested key (holds no record)")
+        else:
+            walk.notes.append("no configured dimension rows match the query words")
+        return _finish(walk)
     frontier = list(seeds)
     for _hop in range(1, request.max_hops + 1):
         reached = _expand_up(walk, frontier) + _expand_down(walk, frontier)
@@ -236,7 +245,7 @@ def _seed(walk: _Walk) -> list[_Node]:
     shared = descriptor.shared_key
     if request.keys:
         for relation in shared.relations:
-            rows, _ = walk.query_in(relation, shared.attribute, request.keys)
+            rows = walk.query_in(relation, shared.attribute, request.keys)
             for row in rows:
                 node = walk.admit(
                     relation,
@@ -250,12 +259,13 @@ def _seed(walk: _Walk) -> list[_Node]:
                 )
                 if node is not None:
                     seeds.append(node)
-    if request.terms:
+    else:
         for relation_name, context in walk.spec.items():
             if not context.seed_terms:
                 continue
             answer = walk.source.query(QueryRequest(relation=relation_name))
             if answer.truncated:
+                walk.truncated = True
                 walk.notes.append(
                     f"{relation_name}: word seeding scanned a truncated relation "
                     f"({len(answer.rows)} of {answer.matched_row_count} rows)"
@@ -278,6 +288,7 @@ def _seed(walk: _Walk) -> list[_Node]:
                 (c for c in candidates if c[0] == best), key=lambda c: c[1]
             )
             if len(chosen) > SEED_TERM_CAP:
+                walk.truncated = True
                 walk.notes.append(
                     f"{relation_name}: {len(chosen)} rows match {best} query word(s); "
                     f"seeded the first {SEED_TERM_CAP}"
@@ -316,11 +327,16 @@ def _expand_up(walk: _Walk, frontier: Sequence[_Node]) -> list[_Node]:
             ).append(node)
     for (relation, fk_name, parent_relation, parent_attribute), nodes in by_edge.items():
         values = [n.row[fk_name] for n in nodes]
-        rows, _ = walk.query_in(parent_relation, parent_attribute, values)
-        index = {row[parent_attribute]: row for row in rows}
+        rows = walk.query_in(parent_relation, parent_attribute, values)
+        index: dict[Cell, dict[str, Cell] | None] = {row[parent_attribute]: row for row in rows}
         label = _edge_label(relation, fk_name, parent_relation, parent_attribute)
         for node in nodes:
-            row = index.get(node.row[fk_name])
+            value = node.row[fk_name]
+            if rows and value not in index and isinstance(value, str):
+                # A native IN can match text with a different spelling. Ask the source
+                # which row this FK references rather than guessing its collation in Python.
+                index[value] = walk.referenced_row(parent_relation, parent_attribute, value)
+            row = index.get(value)
             if row is None:
                 continue
             created = walk.admit(
@@ -352,6 +368,7 @@ def _referrers(descriptor: SourceDescriptor, relation: str) -> list[tuple[str, s
 def _expand_down(walk: _Walk, frontier: Sequence[_Node]) -> list[_Node]:
     """Follow each declared reference from a reached row to the rows that point at it."""
     reached: list[_Node] = []
+    allow_hub_children = not walk.request.keys
     groups: dict[tuple[str, str, str, str], list[_Node]] = {}
     for node in frontier:
         if node.role == "sibling":
@@ -362,53 +379,67 @@ def _expand_down(walk: _Walk, frontier: Sequence[_Node]) -> list[_Node]:
             groups.setdefault((node.relation, parent_attr, child, child_attr), []).append(node)
     for (parent_relation, parent_attr, child, child_attr), nodes in groups.items():
         declared_hub = walk.spec.get(parent_relation, RelationContext()).hub
-        if declared_hub and not walk.request.terms:
-            # Nothing could admit a hub's child without a query word, so do not even fetch
-            # them: a camera's 300 reads would be read, shipped and thrown away.
+        if declared_hub and not allow_hub_children:
             walk.notes.append(
                 f"hub: {len(nodes)} {parent_relation} row(s) are declared hubs; their {child} "
-                f"rows were not fetched (no query word could admit them)"
+                "rows were not fetched for the keyed query"
             )
             continue
         values = [n.row[parent_attr] for n in nodes]
-        rows, _matched = walk.query_in(child, child_attr, values)
-        per_parent: dict[Cell, int] = {}
-        for row in rows:
-            per_parent[row.get(child_attr)] = per_parent.get(row.get(child_attr), 0) + 1
+        rows = walk.query_in(child, child_attr, values)
         label = _edge_label(child, child_attr, parent_relation, parent_attr)
-        owner: dict[Cell, list[_Node]] = {}
+        parents_by_key: dict[Cell, list[_Node]] = {}
         for node in nodes:
-            owner.setdefault(node.row[parent_attr], []).append(node)
-        hubs: set[Cell] = set()
+            parents_by_key.setdefault(node.row[parent_attr], []).append(node)
+        resolved: dict[Cell, Cell] = {key: key for key in parents_by_key}
+        children_by_parent: dict[Cell, list[dict[str, Cell]]] = {}
         for row in rows:
             value = row.get(child_attr)
-            is_hub = declared_hub or per_parent[value] > HUB_LIMIT
-            for node in owner.get(value, []):
-                words = walk.matched_terms(child, row)
-                if is_hub and not words:
-                    hubs.add(value)
-                    continue
+            if value not in resolved and isinstance(value, str):
+                match = walk.referenced_row(parent_relation, parent_attr, value)
+                resolved[value] = match[parent_attr] if match is not None else None
+            parent_key = resolved.get(value)
+            if parent_key in parents_by_key:
+                children_by_parent.setdefault(parent_key, []).append(row)
+        hub_sizes: list[int] = []
+        for parent_key, children in children_by_parent.items():
+            is_hub = declared_hub or len(children) > HUB_LIMIT
+            visible = children
+            if is_hub:
+                visible = [
+                    row for row in children if allow_hub_children
+                    and walk.matched_terms(child, row, exclude=child_attr)
+                ]
+                if len(visible) < len(children):
+                    hub_sizes.append(len(children))
+            for node in parents_by_key[parent_key]:
                 sibling = node.came_up
                 weight = WEIGHT_SIBLING if sibling else WEIGHT_DOWN
                 role: Role = "sibling" if sibling else "child"
-                created = walk.admit(
-                    child,
-                    row,
-                    hop=node.hop + 1,
-                    role=role,
-                    path_score=node.path_score * weight,
-                    via=(*node.via, label),
-                    came_up=False,
-                    parent=node,
-                )
-                if created is not None:
-                    reached.append(created)
-        if hubs:
-            sizes = sorted(per_parent[value] for value in hubs)
+                for row in visible:
+                    created = walk.admit(
+                        child,
+                        row,
+                        hop=node.hop + 1,
+                        role=role,
+                        path_score=node.path_score * weight,
+                        via=(*node.via, label),
+                        came_up=False,
+                        parent=node,
+                    )
+                    if created is not None:
+                        reached.append(created)
+        if hub_sizes:
+            sizes = sorted(hub_sizes)
             spread = f"{sizes[0]}" if sizes[0] == sizes[-1] else f"{sizes[0]}-{sizes[-1]}"
+            reason = (
+                "only rows independently matching a query word were admitted"
+                if allow_hub_children
+                else "their fan-out was excluded for the keyed query"
+            )
             walk.notes.append(
-                f"hub: {len(hubs)} {parent_relation} row(s) point at {spread} {child} rows "
-                f"each via {child}.{child_attr}; only rows containing a query word were admitted"
+                f"hub: {len(hub_sizes)} {parent_relation} row(s) point at {spread} {child} rows "
+                f"each via {child}.{child_attr}; {reason}"
             )
     return reached
 
@@ -491,6 +522,8 @@ def _entities(spec: ContextSpec, items: Iterable[ContextItem]) -> tuple[ContextE
             if value in (None, ""):
                 continue
             text = str(value).strip()
+            if not text:
+                continue
             key = (kind, text.casefold())
             held = best.get(key)
             if held is None:
@@ -519,10 +552,10 @@ def _bridges(
             continue
         for attribute in context.plates:
             value = item.row.get(attribute)
-            if value in (None, ""):
+            if value is None:
                 continue
-            plate = str(value)
-            if plate.strip().lower() in seed_literals:
+            plate = str(value).strip()
+            if not plate or len(plate) > 64 or plate.lower() in seed_literals:
                 continue
             held = found.get(plate)
             if held is None or item.score > held.score:

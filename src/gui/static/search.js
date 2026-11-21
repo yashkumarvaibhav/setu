@@ -178,6 +178,8 @@
       var missing = cloneTemplate("tpl-not-found");
       if (missing) {
         fillSlot(missing, "canonical", canon);
+        var traceLink = missing.querySelector('[data-slot="trace-link"]');
+        if (traceLink) traceLink.setAttribute("href", "/trace/" + encodeURIComponent(canon));
         root.appendChild(missing);
       }
       announce("No registry knows " + canon);
@@ -302,6 +304,7 @@
       }
     });
     form.addEventListener("submit", function (event) {
+      if (event.submitter && event.submitter.getAttribute("formaction") === "/context") return;
       event.preventDefault();
       runSearch(input.value);
     });

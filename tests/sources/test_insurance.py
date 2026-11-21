@@ -99,7 +99,9 @@ def test_schema_matches_section_4_2(settings: Any, loaded: Any) -> None:
     conn = connect(settings)
     try:
         schema = settings.insurance_database
-        assert _tables(conn, schema) - {"source_edit_audit"} == {"insurer", "policy", "claim"}
+        assert _tables(conn, schema) - {"source_edit_audit"} == {
+            "insurer", "policy", "claim", "surveyor", "claim_assessment",
+        }
         insurer = _columns(conn, schema, "insurer")
         policy = _columns(conn, schema, "policy")
         claim = _columns(conn, schema, "claim")
@@ -147,15 +149,24 @@ def test_schema_matches_section_4_2(settings: Any, loaded: Any) -> None:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT TABLE_NAME, REFERENCED_TABLE_NAME
+                SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
                 FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
                 WHERE TABLE_SCHEMA = %s AND REFERENCED_TABLE_NAME IS NOT NULL
                 """,
                 (schema,),
             )
-            fks = {(row["TABLE_NAME"], row["REFERENCED_TABLE_NAME"]) for row in cur.fetchall()}
-        assert ("policy", "insurer") in fks
-        assert ("claim", "policy") in fks
+            fks = {
+                (row["TABLE_NAME"], row["COLUMN_NAME"], row["REFERENCED_TABLE_NAME"],
+                 row["REFERENCED_COLUMN_NAME"])
+                for row in cur.fetchall()
+            }
+        assert fks == {
+            ("policy", "insurer_code", "insurer", "insurer_code"),
+            ("claim", "policy_no", "policy", "policy_no"),
+            ("surveyor", "insurer_code", "insurer", "insurer_code"),
+            ("claim_assessment", "claim_id", "claim", "claim_id"),
+            ("claim_assessment", "surveyor_id", "surveyor", "surveyor_id"),
+        }
     finally:
         conn.close()
 
