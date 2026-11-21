@@ -8,14 +8,15 @@ import sys
 import time
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 import httpx
 
-from manage.attach import attached_addresses, unattached_url, url_for, write_local
+from manage.attach import attach, attached_addresses, unattached_url, url_for, write_local
 from manage.deployment import SOURCE_PORTS
 from manage.errors import ManagerError
 from manage.setup import (
+    configure_container_generated,
     configure_container_interactive,
     ensure_engine_secrets,
     write_container_configuration,
@@ -87,6 +88,49 @@ def initialize_source(root: Path, role: str) -> None:
     install_demo(root, role)
     marker.write_text("synthetic baseline + Part B initialized; preserve on restart\n")
     print(f"initialized fresh {role} synthetic store", flush=True)
+
+
+CONNECT_USAGE = (
+    "usage: connect <registry> <that laptop's Wi-Fi IP> [--key-stdin]   e.g. "
+    "connect insurance 10.20.30.12   (--key-stdin reads that registry's write key from "
+    "standard input, so it never appears in a command line)"
+)
+
+
+def parse_connect(args: list[str], stdin: TextIO) -> tuple[str, str, str]:
+    """`connect <registry> <ip> [--key-stdin]` → (registry, ip, write key or "")."""
+    if len(args) not in (3, 4) or (len(args) == 4 and args[3] != "--key-stdin"):
+        raise ManagerError(CONNECT_USAGE)
+    key = stdin.readline().strip() if len(args) == 4 else ""
+    return args[1], args[2], key
+
+
+def connect_registry(
+    root: Path,
+    source: str,
+    ip: str,
+    write_key: str = "",
+    *,
+    client: httpx.Client | None = None,
+) -> str:
+    """Attach one registry and say what access the console ended up with.
+
+    The key is optional. Without it the registry is attached read-only (matching and the
+    360 work; Save, Apply and the MoRTH write do not). A key that the registry rejects
+    attaches read-only too, and the line says so rather than leaving it to be discovered
+    when a write is refused in front of an audience.
+    """
+    from common.source_access import stored_key
+
+    health = attach(root, source, ip, client=client, write_key=write_key)
+    address = attached_addresses(root)[source]
+    if stored_key(root, source, url_for(address, source)):
+        access = "write access configured"
+    elif write_key:
+        access = "write key rejected: read-only"
+    else:
+        access = "read-only"
+    return f"  {source}  {address}:{SOURCE_PORTS[source]}  answering ({health.engine})  {access}"
 
 
 def finalize(root: Path) -> None:
@@ -271,19 +315,10 @@ def main(argv: list[str] | None = None) -> int:
             print(source_key(ROOT, args[1]))
             return 0
         if role == "connect":
-            from manage.attach import attach
-
-            if len(args) != 3:
-                raise ManagerError(
-                    "usage: connect <registry> <that laptop's Wi-Fi IP>   e.g. "
-                    "connect insurance 10.20.30.12"
-                )
-            health = attach(ROOT, args[1], args[2])
-            print(
-                f"  {health.source_id}  {args[2]}:{SOURCE_PORTS[health.source_id]}  "
-                f"answering ({health.engine})",
-                flush=True,
-            )
+            # The write key comes from stdin, not the command line, so it stays out of
+            # shell history and process listings (README: never in arguments).
+            source, ip, write_key = parse_connect(args, sys.stdin)
+            print(connect_registry(ROOT, source, ip, write_key), flush=True)
             finalize_if_ready(ROOT)
             return 0
         if role == "disconnect":
@@ -297,6 +332,14 @@ def main(argv: list[str] | None = None) -> int:
         if role == "configure":
             output = Path("/output")
             output.mkdir(parents=True, exist_ok=True)
+            if len(args) >= 2 and args[1] == "--generate":
+                # Unattended first run: the passphrase is shown once, here, and nowhere else.
+                user = args[2] if len(args) > 2 else "admin"
+                password = configure_container_generated(output, user)
+                print("created .demo/runtime.env; keep private and do not commit it")
+                print(f"operator username: {user}")
+                print(f"operator password: {password}")
+                return 0
             configure_container_interactive(output)
             print("created .demo/runtime.env; keep private and do not commit it")
             return 0

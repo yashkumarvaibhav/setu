@@ -68,6 +68,98 @@ def test_reload_request_times_out_rather_than_hanging_the_operator(tmp_path: Pat
     assert (tmp_path / RELOAD_FLAG).is_file()
 
 
+def _connecting_root(tmp_path: Path) -> Path:
+    (tmp_path / "config").mkdir()
+    shutil.copy(APP / "config/services.toml", tmp_path / "config/services.toml")
+    prepare(tmp_path, "main", environment())
+    return tmp_path
+
+
+def _registry_client(source: str, accepted_key: str) -> httpx.Client:
+    """A registry that answers /health and honours exactly one write key."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/health":
+            return httpx.Response(200, content=HealthResponse(
+                source_id=source, status=ServiceStatus.HEALTHY, engine=StorageEngine.MARIADB,
+                database=source, schema_version="1", server_time="2026-09-17T09:00:00Z",
+            ).model_dump_json().encode())
+        assert request.url.path == "/write-access"
+        if request.headers.get("X-Setu-Write-Key") == accepted_key:
+            return httpx.Response(200, json={"source_id": source, "write_access": True})
+        return httpx.Response(403)
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_connect_with_the_registrys_key_attaches_with_write_access(tmp_path: Path) -> None:
+    """The one-command join must not leave the operator to paste a key into the GUI."""
+    from common.source_access import stored_key
+    from manage.container import connect_registry
+
+    root = _connecting_root(tmp_path)
+    key = "k" * 43
+    with _registry_client("morth", key) as client:
+        line = connect_registry(root, "morth", "10.20.30.15", key, client=client)
+    assert "write access configured" in line
+    assert "10.20.30.15:7105" in line
+    assert stored_key(root, "morth", "http://10.20.30.15:7105") == key
+    assert key not in line
+
+
+def test_connect_with_a_wrong_key_attaches_read_only_and_says_so(tmp_path: Path) -> None:
+    from common.source_access import stored_key
+    from manage.container import connect_registry
+
+    root = _connecting_root(tmp_path)
+    with _registry_client("morth", "k" * 43) as client:
+        line = connect_registry(root, "morth", "10.20.30.15", "w" * 43, client=client)
+    assert "write key rejected: read-only" in line
+    assert stored_key(root, "morth", "http://10.20.30.15:7105") is None
+
+
+def test_connect_reads_the_key_from_stdin_never_from_arguments() -> None:
+    import io
+
+    from manage.container import parse_connect
+
+    key = "k" * 43
+    piped = parse_connect(["connect", "morth", "10.0.0.5", "--key-stdin"], io.StringIO(key + "\n"))
+    assert piped == ("morth", "10.0.0.5", key)
+    keyless = parse_connect(["connect", "morth", "10.0.0.5"], io.StringIO(key))
+    assert keyless == ("morth", "10.0.0.5", "")
+    # A key typed as a bare argument is refused rather than accepted into the process list.
+    with pytest.raises(ManagerError, match="usage: connect"):
+        parse_connect(["connect", "morth", "10.0.0.5", key], io.StringIO(""))
+
+
+def test_generated_operator_login_works_and_is_never_stored_in_clear(tmp_path: Path) -> None:
+    """Unattended setup: runtime.env holds a hash; the passphrase exists only as the return."""
+    from gui.auth import OperatorAuth
+    from manage.setup import ConfigurationError, configure_container_generated
+    from runtime_config import parse_env_file
+
+    password = configure_container_generated(tmp_path, "admin")
+    text = (tmp_path / "runtime.env").read_text()
+    assert password not in text
+    assert not (tmp_path / ".env").exists()
+    auth = OperatorAuth.from_mapping(parse_env_file(text))
+    assert auth.accepted("admin", password)
+    assert not auth.accepted("admin", password + "x")
+    with pytest.raises(ConfigurationError, match="already exists"):
+        configure_container_generated(tmp_path, "admin")
+
+
+def test_connect_without_a_key_is_read_only(tmp_path: Path) -> None:
+    from manage.container import connect_registry
+
+    root = _connecting_root(tmp_path)
+    with _registry_client("theft", "k" * 43) as client:
+        line = connect_registry(root, "theft", "10.20.30.11", client=client)
+    assert line.endswith("read-only")
+    assert "rejected" not in line
+
+
 def test_nothing_is_built_until_every_registry_is_attached(tmp_path: Path) -> None:
     """A four-source snapshot would compile mappings indistinguishable from a real set."""
     import shutil
