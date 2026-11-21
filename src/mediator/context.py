@@ -32,6 +32,7 @@ from __future__ import annotations
 import time
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
@@ -43,6 +44,7 @@ from documents.index import Index, alnum, build_index
 from documents.search import Atom, Hit, search
 from documents.store import DocumentSignature, RepositoryUnavailable, load_documents, signature
 from mediator.catalog import SourceCatalog
+from mediator.context_candidates import rank_candidates
 from mediator.intent import ContextQuery, InvalidContextQuery, parse_context_query
 from mediator.normalize import canon_vrn
 from mediator.reformulate import NeedsIdentityResolution, exact_canonical, plate_literals
@@ -586,6 +588,11 @@ def discover_context(
         "atoms": [],
     }
     integrated = _integrated(acc, documents)
+    candidate_index = None
+    if with_documents:
+        with suppress(RepositoryUnavailable):
+            candidate_index = document_index(app_root)
+    candidates = rank_candidates(query, acc.items, held_descriptors, candidate_index)
 
     answered = [c for c in calls if c.state in {"answered", "empty"}]
     asked = [c for c in calls if c.state != "not-asked"]
@@ -614,6 +621,7 @@ def discover_context(
             "summary": _summary(acc),
         },
         "documents": documents,
+        "candidates": candidates,
         "integrated": integrated,
         "wall_ms": round((time.monotonic() - started) * 1000),
     }

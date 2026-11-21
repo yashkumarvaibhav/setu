@@ -89,6 +89,7 @@ def context_from_document(q: str, document: dict[str, Any]) -> dict[str, Any]:
         "summary": document["context"]["summary"],
         "bridges": document["context"]["bridges"],
         "documents": docs,
+        "candidates": document.get("candidates"),
         "linked": [h for h in docs["hits"] if h["linked"]],
         "related": [h for h in docs["hits"] if not h["linked"]],
         "integrated": document["integrated"],

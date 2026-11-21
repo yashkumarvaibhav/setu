@@ -134,6 +134,9 @@
   {% else %}
     {{ empty_state("No vehicle loaded", "Search a plate to open a Vehicle 360.") }}
   {% endif %}
+  {% if canonical and kind in ["found", "not_found", "unavailable"] %}
+    <p><a class="btn btn--ghost" href="/context?q={{ canonical|urlencode }}">Context &amp; documents</a></p>
+  {% endif %}
 </div>
 
 <template id="tpl-panel-loading">{{ loading_state("Loading panel") }}</template>

@@ -198,6 +198,16 @@ still returns database context. An installed repository with no matches reports 
 
 ## 4. Using it
 
+The result starts with **Top 3 vehicle candidates**. Exact plate citations rank first,
+followed by query relevance and plate similarity, with duplicate plates merged. Each
+candidate lists its database sources and/or document references. Topic-only queries such
+as `stolen`, or unknown plates with a topic, can suggest vehicles cited in matching
+documents. Plate-only alternatives require at least 0.8 character similarity. Document
+citations are suggestions, not identity resolutions or confirmation of current theft status.
+Clicking a candidate runs context discovery for that plate while retaining the query words.
+The ranking makes no extra network requests and returns at most three candidates; fewer
+are shown when evidence is insufficient. A completed search with none says so explicitly.
+
 ```sh
 bin/setu seed                      # also installs the document repository (339 documents)
 bin/setu up

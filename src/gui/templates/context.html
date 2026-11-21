@@ -33,6 +33,31 @@
     {{ unavailable_state("The registry service", message, retry_href="/context?q=" ~ (q|urlencode)) }}
   {% elif kind == "result" %}
 
+    {% if candidates %}
+    <section class="ctx-step" aria-labelledby="ctx-candidates-h">
+      <h2 id="ctx-candidates-h">Top 3 vehicle candidates</h2>
+      {% if candidates.fallback %}<p>No exact plate record was found in the responding databases. These are alternative suggestions.</p>{% endif %}
+      <p class="hint">Ranked by exact plate match first, then query relevance and plate similarity. Suggestions are not confirmation that a vehicle is currently stolen.</p>
+      {% if candidates["items"] %}
+      <ol class="ctx-docs">
+        {% for candidate in candidates["items"] %}
+        <li class="ctx-doc">
+          <h3 class="tnum"><a href="/context?q={{ (candidate.plate ~ ' ' ~ query.words|join(' '))|urlencode }}">{{ candidate.plate }}</a></h3>
+          <p>{{ "Exact plate citation" if candidate.exact else "Alternative candidate" }} · score {{ "%.2f"|format(candidate.score) }}</p>
+          <p>{{ candidate.reasons|join(". ") }}.</p>
+          {% if candidate.sources %}<p>Database evidence: {{ candidate.sources|join(", ") }}</p>{% else %}<p>Document evidence only; open this candidate to check the databases.</p>{% endif %}
+          {% if candidate.documents %}<p>Document references: {{ candidate.documents|join(", ") }}</p>{% endif %}
+          <a href="/vehicle/{{ candidate.plate }}">Open vehicle 360</a>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      {{ empty_state("No relevant vehicle candidates found", "Search finished. Try another plate, a person's name, or a topic such as stolen. Up to three candidates are shown when supported by evidence.") }}
+      {% endif %}
+      {% if not candidates.repository_available %}<p>The document repository is unavailable; suggestions use database context only.</p>{% endif %}
+    </section>
+    {% endif %}
+
     {% if federation.silent or federation.incomplete %}
     <div class="state-unavailable ctx-degraded" role="alert">
       <p><strong>Degraded context.</strong>
