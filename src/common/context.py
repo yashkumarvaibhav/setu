@@ -8,10 +8,10 @@ foreign-key graph, and never reaches another registry — the mediator accumulat
 Three rules shape the contract.
 
 **A source describes its own neighbourhood and nothing else.** The seed is the user's query
-as this source can read it: the shared-key literals in this source's own spelling (the
-mediator inverts the plate, exactly as it does for `/query`) and the query's words. From the
-seed rows the source walks its *declared* primary-key/foreign-key edges — up to parents,
-down to children, and across to siblings through a shared parent — and reports every row it
+as this source can read it: shared-key literals in the source's own spelling, or the query's
+words when no keys are provided. From the seed rows the source walks its *declared*
+primary-key/foreign-key edges up to parents, down to children, and across to siblings through
+a shared parent, and reports every row it
 reached with the path that reached it. No cross-source reference exists to follow, which is
 the same isolation `§4` already enforces for `/query`.
 
@@ -21,8 +21,8 @@ contains, plus the path itself. Nothing is scored by a learned model, so a revie
 reproduce any number from the edges listed beside it.
 
 **Silence is not emptiness.** A wrapper that cannot reach its store answers 503, never an
-empty context (`§14.2`). A seed that matched nothing is a real answer — the source holds
-no record of this entity — and is reported as zero seeds with a note.
+empty context (`§14.2`). A complete search that matched nothing reports zero seeds.
+A bounded search can report zero seeds and the truncation that prevented a complete search.
 
 The operation is JSON on every wrapper, like `/health` and `/records`: it is an enrichment
 operation consumed by the mediator and operator tools, and nesting rows, edges and entities
@@ -90,8 +90,8 @@ class ContextRequest(ContractModel):
     named no vehicle; the source then seeds from ``terms`` alone."""
 
     terms: tuple[str, ...] = Field(default=(), max_length=MAX_TERMS)
-    """Lower-case query words. They seed entity lookups in dimension relations and raise
-    the score of any reached row that contains them."""
+    """Lower-case query words. Without keys they seed entity lookups in dimension
+    relations. They also raise the score of reached rows that contain them."""
 
     max_hops: int = Field(default=DEFAULT_HOPS, ge=1, le=MAX_HOPS)
     row_cap: int = Field(default=DEFAULT_ROW_CAP, ge=1, le=MAX_ROW_CAP)
@@ -184,6 +184,8 @@ class ContextResponse(ContractModel):
     """Honest bounds: hubs not expanded, rows dropped for score or cap."""
 
     truncated: bool = False
+    """A native lookup or discovery cap omitted rows from this search."""
+
     visited_relations: tuple[str, ...] = ()
     """Every relation the walk touched — the evidence that context came from several
     tables of one database rather than from one."""
@@ -208,9 +210,8 @@ class RelationContext(ContractModel):
     relation, so a large fact table is never listed here."""
 
     hub: bool = False
-    """A dimension row that thousands of facts point at. Its children are not expanded
-    unless they match a query word — a camera's whole traffic is not context for one
-    vehicle that passed it."""
+    """A dimension row that thousands of facts point at (a camera, an insurer).
+    Word-only searches can reach its independently matching children."""
 
 
 type ContextSpec = Mapping[str, RelationContext]

@@ -53,20 +53,21 @@ also what context discovery walks.
 | `theft` | SQLite | `theft_report`, `scrappage` | `theft_investigation`, `recovery_event`, `scrap_inspection` | `theft_investigation.fir_no→theft_report`, `recovery_event.fir_no→theft_report`, `scrap_inspection.cert_no→scrappage` |
 | `morth` | JSON documents | `enforcement_case`, `challan` | `officer`, `case_action`, `challan_payment` | `case_action.case_ref→enforcement_case`, `case_action.officer_id→officer`, `challan_payment.challan_no→challan` |
 
-All five registries now hold **five tables** (collections, for `morth`). Foreign keys exist only
-*inside* a source (`§4`): no table references another registry's table, and nothing here adds one.
-A document store enforces no foreign keys; `morth` declares its key references in the descriptor so
-they can be walked, and its [ER diagram](diagrams/morth.md) draws them with a note saying nothing in
-the store checks them. Per-source ER diagrams are in [`diagrams/`](diagrams/); there is still
-deliberately no combined one.
+Each registry has five linked tables or collections. SQL foreign keys apply within each source
+(`§4`). MoRTH declares logical key references in its descriptor. Context discovery follows them
+and the wrapper checks them during writes and Undo. The [per-source ER diagrams](diagrams/)
+include the [MoRTH references](diagrams/morth.md).
 
 **Part A is untouched.** The extension rows are generated from independent random streams
 (`src/sources/generator/context.py`, `documents.py`), so no Part A plate, owner, policy or read
 moves — a test regenerates the corpus with the extension disabled and compares every Part A list.
 The extension relations are also kept out of the schema matcher's input
 (`common.context.core_view`), the seven GAV views and the record-matching snapshots, so the
-published matcher numbers and Part B behaviour do not change. A retained Part A store is migrated
-in place; the loaders treat the extension files as optional.
+published matcher numbers and Part B behaviour do not change. A retained Part A or B store gains
+the tables in place. To add the Part C demonstration rows, follow the
+[retained-store upgrade](../README.md#part-c--context-discovery-and-unstructured-documents) for
+each registry. `context-data` preserves existing rows and reports skipped fixtures when a parent
+is missing or has changed.
 
 Seed counts (`bin/setu seed`): `speed_violation` 626, `violation_notice` 430, `surveyor` 10,
 `claim_assessment` 30, `ownership_transfer` 120, `theft_investigation` 20, `recovery_event` 8,
@@ -85,31 +86,29 @@ GET /context?key=ZZ-0A-AA-0005&term=stolen&term=fir&hops=3&cap=60&floor=0.3
 
 * `key` — the shared-key literal **in that source's own spelling** (`§10.2`: `ZZ 0A AA 0005` for
   `anpr`, `ZZ-0A-AA-0005` for `rto`, `zz0aaa0005` for `theft` …). Repeatable.
-* `term` — lower-case query words. Repeatable, at most 16.
+* `term` — lower-case query words. Repeatable, at most 16, with up to 64 characters per term.
 * `hops` (1–4), `cap` (1–200 rows), `floor` (0–1) — bounds, never a scan.
 
 The response is JSON on every wrapper (like `/health` and `/records`): it nests rows, edges and
 entities, which a CSV body cannot carry, so `theft` still answers `/query` in CSV and `/context` in
-JSON. A source whose store is down answers **503**, never an empty context (`§14.2`); a plate the
-source has no record of is a **200 with zero seeds** and a note — an answer, not a failure.
+JSON. A source whose store is down answers **503**. A complete search with no match returns **200**
+with zero seeds. A capped search sets `truncated` and explains the limit, even with zero seeds.
 
 ### 2.2 The walk (`src/wrappers/context.py`)
 
 The engine is written against `descriptor()` and `query()` only, so it serves a SQLite file, a
 MariaDB database, a PostgreSQL database and a directory of JSON documents without dialect knowledge.
 
-1. **Seed.** Rows carrying the key (every relation in `shared_key.relations`) are hop 0, score 1.
-   Query words additionally seed small *dimension* relations a source opts into (owners, insurers,
-   cameras, surveyors, officers) — the rows matching the **most** words, capped, with a note.
+1. **Seed.** When a plate is supplied, rows carrying its key are hop 0, score 1. Query words rank
+   the context reached from those rows. For word-only queries, small *dimension* relations can seed
+   the rows matching the most words, up to a cap.
 2. **Expand.** From every reached row follow each declared foreign key *up* to the parent and each
    declared reference *down* to the children. A child reached through a parent that was itself
    reached from a child is a **sibling** (the owner's other registration, the previous owner's
    vehicle). Each step multiplies the path score: up ×0.85, down ×0.8, sibling ×0.55.
-3. **Guard hubs.** A parent with more than 40 children (a camera with 300+ reads) or one the source
-   declares a hub (insurer, officer) is **not** expanded — one vehicle passing a camera does not make
-   the camera's whole traffic relevant — unless a child contains a query word. A declared hub's
-   children are not even fetched when the query has no word (they could never be admitted); the
-   response notes either way what was held back.
+3. **Guard hubs.** A keyed query stops fan-out from declared hubs and parents with more than 40
+   children. For word-only queries, a hub child can contribute if a field other than the shared
+   foreign key matches a query word. The response describes any bounds reached.
 4. **Stop at siblings.** A sibling is a *bridge* to another vehicle. Digging into its neighbourhood
    here would re-do what asking every database about it does better.
 5. **Rank and trim.** Rows below `floor` are dropped; the best `cap` are kept (seeds always).
@@ -122,13 +121,12 @@ that produced it. Nothing is learned.
 
 ### 2.3 Accumulation across databases (`src/mediator/context.py`)
 
-1. **Federate.** One concurrent `GET /context` per registered registry, each within that source's
-   `budget_ms`, each carrying its own spelling of the plate. A source with nothing to be seeded with
-   (no key and no word) is reported **not asked** — distinct from not answering.
-2. **Report the tri-state per source and round:** `answered`, `empty` (answered: *holds no record*),
-   `no-response` (with the reason: `TIMEOUT`, `TRANSPORT`, `NOT_SUPPORTED` …). A stopped registry
-   is named as stopped, completeness drops (`0.80` with one of five down) and the other four still
-   contribute. A silent source is never read as one with nothing to say.
+1. **Federate.** Fetch each registry's live descriptor and check which source answered. Send
+   concurrent `GET /context` requests with exact literals in the declared plate formats.
+2. **Report each lookup.** `answered` includes rows, `empty` means a complete search found no rows,
+   `incomplete` identifies a capped search, and `no-response` includes the failure reason. The
+   completeness fraction counts `answered` and `empty` across both rounds. One registry unavailable
+   throughout a five-registry search yields `0.80` while the responding registries still contribute.
 3. **Accumulate.** Items are merged by `source:relation[key]`, re-scored, floored at 0.2 and capped
    at 120. Entities confirmed by several databases gain a corroboration bonus (+15% per extra source).
 4. **Cross databases through bridge vehicles.** No foreign key crosses databases, so the *plate* is
@@ -185,18 +183,18 @@ and the response lists which words were the user's and which were added.
 summed. Every hit lists the atoms that matched, their counts, their document frequency and their
 contribution, so the score is reproducible by hand.
 
-**Linked and related.** A document citing a *key* atom whose document frequency is small (≤ 5% of the
-repository, minimum 12 — so a statute section every challan carries is vocabulary, not a link) is
-**linked**: it is about this entity. Any other document is **related**, and is returned only if it
-names at least two distinct entities of the context, one of them a person, an organisation or an
-identifier (the same police station *and* the same insurer); two shared places are a coincidence of
-geography. The two bands are ranked and capped separately (10 and 6), so a
-vehicle with a dozen notices does not bury the bulletin that matters beyond it.
+**Linked and related.** An exact queried plate citation supplies a direct link. Other identifiers
+supply direct links when they occur in a retained row and their document frequency is small, at most
+5% of the repository with a minimum cutoff of 12. Related documents must name two distinct context
+entities, including a person, organisation or identifier. They must also match a recognized query
+topic when one is present. If a related document names plates, at least one must be queried or
+followed during expansion. The two result groups are ranked and capped separately (10 and 6).
 
-**Integration.** Each linked document is attached to the structured rows whose keys it cites
-(`theft:theft_report[fir_no=…] ⟵ DOC-ZZ-000001`), and the page and API show rows and documents side by
-side. If the repository is not installed the response says `unavailable` with the reason while the
-database context is still returned; an installed repository that matches nothing says `empty`.
+**Integration.** Linked documents are attached to structured rows carrying a plate or identifier
+they cite (`theft:theft_report[fir_no=…] ⟵ DOC-ZZ-000001`). In a query with multiple plates, a plate
+citation is attached only to rows carrying that plate. The page and API show rows and documents
+together. If the repository is missing, the response reports `unavailable` with the reason and
+still returns database context. An installed repository with no matches reports `empty`.
 
 ## 4. Using it
 

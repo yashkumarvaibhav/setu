@@ -65,6 +65,10 @@ def build_parser() -> argparse.ArgumentParser:
         "demo-data", help="migrate and add Part B rows to one stopped owned store"
     )
     demo.add_argument("source", choices=("anpr", "theft", "insurance", "rto", "morth"))
+    upgrade = sub.add_parser(
+        "context-data", help="migrate and add Part C rows to one stopped owned store"
+    )
+    upgrade.add_argument("source", choices=("anpr", "theft", "insurance", "rto", "morth"))
     sub.add_parser("rebuild-counts", help="refresh dashboard via authenticated mediator HTTP")
     sub.add_parser(
         "documents",
@@ -181,11 +185,11 @@ def main(argv: list[str] | None = None) -> int:
             import json
 
             from mediator.context import discover_context, format_context
-            from mediator.intent import EmptyQuery
+            from mediator.intent import InvalidContextQuery
 
             try:
                 document = discover_context(root, args.q, rounds=args.rounds)
-            except EmptyQuery as exc:
+            except InvalidContextQuery as exc:
                 raise ManagerError(str(exc)) from exc
             sys.stdout.write(
                 json.dumps(document, indent=2) + "\n" if args.json else format_context(document)
@@ -213,6 +217,7 @@ def main(argv: list[str] | None = None) -> int:
             "seed",
             "seed-local",
             "demo-data",
+            "context-data",
             "rebuild-counts",
             "inspect",
             "coverage",
@@ -232,6 +237,12 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.write(
                 f"{args.source}: inserted {count} demo rows; existing rows preserved\n"
             )
+            return 0
+        if args.command == "context-data":
+            from manage.local_stores import context_data
+
+            context_report = context_data(root, manager.registry, args.source)
+            sys.stdout.write(f"{args.source}: {context_report}\n")
             return 0
         if args.command == "seed-local":
             from manage.local_stores import seed_local

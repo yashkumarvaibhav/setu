@@ -32,7 +32,7 @@ from __future__ import annotations
 import time
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -41,11 +41,11 @@ from common.descriptor import SourceDescriptor
 from common.result import Answered, AnsweredEmpty, FailureReason, NoResponse, SourceResult
 from documents.index import Index, alnum, build_index
 from documents.search import Atom, Hit, search
-from documents.store import RepositoryUnavailable, load_documents, signature
+from documents.store import DocumentSignature, RepositoryUnavailable, load_documents, signature
 from mediator.catalog import SourceCatalog
-from mediator.intent import ContextQuery, parse_context_query
+from mediator.intent import ContextQuery, InvalidContextQuery, parse_context_query
 from mediator.normalize import canon_vrn
-from mediator.reformulate import NeedsIdentityResolution, plate_literals
+from mediator.reformulate import NeedsIdentityResolution, exact_canonical, plate_literals
 
 DEFAULT_ROUNDS: Final[int] = 2
 MAX_BRIDGES: Final[int] = 3
@@ -91,7 +91,7 @@ class SourceCall:
     round: int
     subject: str
     state: str
-    """``answered`` · ``empty`` (answered, holds nothing) · ``no-response`` · ``not-asked``."""
+    """``answered`` · ``empty`` · ``incomplete`` · ``no-response`` · ``not-asked``."""
 
     latency_ms: float | None
     seeds: int = 0
@@ -111,7 +111,7 @@ class Accumulated:
 
 # ── document index cache ──────────────────────────────────────────────────────────────
 
-_INDEX_CACHE: dict[Path, tuple[tuple[int, int], Index]] = {}
+_INDEX_CACHE: dict[Path, tuple[DocumentSignature, Index]] = {}
 
 
 def document_index(app_root: Path) -> Index:
@@ -121,6 +121,8 @@ def document_index(app_root: Path) -> Index:
     if held is not None and held[0] == fingerprint:
         return held[1]
     index = build_index(load_documents(app_root))
+    if signature(app_root) != fingerprint:
+        raise RepositoryUnavailable("the document repository changed during this search; retry")
     _INDEX_CACHE[app_root] = (fingerprint, index)
     return index
 
@@ -130,12 +132,22 @@ def document_index(app_root: Path) -> Index:
 
 def _descriptors(
     catalog: SourceCatalog, descriptors: Mapping[str, SourceDescriptor] | None
-) -> Mapping[str, SourceDescriptor]:
+) -> tuple[Mapping[str, SourceDescriptor], dict[str, NoResponse]]:
     if descriptors is not None:
-        return descriptors
-    from mediator.explain import load_wrapper_descriptors
-
-    return load_wrapper_descriptors()
+        return descriptors, {}
+    sources = catalog.source_ids
+    if not sources:
+        return {}, {}
+    live: dict[str, SourceDescriptor] = {}
+    failures: dict[str, NoResponse] = {}
+    with ThreadPoolExecutor(max_workers=len(sources)) as pool:
+        results = pool.map(catalog.fetch_descriptor, sources)
+        for source_id, result in zip(sources, results, strict=True):
+            if isinstance(result, Answered):
+                live[source_id] = result.payload
+            elif isinstance(result, NoResponse):
+                failures[source_id] = result
+    return live, failures
 
 
 def _keys_for(canon_plates: Sequence[str], descriptor: SourceDescriptor) -> list[str]:
@@ -151,6 +163,7 @@ def _keys_for(canon_plates: Sequence[str], descriptor: SourceDescriptor) -> list
 def _federate(
     catalog: SourceCatalog,
     descriptors: Mapping[str, SourceDescriptor],
+    descriptor_failures: Mapping[str, NoResponse],
     plates: Sequence[str],
     terms: Sequence[str],
     *,
@@ -164,8 +177,20 @@ def _federate(
     asked: list[tuple[str, list[str]]] = []
     calls: list[SourceCall] = []
     for source_id in catalog.source_ids:
+        failure = descriptor_failures.get(source_id)
+        if failure is not None:
+            call = _call_of(source_id, failure, round_number, subject)
+            calls.append(replace(call, reason=f"descriptor unavailable: {call.reason}"))
+            continue
         descriptor = descriptors.get(source_id)
         keys = _keys_for(plates, descriptor) if descriptor is not None else []
+        # Sending just the topic words would seed rows unrelated to the named vehicle.
+        if plates and not keys:
+            calls.append(SourceCall(
+                source_id, round_number, subject, "no-response", None,
+                reason="no descriptor for planning a plate lookup",
+            ))
+            continue
         if not keys and not terms:
             calls.append(
                 SourceCall(
@@ -216,11 +241,12 @@ def _call_of(
                 source_id,
                 round_number,
                 subject,
-                "answered",
+                "incomplete" if payload.truncated else "answered",
                 latency,
                 seeds=payload.seed_count,
                 items=len(payload.items),
                 relations=payload.visited_relations,
+                reason="source search was capped" if payload.truncated else "",
                 notes=payload.notes,
             )
         case AnsweredEmpty():
@@ -277,7 +303,10 @@ def _accumulate(
     for entity in payload.entities:
         _merge_entity(acc, source_id, entity, multiplier, round_number)
     for bridge in payload.bridges if collect_bridges else ():
-        canon = canon_vrn(bridge.plate)
+        try:
+            canon = exact_canonical(bridge.plate)
+        except NeedsIdentityResolution:
+            continue
         if canon in skip_plates:
             continue  # a neighbour that points back at a vehicle already in the context
         held = acc.bridges.get(canon)
@@ -369,17 +398,19 @@ def _finalise(acc: Accumulated) -> None:
 
 
 def build_atoms(
-    query: ContextQuery, acc: Accumulated
+    query: ContextQuery,
+    acc: Accumulated,
+    descriptors: Mapping[str, SourceDescriptor],
+    followed: Sequence[str],
 ) -> tuple[list[Atom], dict[tuple[str, str], list[tuple[str, str]]]]:
     """The context as retrieval atoms, plus which structured rows each *key* atom came from."""
     atoms: list[Atom] = []
     owners: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for plate in query.plates:
         atoms.append(Atom("plate", plate, PLATE_WEIGHT, "query", direct=True))
-        owners[("plate", alnum(plate))] = _plate_rows(acc)
-    for plate, bridge in acc.bridges.items():
-        if bridge["score"] < BRIDGE_MIN_SCORE:
-            continue
+        owners[("plate", alnum(plate))] = _plate_rows(acc, plate, descriptors)
+    for plate in followed:
+        bridge = acc.bridges[plate]
         atoms.append(
             Atom(
                 "plate",
@@ -395,16 +426,13 @@ def build_atoms(
             continue
         origin = entity["origins"][0]
         if kind == "identifier":
-            direct = entity["round"] == 1
+            rows = _identifier_rows(acc, entity)
             atoms.append(
-                Atom("identifier", entity["value"], round(weight, 3), origin, direct, kind)
+                Atom("identifier", entity["value"], round(weight, 3), origin, bool(rows), kind)
             )
-            if direct:
-                owners[("identifier", alnum(entity["value"]))] = [
-                    (item["source_id"], item["address"])
-                    for item in acc.items
-                    if any(str(v) == entity["value"] for v in item["row"].values())
-                ]
+            if rows:
+                key = ("identifier", alnum(entity["value"]))
+                owners.setdefault(key, []).extend(rows)
         elif kind == "status":
             atoms.append(Atom("word", entity["value"], round(weight, 3), origin))
         else:
@@ -417,7 +445,24 @@ def build_atoms(
     return atoms[:MAX_ATOMS], owners
 
 
-def _plate_rows(acc: Accumulated) -> list[tuple[str, str]]:
+def _identifier_rows(acc: Accumulated, entity: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """Retained round-one rows that supplied this identifier in a declared field."""
+    origins = set(entity["origins"])
+    value = entity["value"].casefold()
+    return [
+        (item["source_id"], item["address"])
+        for item in acc.items
+        if item["round"] == 1 and any(
+            f"{item['source_id']}.{item['relation']}.{field}" in origins
+            and raw is not None and str(raw).strip().casefold() == value
+            for field, raw in item["row"].items()
+        )
+    ]
+
+
+def _plate_rows(
+    acc: Accumulated, plate: str, descriptors: Mapping[str, SourceDescriptor]
+) -> list[tuple[str, str]]:
     """The seed rows a document citing the plate is *about* — at most two per relation.
 
     A vehicle has nine camera reads; a document that cites its plate is about the vehicle, not
@@ -428,6 +473,14 @@ def _plate_rows(acc: Accumulated) -> list[tuple[str, str]]:
     rows: list[tuple[str, str]] = []
     for item in acc.items:
         if item["round"] != 1 or item["role"] != "seed":
+            continue
+        descriptor = descriptors.get(item["source_id"])
+        if descriptor is None:
+            continue
+        key = descriptor.shared_key
+        if item["relation"] not in key.relations:
+            continue
+        if canon_vrn(item["row"].get(key.attribute)) != plate:
             continue
         slot = (item["source_id"], item["relation"])
         if taken.get(slot, 0) >= 2:
@@ -456,13 +509,14 @@ def discover_context(
     started = time.monotonic()
     query = parse_context_query(text)
     held_catalog = catalog if catalog is not None else SourceCatalog.from_app(app_root)
-    held_descriptors = _descriptors(held_catalog, descriptors)
+    held_descriptors, descriptor_failures = _descriptors(held_catalog, descriptors)
     acc = Accumulated()
     calls: list[SourceCall] = []
 
     first, first_calls = _federate(
         held_catalog,
         held_descriptors,
+        descriptor_failures,
         query.plates,
         query.terms,
         round_number=1,
@@ -497,6 +551,7 @@ def discover_context(
             second, second_calls = _federate(
                 held_catalog,
                 held_descriptors,
+                descriptor_failures,
                 [bridge["plate"]],
                 query.words,
                 round_number=2,
@@ -523,8 +578,8 @@ def discover_context(
             known.add(bridge["plate"])
     _finalise(acc)
 
-    atoms, owners = build_atoms(query, acc)
-    documents = _documents(app_root, atoms, owners, acc) if with_documents else {
+    atoms, owners = build_atoms(query, acc, held_descriptors, followed)
+    documents = _documents(app_root, atoms, owners, query.document_topics) if with_documents else {
         "state": "not-run",
         "reason": "document retrieval was not requested",
         "hits": [],
@@ -532,8 +587,8 @@ def discover_context(
     }
     integrated = _integrated(acc, documents)
 
-    answered = [c for c in calls if c.round == 1 and c.state in {"answered", "empty"}]
-    asked = [c for c in calls if c.round == 1 and c.state != "not-asked"]
+    answered = [c for c in calls if c.state in {"answered", "empty"}]
+    asked = [c for c in calls if c.state != "not-asked"]
     return {
         "query": {
             "raw": query.raw,
@@ -548,6 +603,7 @@ def discover_context(
             "rounds": 2 if followed else 1,
             "completeness": round(len(answered) / len(asked), 2) if asked else 0.0,
             "silent": sorted({c.source_id for c in calls if c.state == "no-response"}),
+            "incomplete": sorted({c.source_id for c in calls if c.state == "incomplete"}),
         },
         "context": {
             "items": acc.items,
@@ -608,7 +664,7 @@ def _documents(
     app_root: Path,
     atoms: Sequence[Atom],
     owners: Mapping[tuple[str, str], Sequence[tuple[str, str]]],
-    acc: Accumulated,
+    topic_terms: frozenset[str],
 ) -> dict[str, Any]:
     atom_view = [
         {
@@ -630,6 +686,7 @@ def _documents(
         limit=index.size,
         min_entities=MIN_RELATED_ENTITIES,
         anchor_entities=RELATED_ANCHORS,
+        topic_terms=topic_terms,
     )
     hits = [h for h in ranked if h.linked][:LINKED_LIMIT] + [
         h for h in ranked if not h.linked
@@ -649,8 +706,7 @@ def _hit_view(
     for match in hit.matches:
         if match.specific:
             for source_id, address in owners.get(
-                (match.atom.kind if match.atom.kind != "identifier" else "identifier",
-                 alnum(match.atom.text)),
+                (match.atom.kind, alnum(match.atom.text)),
                 (),
             ):
                 label = f"{source_id}:{address}"
@@ -755,7 +811,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--rounds", type=int, default=DEFAULT_ROUNDS)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args(list(argv) if argv is not None else None)
-    document = discover_context(args.root, args.q, rounds=args.rounds)
+    try:
+        document = discover_context(args.root, args.q, rounds=args.rounds)
+    except InvalidContextQuery as exc:
+        parser.error(str(exc))
     sys.stdout.write(
         json.dumps(document, indent=2) + "\n" if args.json else format_context(document)
     )

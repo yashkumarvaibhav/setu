@@ -131,13 +131,19 @@ def test_each_diagram_names_its_own_spelling_of_the_shared_key(written: list[Pat
                         assert other not in line, f"{path.name}: {line.strip()}"
 
 
-def test_morth_draws_no_relationship_lines(written: list[Path]) -> None:
-    """A document store has containment, not referential integrity."""
-    morth = next(path for path in written if path.stem == "morth")
-    body = _mermaid_body(morth.read_text(encoding="utf-8"))
-    assert "||--" not in body
-    assert "reported_by" in body
-    assert "EMBEDDED" in morth.read_text(encoding="utf-8")
+def test_morth_draws_declared_key_references(written: list[Path]) -> None:
+    generated = next(path for path in written if path.stem == "morth")
+    committed = APP_ROOT / DIAGRAM_RELATIVE / "morth.md"
+    for path in (generated, committed):
+        text = path.read_text(encoding="utf-8")
+        body = _mermaid_body(text)
+        assert {line.strip() for line in body.splitlines() if "||--" in line} == {
+            'enforcement_case ||--o{ case_action : "case_ref"',
+            'officer ||--o{ case_action : "officer_id"',
+            'challan ||--o{ challan_payment : "challan_no"',
+        }
+        assert "reported_by" in body
+        assert "EMBEDDED" in text
 
 
 def test_diagrams_come_from_the_live_schema_not_a_hand_written_copy(seeded: Any) -> None:

@@ -19,11 +19,12 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
+from common.context import MAX_TERM_LENGTH, MAX_TERMS
+from common.query import MAX_IN_VALUES
+from common.vocabulary import PlateFormat
 from documents.index import PLATE_RE, STOP_WORDS, alnum
 from mediator.normalize import canon_vrn
-from mediator.reformulate import CANONICAL_GROUPS
-
-MAX_TERMS: Final[int] = 16
+from mediator.reformulate import CANONICAL_GROUPS, plate_literals
 
 # A string that is shaped like a plate (two letters, a run of letters and digits, four digits)
 # but is not one: OCR damage such as `ZZ OA AA 0005`. It is reported, never repaired — `§12.1`
@@ -84,7 +85,17 @@ class ContextQuery:
 
     @property
     def terms(self) -> tuple[str, ...]:
-        return (*self.words, *self.expansions)[:MAX_TERMS]
+        return (*self.words, *self.expansions)
+
+    @property
+    def document_topics(self) -> frozenset[str]:
+        """Only recognized domain topics constrain related documents, rather than names."""
+        topics: set[str] = set()
+        for word in self.words:
+            if word in INTENTS:
+                topics.add(word)
+                topics.update(INTENTS[word])
+        return frozenset(topics.intersection(self.terms))
 
 
 def _looks_like_damaged_plate(text: str) -> bool:
@@ -105,7 +116,11 @@ def _looks_like_damaged_plate(text: str) -> bool:
     )
 
 
-class EmptyQuery(ValueError):
+class InvalidContextQuery(ValueError):
+    """A context query cannot be sent to the registries."""
+
+
+class EmptyQuery(InvalidContextQuery):
     """The line names no vehicle and no word — there is nothing to seed a discovery from."""
 
 
@@ -123,6 +138,11 @@ def parse_context_query(raw: str) -> ContextQuery:
             unresolved.append(match.group())
         elif canon not in plates:
             plates.append(canon)
+    # Every format produces the same set size: one declared spelling for legacy keys,
+    # or all supported spellings for newer formats. Bound the expanded request.
+    key_count = sum(len(plate_literals(plate, PlateFormat.COMPACT_UPPER)) for plate in plates)
+    if key_count > MAX_IN_VALUES:
+        raise InvalidContextQuery("too many plate spellings for one query; use fewer plates")
     for match in NEAR_PLATE_RE.finditer(text):
         if any(lo <= match.start() < hi for lo, hi in spans):
             continue
@@ -144,7 +164,13 @@ def parse_context_query(raw: str) -> ContextQuery:
             or token in words
         ):
             continue
+        if len(token) > MAX_TERM_LENGTH:
+            raise InvalidContextQuery(
+                f"a context term must be at most {MAX_TERM_LENGTH} characters"
+            )
         words.append(token)
+        if len(words) > MAX_TERMS:
+            raise InvalidContextQuery(f"use at most {MAX_TERMS} distinct context terms per query")
     expansions: list[str] = []
     for word in words:
         for extra in INTENTS.get(word, ()):
@@ -159,6 +185,6 @@ def parse_context_query(raw: str) -> ContextQuery:
         raw=text,
         plates=tuple(plates),
         words=tuple(words),
-        expansions=tuple(expansions),
+        expansions=tuple(expansions[: MAX_TERMS - len(words)]),
         unresolved=tuple(alnum(item).upper() for item in unresolved),
     )

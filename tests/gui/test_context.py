@@ -191,8 +191,17 @@ def test_a_silent_database_looks_silent_not_empty() -> None:
     ).text
     assert "Degraded context" in html
     assert "insurance did not respond" in html
-    assert "not the same as holding no context" in html
+    assert "Completeness across rounds" in html
     assert "no response" in html.lower()
+
+
+def test_incomplete_lookup_and_unresolved_plate_are_visible() -> None:
+    document = _document()
+    document["federation"]["incomplete"] = ["anpr"]
+    document["query"]["unresolved"] = ["ZZOAAA0005"]
+    html = _client(lambda _q: document).get("/context", params={"q": "x"}).text
+    assert "anpr returned incomplete results" in html
+    assert "Unresolved plates" in html and "ZZOAAA0005" in html
 
 
 def test_an_unavailable_document_repository_does_not_hide_the_database_context() -> None:

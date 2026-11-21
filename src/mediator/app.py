@@ -27,7 +27,7 @@ from match.store import CorrespondenceStore, IncompleteMapping, PairKey, load_st
 from mediator.catalog import SourceCatalog
 from mediator.context import discover_context
 from mediator.demo import DemoBaselineError, restore_demo_mapping_baseline
-from mediator.intent import EmptyQuery
+from mediator.intent import InvalidContextQuery
 from mediator.lookup import lookup_vehicle
 from mediator.matview import MatViewSilence, document_of, refresh_document, status_of
 from mediator.reformulate import NeedsIdentityResolution
@@ -238,7 +238,7 @@ def create_app(
                     with_documents=documents,
                 )
             )
-        except EmptyQuery as exc:
+        except InvalidContextQuery as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/stp/queue")
