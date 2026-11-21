@@ -1,0 +1,222 @@
+SETU — PHASE 3 PROMPTS AND CODE EVIDENCE
+Prepared: 2026-11-21
+Repository reference: bbe41ed (Add top vehicle candidates to context search)
+
+PURPOSE AND EVIDENCE STATUS
+
+Use this file alongside the application demonstration for rubric item 4:
+"Show the prompt, generated code and your modified code."
+
+The prompts below are suggested prompts prepared after inspecting the current
+repository. They are NOT a recovered transcript of the prompts originally used
+to develop Setu. Original AI responses and human-authored changes have not been
+verified. Replace or supplement these examples with your actual chat exports.
+Do not label an existing commit as untouched AI output without evidence.
+
+HOW TO SUBMIT
+
+1. Include this file and the actual AI conversation export or screenshots.
+2. For each task, preserve the exact prompt and the original generated response
+   in separate files. Include the tool/model and date if known.
+3. Identify the final implementation files and commit.
+4. Include a diff between the preserved generated code and your final code.
+5. Explain each modification and attach the actual verification output.
+6. If original output is unavailable, state that explicitly. A suggested prompt
+   or a repository diff does not establish who authored a change.
+
+Suggested evidence layout (these supporting files are not created here):
+
+  docs/phase-3-evidence/
+    01-schema-prompt.txt
+    01-schema-original-response.txt
+    01-schema-changes.diff
+    02-discovery-prompt.txt
+    02-discovery-original-response.txt
+    02-discovery-changes.diff
+    03-documents-prompt.txt
+    03-documents-original-response.txt
+    03-documents-changes.diff
+    verification.txt
+
+PROMPT 1 — EXPAND THE SOURCE SCHEMAS (SUGGESTED)
+
+"Inspect the Setu repository and its existing source schemas before editing.
+Implement Phase 3 schema extensions so every registry has five tables or
+collections with meaningful PK-FK relationships. Keep ANPR and theft as separate
+SQLite stores, insurance in MariaDB, RTO in PostgreSQL, and MoRTH as JSON documents.
+Use logical key references and application validation for MoRTH; do not describe
+them as SQL-enforced foreign keys.
+
+Preserve existing Part A/B data and behavior. Support non-destructive upgrades
+of retained stores, with conflict detection for fixture keys. Generate synthetic
+fixtures whose child rows have valid parents. Explain the new relationships and
+add meaningful tests for referential integrity and retained-store upgrades.
+Show the changed files and verification results."
+
+Current implementation references:
+  src/sources/anpr/schema.py
+  src/sources/insurance/schema.py
+  src/sources/rto/schema.py
+  src/sources/theft/schema.py
+  src/sources/morth/schema.py
+  src/sources/context_data.py
+  src/sources/generator/context.py
+
+PROMPT 2 — DISCOVER CONTEXT LOCALLY AND FEDERATE IT (SUGGESTED)
+
+"Implement explainable context discovery for Setu. Each source wrapper must
+discover context from its own store by following declared PK-FK relationships.
+The mediator must access sources through HTTP, without database credentials.
+
+Support vehicle-plate queries and word/name queries. Return seed rows, reached
+rows, relationship paths, scores, entities, and neighboring vehicle plates.
+Traverse child-to-parent and parent-to-child relationships. Bound traversal
+depth, returned rows, seed selection, and high-degree hub expansion. Prevent
+cycles and repeated expansion. Explain every relevance score.
+
+Federate requests concurrently to the configured source machines using each
+source's declared plate format. Accumulate and deduplicate evidence, and follow
+a bounded set of neighboring vehicles in a second round across the sources.
+Discount indirect evidence so the accumulated context stays related to the
+original query. Keep empty, unavailable, and truncated responses distinct.
+
+Add tests for local traversal, cross-source bridge discovery, different source
+addresses, source outages, and relevance bounds. Explain what the tests establish
+and what still needs a physical multi-laptop demonstration."
+
+Current implementation references:
+  src/common/context.py
+  src/wrappers/context.py
+  src/mediator/context.py
+  src/mediator/catalog.py
+  tests/context/test_context_engine.py
+  tests/context/test_mediator_context.py
+  tests/context/test_registries_on_separate_hosts.py
+
+PROMPT 3 — RETRIEVE AND INTEGRATE UNSTRUCTURED DOCUMENTS (SUGGESTED)
+
+"Use the accumulated database context to retrieve related unstructured documents
+in Setu. Build a synthetic document repository containing free-text bodies and
+metadata. Include relevant documents and plausible distractors.
+
+Implement explainable lexical retrieval with recognized vehicle plates,
+identifiers, phrases, and weighted context entities. Use a positional inverted
+index and BM25 scoring. Distinguish documents directly linked by specific
+identifiers from documents related through multiple context entities. Prevent
+generic shared places or organizations from creating misleading direct links.
+
+Attach linked documents to the structured rows they cite. Display matching
+evidence, score contributions, and snippets. Preserve database context when
+the document repository is unavailable, and distinguish that from an available
+repository with no matches. Add tests for retrieval, linking, distractors,
+multiple queried plates, and missing repositories."
+
+Current implementation references:
+  src/sources/generator/documents.py
+  src/documents/model.py
+  src/documents/store.py
+  src/documents/index.py
+  src/documents/search.py
+  src/mediator/context.py
+  tests/context/test_documents.py
+
+PROMPT 4 — EXPOSE THE PIPELINE IN THE UI (SUGGESTED)
+
+"Add a Context & documents view showing how the query was parsed, source calls
+and their status, local PK-FK paths, context scores, bridge vehicles followed,
+extracted entities, retrieved documents, and structured-row/document links.
+Show clear empty, incomplete, and unavailable states. Document how to demonstrate
+the same pipeline with registry wrappers distributed across three laptops."
+
+Current implementation references:
+  src/gui/context_view.py
+  src/gui/templates/context.html
+  tests/gui/test_context.py
+  docs/10-context.md
+  compose.demo.yaml
+
+PROMPT 5 — TOP VEHICLE CANDIDATES (SUGGESTED)
+
+"Add up to three evidence-backed vehicle candidates to the context results page.
+Use existing structured context and document citations, with no extra network
+requests during candidate ranking. Merge duplicate plates, rank exact queried
+plates first, and expose supporting source names or document references.
+
+Support topic-based document suggestions and clearly labeled similar-plate
+alternatives. For plate-only document alternatives, require at least 0.8
+character similarity. Do not present suggestions as identity resolution or
+proof of current theft status. Clicking a candidate should run a new context
+query for that plate while retaining the query words. Update documentation and
+add tests for ranking, fallback behavior, and UI rendering."
+
+Current implementation references:
+  src/mediator/context_candidates.py
+  src/mediator/context.py
+  src/gui/templates/context.html
+  tests/context/test_candidates.py
+  tests/gui/test_context.py
+  docs/10-context.md
+
+CODE HISTORY AVAILABLE IN THE REPOSITORY
+
+These commits establish repository changes, not AI/human authorship:
+
+  7180578  feat(context): Discover context across registries and integrate documents (#6)
+  8d44697  fix(context): Correct Phase 3 discovery and upgrades
+  bbe41ed  Add top vehicle candidates to context search
+
+Inspect them from the repository terminal:
+
+  git show --stat 7180578
+  git show 8d44697
+  git show bbe41ed
+
+Compare an actual saved generated file with its final implementation:
+
+  git diff --no-index path/to/original-generated.py path/to/final.py
+
+Replace both paths with real evidence files. Exit status 1 from this command
+normally means differences were found; it does not mean the comparison failed.
+
+PER-TASK EVIDENCE RECORD — COMPLETE FROM ACTUAL HISTORY
+
+Task:
+AI tool/model, if known:
+Date:
+Exact original prompt file:
+Original generated response/code file:
+Final implementation file(s) and commit:
+Diff file:
+What I personally changed:
+Why I changed it:
+Verification command:
+Actual result and date:
+Remaining limitations:
+
+Do not fill these fields from assumptions. Mark missing evidence as unavailable.
+
+DEMONSTRATION INPUTS — APPLICATION QUERIES, NOT DEVELOPMENT PROMPTS
+
+Open http://127.0.0.1:7200/context on the console laptop and try:
+
+  ZZ0AAA0005 stolen
+    Show theft-related context and linked documents.
+
+  ZZ0AAA0012 owner
+    Show owner relationships and neighboring-vehicle federation.
+
+  Qanzuk Syvdor
+    Show a name-only query finding vehicles through owner relationships.
+
+  ZZ0AAA0009 scrapped
+    Show scrappage evidence and associated context.
+
+Results depend on installed fixtures and current source contents. Show the
+source IPs and live calls to demonstrate physical distribution. A loopback
+network test alone is not evidence of deployment on separate laptops.
+
+Verification command to run when preparing the evidence:
+
+  uv run pytest tests/context tests/gui/test_context.py
+
+This file does not claim that the command was run or that a deployment passed.
