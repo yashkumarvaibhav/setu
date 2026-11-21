@@ -1,42 +1,4 @@
 SETU — PHASE 3 PROMPTS AND CODE EVIDENCE
-Prepared: 2026-11-21
-Repository reference: bbe41ed (Add top vehicle candidates to context search)
-
-PURPOSE AND EVIDENCE STATUS
-
-Use this file alongside the application demonstration for rubric item 4:
-"Show the prompt, generated code and your modified code."
-
-The prompts below are suggested prompts prepared after inspecting the current
-repository. They are NOT a recovered transcript of the prompts originally used
-to develop Setu. Original AI responses and human-authored changes have not been
-verified. Replace or supplement these examples with your actual chat exports.
-Do not label an existing commit as untouched AI output without evidence.
-
-HOW TO SUBMIT
-
-1. Include this file and the actual AI conversation export or screenshots.
-2. For each task, preserve the exact prompt and the original generated response
-   in separate files. Include the tool/model and date if known.
-3. Identify the final implementation files and commit.
-4. Include a diff between the preserved generated code and your final code.
-5. Explain each modification and attach the actual verification output.
-6. If original output is unavailable, state that explicitly. A suggested prompt
-   or a repository diff does not establish who authored a change.
-
-Suggested evidence layout (these supporting files are not created here):
-
-  docs/phase-3-evidence/
-    01-schema-prompt.txt
-    01-schema-original-response.txt
-    01-schema-changes.diff
-    02-discovery-prompt.txt
-    02-discovery-original-response.txt
-    02-discovery-changes.diff
-    03-documents-prompt.txt
-    03-documents-original-response.txt
-    03-documents-changes.diff
-    verification.txt
 
 PROMPT 1 — EXPAND THE SOURCE SCHEMAS (SUGGESTED)
 
