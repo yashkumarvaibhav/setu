@@ -4,10 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from manage.config import ServiceRegistry
 from manage.engines import engines_up
 from manage.errors import ManagerError
+
+if TYPE_CHECKING:
+    from sources.context_data import ContextDataReport
 
 
 def seed_local(
@@ -78,14 +82,30 @@ def seed_local(
     return "\n".join(reports)
 
 
-def demo_data(root: Path, registry: ServiceRegistry, source: str) -> int:
-    """Add Part B fixtures to ONE stopped owned store, migrating without reseeding."""
+def _require_stopped_owner(
+    root: Path, registry: ServiceRegistry, source: str, command: str,
+) -> None:
     from manage.procs import pid_alive, pid_path, read_pid, run_dir
-    from sources.demo import SOURCES, install_demo
+    from sources.demo import SOURCES
 
     if source not in SOURCES or not registry.get(source).local:
-        raise ManagerError("demo-data requires one owned registry; run on its owning host")
+        raise ManagerError(f"{command} requires one owned registry; run on its owning host")
     pid = read_pid(pid_path(run_dir(root), source))
     if pid is not None and pid_alive(pid):
-        raise ManagerError(f"stop {source} before demo-data; existing records will be preserved")
+        raise ManagerError(f"stop {source} before {command}; existing records will be preserved")
+
+
+def demo_data(root: Path, registry: ServiceRegistry, source: str) -> int:
+    """Add Part B fixtures to one stopped owned store, migrating without reseeding."""
+    from sources.demo import install_demo
+
+    _require_stopped_owner(root, registry, source, "demo-data")
     return install_demo(root, source)
+
+
+def context_data(root: Path, registry: ServiceRegistry, source: str) -> ContextDataReport:
+    """Add Part C fixtures to one stopped owned store, migrating without reseeding."""
+    from sources.context_data import install_context_data
+
+    _require_stopped_owner(root, registry, source, "context-data")
+    return install_context_data(root, source)

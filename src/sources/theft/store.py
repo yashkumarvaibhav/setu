@@ -14,7 +14,7 @@ Outcome = Literal["created", "already_present"]
 
 
 def connect(path: Path, *, must_exist: bool = False) -> sqlite3.Connection:
-    """Open this source's file with WAL. Never opens anpr.
+    """Open this source's file with WAL and foreign key checks. Never opens anpr.
 
     ``must_exist`` is for the editor: a missing store stays unavailable, never recreated.
     """
@@ -26,6 +26,7 @@ def connect(path: Path, *, must_exist: bool = False) -> sqlite3.Connection:
     )
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
     conn.execute("PRAGMA busy_timeout=5000")
     return conn
 

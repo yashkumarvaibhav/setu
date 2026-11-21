@@ -322,10 +322,13 @@ def test_this_wrapper_opens_only_this_source() -> None:
         assert "sqlite3" not in name
 
 
-def test_part_b_snapshot_is_current_and_counts_combined_relations(source: RtoSource) -> None:
+def test_part_b_snapshot_covers_the_matching_relations(source: RtoSource) -> None:
     snapshot = source.records()
     assert snapshot.complete
-    assert {row.relation for row in snapshot.records} == set(RELATION_COLUMNS)
+    assert {row.relation for row in snapshot.records} == {
+        "owner", "registration", "fitness", "hypothecation",
+    }
+    assert "ownership_transfer" in {relation.name for relation in source.descriptor().relations}
     assert any(
         row.values.get("registration_mark") == Plate(FIXTURE_SCRAPPED_STILL_SIGHTED).hyphenated
         for row in snapshot.records

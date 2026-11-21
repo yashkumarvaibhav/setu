@@ -249,6 +249,20 @@ def main(argv: list[str] | None = None) -> int:
             count = install_demo(ROOT, args[1])
             print(f"{args[1]}: inserted {count} demo rows; existing rows preserved")
             return 0
+        if role == "context-data":
+            from sources.context_data import install_context_data
+
+            if len(args) != 2 or args[1] not in SOURCE_PORTS:
+                raise ManagerError("usage: context-data <registry> (stop its wrapper first)")
+            source = args[1]
+            if not (ROOT / "var" / f"{source}.initialized").is_file():
+                raise ManagerError(
+                    f"context-data needs the existing {source} role volume. "
+                    f"Use docker compose run --rm {source} context-data {source}."
+                )
+            prepare(ROOT, source, os.environ)
+            print(f"{source}: {install_context_data(ROOT, source)}")
+            return 0
         if role == "write-token":
             from common.source_access import source_key
 

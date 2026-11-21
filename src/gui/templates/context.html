@@ -33,9 +33,17 @@
     {{ unavailable_state("The registry service", message, retry_href="/context?q=" ~ (q|urlencode)) }}
   {% elif kind == "result" %}
 
-    {% if degraded %}
+    {% if federation.silent or federation.incomplete %}
     <div class="state-unavailable ctx-degraded" role="alert">
-      <p><strong>Degraded context.</strong> {{ federation.silent|join(", ") }} did not respond. That is not the same as holding no context — only the databases listed below as answered contributed.</p>
+      <p><strong>Degraded context.</strong>
+        {% if federation.silent %}{{ federation.silent|join(", ") }} did not respond.{% endif %}
+        {% if federation.incomplete %}{{ federation.incomplete|join(", ") }} returned incomplete results.{% endif %}
+      </p>
+    </div>
+    {% endif %}
+    {% if query.unresolved %}
+    <div class="state-unavailable ctx-degraded" role="alert">
+      <p><strong>Unresolved plates.</strong> This search used only recognizable plates and topic words. Resolve {{ query.unresolved|join(", ") }} in <a href="/match">Find vehicles</a> first.</p>
     </div>
     {% endif %}
 
@@ -46,21 +54,21 @@
         <div><dt>Your words</dt><dd>{{ query.words|join(", ") or "none" }}</dd></div>
         <div><dt>Added by the thesaurus</dt><dd>{{ query.expansions|join(", ") or "none" }}</dd></div>
         <div><dt>Rounds</dt><dd class="tnum">{{ federation.rounds }}{% if federation.bridges_followed %} (followed {{ federation.bridges_followed|join(", ") }}){% endif %}</dd></div>
-        <div><dt>Completeness</dt><dd class="tnum">{{ "%.2f"|format(federation.completeness) }}</dd></div>
+        <div><dt>Completeness across rounds</dt><dd class="tnum">{{ "%.2f"|format(federation.completeness) }}</dd></div>
         <div><dt>Wall time</dt><dd class="tnum">{{ wall_ms }} ms</dd></div>
       </dl>
     </section>
 
     <section class="ctx-step" aria-labelledby="ctx-fed-h">
       <h2 id="ctx-fed-h">2. Databases asked</h2>
-      <p class="lede">One request per registry, each in its own plate spelling. Each database discovers its own context; nothing crosses a foreign key into another database.</p>
+      <p class="lede">Each lookup uses the registry's own plate spelling. Each database discovers context using its own keys. Neighbouring plates can start another lookup across the registries.</p>
       <ul class="ctx-calls">
         {% for call in federation.calls %}
         <li class="ctx-call" data-state="{{ call.state }}">
           <span class="ctx-call__round tnum">round {{ call.round }}</span>
           {{ source_chip(call.source_id, call.state if call.state != "not-asked" else "pruned", call.latency_ms) }}
           <span class="ctx-call__subject tnum">{{ call.subject }}</span>
-          {% if call.state == "answered" %}<span class="ctx-call__detail">{{ call.seeds }} seed row(s), {{ call.reached }} rows reached across {{ call.relations|join(", ") }}</span>
+          {% if call.state in ("answered", "incomplete") %}<span class="ctx-call__detail">{{ call.seeds }} seed row(s), {{ call.reached }} rows reached{% if call.relations %} across {{ call.relations|join(", ") }}{% endif %}{% if call.notes and call.state == "incomplete" %}. {{ call.notes|join(" · ") }}{% endif %}</span>
           {% elif call.reason %}<span class="ctx-call__detail">{{ call.reason }}</span>{% endif %}
         </li>
         {% endfor %}

@@ -7,6 +7,7 @@ related, and that every score can be explained by the atoms that matched.
 
 from __future__ import annotations
 
+from os import utime
 from pathlib import Path
 
 import pytest
@@ -29,6 +30,7 @@ from documents.store import (
     signature,
     store_path,
 )
+from mediator.context import document_index
 from sources.generator.build import Corpus
 
 
@@ -229,7 +231,57 @@ def test_install_validates_and_is_idempotent(tmp_path: Path, corpus: Corpus) -> 
     again = install_from_corpus(tmp_path)
     assert first == again and first.documents == len(corpus.documents)
     assert len(load_documents(tmp_path)) == first.documents
-    assert signature(tmp_path)[0] == first.documents
+    assert len(signature(tmp_path)) == first.documents
+
+
+def test_removing_an_indexed_empty_repository_reports_unavailability(tmp_path: Path) -> None:
+    target = store_path(tmp_path)
+    target.mkdir(parents=True)
+    assert document_index(tmp_path).size == 0
+    target.rmdir()
+    with pytest.raises(RepositoryUnavailable, match="not installed"):
+        document_index(tmp_path)
+
+
+def test_an_edit_to_an_older_document_rebuilds_the_index(tmp_path: Path) -> None:
+    target = store_path(tmp_path)
+    target.mkdir(parents=True)
+    older, newer = target / "a.json", target / "b.json"
+    older.write_text(_doc(1, "before").model_dump_json(), encoding="utf-8")
+    newer.write_text(_doc(2, "unchanged").model_dump_json(), encoding="utf-8")
+    utime(older, (100, 100))
+    assert document_index(tmp_path).documents[0].doc.body == "before"
+    older.write_text(_doc(1, "revised contents").model_dump_json(), encoding="utf-8")
+    utime(older, (101, 101))
+    assert document_index(tmp_path).documents[0].doc.body == "revised contents"
+
+
+def test_related_results_require_the_topic_and_a_compatible_plate() -> None:
+    index = build_index([
+        _doc(1, "Qorin Assurance and Cohort Road PS investigate vehicle theft."),
+        _doc(2, "Qorin Assurance and Cohort Road PS announce a speed limit."),
+        _doc(3, "Qorin Assurance and Cohort Road PS investigate theft of ZZ0AAA0009."),
+        _doc(4, "ZZ0AAA0005 was seen near the office."),
+    ])
+    hits = search(
+        index,
+        [Atom("plate", "ZZ0AAA0005", 3.0, direct=True),
+         Atom("phrase", "Qorin Assurance", 1.0, entity="organisation"),
+         Atom("phrase", "Cohort Road PS", 1.0, entity="organisation")],
+        min_entities=2,
+        anchor_entities=frozenset({"organisation"}),
+        topic_terms=frozenset({"stolen", "theft"}),
+    )
+    assert {hit.document.doc_id: hit.linked for hit in hits} == {
+        "DOC-T-001": False,
+        "DOC-T-004": True,
+    }
+
+
+def test_a_plate_still_links_when_many_documents_cite_it() -> None:
+    index = build_index([_doc(i, "Notice for plate ZZ0AAA0005") for i in range(14)])
+    hits = search(index, [Atom("plate", "ZZ0AAA0005", 3.0, direct=True)], limit=14)
+    assert len(hits) == 14 and all(hit.linked for hit in hits)
 
 
 def test_an_uninstalled_repository_is_unavailable_not_empty(tmp_path: Path) -> None:

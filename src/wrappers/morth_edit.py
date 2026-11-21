@@ -38,6 +38,7 @@ from sources.morth.schema import (
     DATE_FIELD,
     ENFORCEMENT_CASE,
     KEY_FIELD,
+    REFERENCES,
     REQUIRED_KEYS,
     SchemaError,
     document_id,
@@ -137,7 +138,7 @@ class MorthEditor:
             "record": self.record(relation, document).model_dump(mode="json"),
             "document": document,
             "children": [],
-            # MoRTH has no dependent documents; this hash pins the whole stored document.
+            # The hash pins the whole stored document. Deletion checks live references under lock.
             "children_hash": content_hash(document),
         }
 
@@ -290,9 +291,25 @@ class MorthEditor:
                     f"filed as {other['case_ref']}; reload before saving"
                 )
 
+    def _require_parents(self, root: Path, relation: str, document: dict[str, Any]) -> None:
+        for field, parent in REFERENCES.get(relation, {}).items():
+            key = document[field]
+            referenced = self.document(root, parent, key)
+            if referenced is None or referenced.get(KEY_FIELD[parent]) != key:
+                raise Conflict(f"{relation}.{field} refers to a missing {parent}; reload the store")
+
+    def _require_no_dependents(self, relation: str, key: str) -> None:
+        for child, references in REFERENCES.items():
+            fields = [field for field, parent in references.items() if parent == relation]
+            if fields and any(
+                doc.get(field) == key for doc in self.morth._documents(child) for field in fields
+            ):
+                raise Conflict(f"Delete dependent {child} records first")
+
     # ── file mechanics ──────────────────────────────────────────────────────────
 
     def _publish(self, path: Path, document: dict[str, Any], *, replace: bool) -> None:
+        path.parent.mkdir(exist_ok=True)
         fd, name = tempfile.mkstemp(dir=path.parent, prefix=".edit-", suffix=".tmp")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -367,9 +384,11 @@ class MorthEditor:
                     raise Conflict("Record changed; reload before saving")
             after = None if action == "delete" else self.build(relation, before, body.values)
             if after is not None:
+                self._require_parents(root, relation, after)
                 self.business_key(root, relation, after)
                 self._publish(path, after, replace=before is not None)
             else:
+                self._require_no_dependents(relation, str(key))
                 self._unlink(path)
             entry = self.entry(relation, before, after, action, body)
             ref = self._audit(root, entry)
@@ -438,9 +457,11 @@ class MorthEditor:
             restored = entry["document_before"]
             if restored is not None:
                 self.check(relation, restored)
+                self._require_parents(root, relation, restored)
                 self.business_key(root, relation, restored)
                 self._publish(path, restored, replace=current is not None)
             elif current is not None:
+                self._require_no_dependents(relation, key)
                 self._unlink(path)
             inverse = dict(
                 self._images(relation, current, restored),

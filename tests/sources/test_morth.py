@@ -24,9 +24,12 @@ from sources.generator import (
 )
 from sources.morth.load import CORPUS_RELATIVE, LoadError, load
 from sources.morth.schema import (
+    ALL_COLLECTIONS,
     CATEGORY,
     CHALLAN,
     ENFORCEMENT_CASE,
+    KEY_FIELD,
+    REFERENCES,
     SEVERITY,
     STATUS,
     SchemaError,
@@ -84,17 +87,22 @@ def _manifest(store: Path, settings: Any) -> dict[str, Any]:
     return data
 
 
-def test_store_holds_two_collections_of_documents(
+def test_store_holds_five_linked_collections_of_documents(
     settings: Any, store: Path, loaded: Any
 ) -> None:
     assert loaded is not None
     root = settings.morth_dir(store)
-    assert (root / ENFORCEMENT_CASE).is_dir()
-    assert (root / CHALLAN).is_dir()
     assert (root / MANIFEST_NAME).is_file()
-    # A document store, not a table dumped to one file.
-    assert len(list((root / ENFORCEMENT_CASE).glob("*.json"))) == loaded.enforcement_case
-    assert len(list((root / CHALLAN).glob("*.json"))) == loaded.challan
+    assert {path.name for path in root.iterdir() if path.is_dir()} == {
+        "enforcement_case", "challan", "officer", "case_action", "challan_payment",
+    }
+    documents = {name: _documents(store, settings, name) for name in ALL_COLLECTIONS}
+    for name, rows in documents.items():
+        assert len(rows) == getattr(loaded, name) > 0
+    for child, parent_fields in REFERENCES.items():
+        for field, parent in parent_fields.items():
+            parent_keys = {row[KEY_FIELD[parent]] for row in documents[parent]}
+            assert {row[field] for row in documents[child]} <= parent_keys
 
 
 def test_document_shape_matches_section_4_5(settings: Any, store: Path, loaded: Any) -> None:

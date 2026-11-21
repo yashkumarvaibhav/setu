@@ -25,6 +25,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from common.context import ContextResponse
 from common.descriptor import SourceDescriptor
 from common.result import Answered, AnsweredEmpty, FailureReason, NoResponse
 from common.vocabulary import AttributeType, DateFormat, PlateFormat, WireFormat
@@ -267,6 +268,47 @@ def test_an_unparseable_body_is_protocol_not_empty() -> None:
     result = catalog.fetch_descriptor("anpr")
     assert isinstance(result, NoResponse)
     assert result.reason is FailureReason.PROTOCOL
+
+
+def test_a_descriptor_from_another_source_is_rejected_without_caching() -> None:
+    foreign = SERIALIZERS[WireFormat.JSON].render(ENVELOPE, RTO)
+    catalog = SourceCatalog(
+        registrations=(SourceRegistration("anpr", "http://source", WireFormat.JSON),),
+        client=_stub_client({"/descriptor": (200, foreign)}),
+    )
+    result = catalog.fetch_descriptor("anpr")
+    assert isinstance(result, NoResponse)
+    assert result.reason is FailureReason.PROTOCOL
+    assert catalog.descriptor_of("anpr") is None
+
+
+def test_an_empty_context_from_another_source_is_a_protocol_failure() -> None:
+    foreign = ContextResponse(source_id="rto", schema_version="1", seed_count=0)
+    catalog = SourceCatalog(
+        registrations=(SourceRegistration("anpr", "http://source", WireFormat.JSON),),
+        client=_stub_client({"/context": (200, foreign.model_dump_json())}),
+    )
+    result = catalog.fetch_context("anpr", ["ZZ0AAA0005"], [])
+    assert isinstance(result, NoResponse)
+    assert result.reason is FailureReason.PROTOCOL
+
+
+@pytest.mark.parametrize("truncated", (False, True), ids=("complete", "truncated"))
+def test_zero_seed_context_is_empty_only_when_the_search_is_complete(truncated: bool) -> None:
+    context = ContextResponse(
+        source_id="anpr", schema_version="1", seed_count=0, truncated=truncated,
+        notes=("coverage incomplete",) if truncated else (),
+    )
+    catalog = SourceCatalog(
+        registrations=(SourceRegistration("anpr", "http://source", WireFormat.JSON),),
+        client=_stub_client({"/context": (200, context.model_dump_json())}),
+    )
+    result = catalog.fetch_context("anpr", [], ["query"])
+    if truncated:
+        assert isinstance(result, Answered)
+        assert result.payload == context
+    else:
+        assert isinstance(result, AnsweredEmpty)
 
 
 def test_an_http_error_is_source_error() -> None:

@@ -10,12 +10,15 @@ while a database that is down is named as down rather than read as holding nothi
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 from corpus_fleet import Fleet
 
+from common.result import FailureReason, NoResponse
+from common.vocabulary import PlateFormat
 from mediator.context import (
     BRIDGE_DISCOUNT,
     FINAL_FLOOR,
@@ -24,7 +27,7 @@ from mediator.context import (
     discover_context,
     format_context,
 )
-from mediator.intent import EmptyQuery, parse_context_query
+from mediator.intent import EmptyQuery, InvalidContextQuery, parse_context_query
 
 
 def _run(fleet: Fleet, root: Path, q: str, **kw: Any) -> dict[str, Any]:
@@ -74,6 +77,19 @@ def test_an_empty_query_seeds_nothing() -> None:
         parse_context_query("why is the")
 
 
+@pytest.mark.parametrize(("query", "message"), [
+    ("x" * 65, "64 characters"),
+    (" ".join(f"term{n}" for n in range(17)), "16 distinct context terms"),
+    (" ".join(f"MH12ABC{n:04d}" for n in range(26)), "too many plate spellings"),
+])
+def test_out_of_bounds_queries_do_not_contact_sources(
+    query: str, message: str, fleet: Fleet, app_root: Path
+) -> None:
+    with pytest.raises(InvalidContextQuery, match=message):
+        _run(fleet, app_root, query)
+    assert not fleet.calls
+
+
 # ── federation ───────────────────────────────────────────────────────────────────────────
 
 
@@ -89,6 +105,29 @@ def test_the_query_is_federated_to_every_database_in_its_own_spelling(
         "theft": "zz0aaa0005",
         "morth": "ZZ0AAA0005",
     }
+
+
+def test_lookup_uses_the_registered_wrappers_live_key_format(
+    fleet: Fleet, app_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = fleet.sources["rto"]
+    descriptor = source.descriptor()
+    shared_key = descriptor.shared_key.model_copy(
+        update={"plate_format": PlateFormat.COMPACT_UPPER}
+    )
+    monkeypatch.setattr(
+        source, "_descriptor", descriptor.model_copy(update={"shared_key": shared_key})
+    )
+    row = next(
+        r for r in source.tables["registration"] if r["registration_mark"] == "ZZ-0A-AA-0005"
+    )
+    row["registration_mark"] = "ZZ0AAA0005"
+
+    result = _run(fleet, app_root, "ZZ0AAA0005", rounds=1)
+
+    assert fleet.context_calls("rto")[0][1][0] == ("key", "ZZ0AAA0005")
+    assert any(i["relation"] == "registration" and i["key"]["registration_mark"] == "ZZ0AAA0005"
+               for i in result["context"]["items"])
 
 
 def test_every_database_discovers_context_from_its_own_tables(
@@ -179,6 +218,32 @@ def test_restarting_the_database_restores_its_context(fleet: Fleet, app_root: Pa
     document = _run(fleet, app_root, "ZZ0AAA0005", rounds=1)
     assert _calls(document)["insurance"]["state"] == "answered"
     assert document["federation"]["completeness"] == 1.0
+
+
+def test_a_failed_second_round_reduces_overall_completeness(
+    fleet: Fleet, app_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetch = fleet.catalog.fetch_context
+
+    def fail_bridge(source_id: str, keys: list[str], terms: tuple[str, ...], **kwargs: Any) -> Any:
+        if source_id == "insurance" and "ZZ0AAA0013" in keys:
+            return NoResponse(source_id=source_id, retrieved_at=datetime.now(UTC), latency_ms=1,
+                              reason=FailureReason.TRANSPORT, detail="failed on second round")
+        return fetch(source_id, keys, terms, **kwargs)
+
+    monkeypatch.setattr(fleet.catalog, "fetch_context", fail_bridge)
+    result = _run(fleet, app_root, "ZZ0AAA0012")
+    assert _calls(result)["insurance"]["state"] == "answered"
+    assert _calls(result, round_number=2)["insurance"]["state"] == "no-response"
+    assert result["federation"]["completeness"] < 1.0
+
+
+def test_capped_responses_are_incomplete_but_keep_rows(fleet: Fleet, app_root: Path) -> None:
+    result = _run(fleet, app_root, "ZZ0AAA0005", rounds=1, row_cap=1)
+    assert "anpr" in result["federation"]["incomplete"]
+    assert _calls(result)["anpr"]["state"] == "incomplete"
+    assert result["federation"]["completeness"] < 1.0
+    assert any(i["source_id"] == "anpr" for i in result["context"]["items"])
 
 
 def test_a_database_with_no_record_answers_empty_which_is_not_an_outage(
@@ -290,6 +355,25 @@ def test_integration_pairs_each_structured_row_with_the_documents_that_cite_it(
     fir_row = next(a for a in paired if a.startswith("theft_report[fir_no=FIR/"))
     fir_doc = next(h for h in document["documents"]["hits"] if h["doc_type"] == "fir")
     assert fir_doc["doc_id"] in paired[fir_row]
+
+
+def test_two_plate_query_never_links_a_document_to_the_other_registration(
+    fleet: Fleet, app_root: Path
+) -> None:
+    result = _run(fleet, app_root, "ZZ0AAA0005 ZZ0AAA0009", rounds=1)
+    fir = next(h for h in result["documents"]["hits"] if h["doc_id"] == "DOC-ZZ-000001")
+    registrations = [a for a in fir["linked_rows"] if a.startswith("rto:registration[")]
+    assert registrations == ["rto:registration[registration_mark=ZZ-0A-AA-0005]"]
+
+
+def test_an_identifier_whose_row_is_trimmed_cannot_prove_a_document_link(
+    fleet: Fleet, app_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("mediator.context.MAX_ITEMS", 1)
+    result = _run(fleet, app_root, "ZZ0AAA0005", rounds=1)
+    assert len(result["context"]["items"]) == 1
+    candidates = [a for a in result["documents"]["atoms"] if a["text"] == "FIR/ZZ/2026/000001"]
+    assert candidates and all(not atom["direct"] for atom in candidates)
 
 
 def test_context_finds_documents_the_plate_alone_never_names(

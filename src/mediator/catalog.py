@@ -175,6 +175,10 @@ class SourceCatalog:
             )
         try:
             descriptor = parse_descriptor(response.text, registration.wire_format)
+            if descriptor.source_id != source_id:
+                raise WireError(
+                    f"descriptor source id {descriptor.source_id!r} does not match {source_id!r}"
+                )
         except WireError as exc:
             # What schema drift looks like from the caller's side before `§16.3` has a
             # descriptor to diff (`common.result.FailureReason.PROTOCOL`).
@@ -292,10 +296,9 @@ class SourceCatalog:
     ) -> SourceResult[ContextResponse]:
         """`GET /context` — one source's own PK/FK neighbourhood of the query (Part C).
 
-        The same tri-state as every other operation: a source whose seed matched no row
-        `AnsweredEmpty` (it holds no record — a real answer), one that did not answer is
-        `NoResponse` with its reason, and a wrapper that predates Part C is
-        `NOT_SUPPORTED`, which is not "no context". There is no retry (`§16.1`).
+        A complete search with no seeds is `AnsweredEmpty`. A truncated search
+        preserves its `Answered` payload and coverage details, even with zero seeds.
+        Failures return `NoResponse` with their reason. There is no retry (`§16.1`).
         """
         registration = self.registration(source_id)
         started = time.monotonic()
@@ -331,11 +334,15 @@ class SourceCatalog:
             )
         try:
             context = ContextResponse.model_validate_json(response.text)
+            if context.source_id != source_id:
+                raise ValueError(
+                    f"context source id {context.source_id!r} does not match {source_id!r}"
+                )
         except ValueError as exc:
             return self._no_response(registration, started, FailureReason.PROTOCOL, exc)
         retrieved = datetime.now(UTC)
         latency = (time.monotonic() - started) * 1000.0
-        if context.seed_count == 0:
+        if context.seed_count == 0 and not context.truncated:
             return AnsweredEmpty(
                 source_id=source_id, retrieved_at=retrieved, latency_ms=latency
             )

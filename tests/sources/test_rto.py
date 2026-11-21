@@ -118,7 +118,7 @@ def test_schema_matches_section_4_3(settings: Any, loaded: Any) -> None:
     conn = connect(settings)
     try:
         assert _tables(conn) - {"source_edit_audit"} == {
-            "owner", "registration", "fitness", "hypothecation"
+            "owner", "registration", "fitness", "hypothecation", "ownership_transfer",
         }
         owner = _columns(conn, "owner")
         registration = _columns(conn, "registration")
@@ -172,11 +172,17 @@ def test_schema_matches_section_4_3(settings: Any, loaded: Any) -> None:
         assert ("registration", "registration_mark") in primary
         assert ("fitness", "registration_mark") in primary
         assert ("hypothecation", "registration_mark") in primary
+        assert ("ownership_transfer", "transfer_id") in primary
         assert ("registration", "chassis_no") in _constraints(conn, "UNIQUE")
         foreign = _constraints(conn, "FOREIGN KEY")
         assert ("registration", "owner_id") in foreign
         assert ("fitness", "registration_mark") in foreign
         assert ("hypothecation", "registration_mark") in foreign
+        assert {
+            ("ownership_transfer", "registration_mark"),
+            ("ownership_transfer", "from_owner_id"),
+            ("ownership_transfer", "to_owner_id"),
+        } <= foreign
     finally:
         conn.close()
 
